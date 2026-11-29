@@ -182,17 +182,18 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
 
   Future<bool> _confirm(String title, String body, String action) async {
     final s = context.l10n;
-    return await showDialog<bool>(
+    return await showAdaptiveDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AlertDialog.adaptive(
             title: Text(title),
             content: Text(body),
             actions: [
-              TextButton(
+              AdaptiveDialogAction(
+                isDefault: true,
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(s.cancel),
               ),
-              FilledButton(
+              AdaptiveDialogAction(
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(action),
               ),
@@ -379,7 +380,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           body: _missing
               ? Center(child: Text(s.saveStoryMissing))
               : _draft == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const LoadingView()
               : ListView(
                   padding: EdgeInsetsDirectional.fromSTEB(
                     AppDimens.lg,

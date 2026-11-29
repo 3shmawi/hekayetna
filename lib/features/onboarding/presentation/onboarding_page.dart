@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/router/app_routes.dart';
-import 'package:family_stories/core/theme/app_colors.dart';
+import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/ui/language_switch.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
@@ -71,7 +74,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(AppDimens.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -84,12 +87,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   onPressed: () => _finish(skipped: true),
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: AppDimens.sm),
               Semantics(
                 label: l10n.onboardingProgress(_step + 1, _steps),
                 child: _StepDots(step: _step, count: _steps),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: AppDimens.xl),
               Expanded(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
@@ -115,7 +118,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     )
                   else
                     const Spacer(),
-                  const SizedBox(width: 8),
+                  SizedBox(width: AppDimens.sm),
                   Expanded(
                     flex: 2,
                     child: AppButton.primary(
@@ -143,12 +146,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           title: l10n.onboardingYouTitle,
           body: l10n.onboardingYouBody,
           tree: _SeedTree(draft: _draft, reveal: const _Reveal(you: true)),
-          field: TextField(
-            key: const Key('onboarding_name'),
+          field: AppTextField(
+            fieldKey: const Key('onboarding_name'),
             controller: _name,
+            label: l10n.onboardingNameHint,
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: l10n.onboardingNameHint),
           ),
         );
       case 2:
@@ -161,24 +164,20 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           ),
           field: Column(
             children: [
-              TextField(
-                key: const Key('onboarding_father'),
+              AppTextField(
+                fieldKey: const Key('onboarding_father'),
                 controller: _father,
+                label: l10n.onboardingFatherHint,
                 textInputAction: TextInputAction.next,
                 onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: l10n.onboardingFatherHint,
-                ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('onboarding_mother'),
+              SizedBox(height: AppDimens.md),
+              AppTextField(
+                fieldKey: const Key('onboarding_mother'),
                 controller: _mother,
+                label: l10n.onboardingMotherHint,
                 textInputAction: TextInputAction.done,
                 onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: l10n.onboardingMotherHint,
-                ),
               ),
             ],
           ),
@@ -219,22 +218,23 @@ class _StepBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return ListView(
       children: [
         Text(
           title,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: AppTextStyles.headline.copyWith(color: scheme.onSurface),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: AppDimens.md),
         Text(
           body,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyLarge,
+          style: AppTextStyles.bodyLarge.copyWith(color: scheme.onSurface),
         ),
-        const SizedBox(height: 16),
-        SizedBox(height: 220, child: tree),
-        if (field != null) ...[const SizedBox(height: 8), field!],
+        SizedBox(height: AppDimens.lg),
+        SizedBox(height: AppDimens.avatarLarge * 2.5, child: tree),
+        if (field != null) ...[SizedBox(height: AppDimens.sm), field!],
       ],
     );
   }
@@ -254,9 +254,9 @@ class _StepDots extends StatelessWidget {
       children: [
         for (var i = 0; i < count; i++)
           Container(
-            width: 8,
-            height: 8,
-            margin: const EdgeInsets.symmetric(horizontal: 4),
+            width: AppDimens.sm,
+            height: AppDimens.sm,
+            margin: EdgeInsets.symmetric(horizontal: AppDimens.xs),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: i == step ? scheme.primary : scheme.outlineVariant,
@@ -335,9 +335,10 @@ class _SeedTreeState extends State<_SeedTree>
             mother: widget.reveal.mother ? mother : null,
             progress: _controller.value,
             textDirection: Directionality.of(context),
-            color: AppColors.primary,
-            lineColor: AppColors.inkSoft,
-            labelStyle: Theme.of(context).textTheme.labelMedium!,
+            color: Theme.of(context).colorScheme.primary,
+            lineColor: context.hk.inkSoft,
+            surface: Theme.of(context).colorScheme.surface,
+            labelStyle: AppTextStyles.caption,
           ),
         ),
       ),
@@ -354,6 +355,7 @@ class _SeedTreePainter extends CustomPainter {
     required this.textDirection,
     required this.color,
     required this.lineColor,
+    required this.surface,
     required this.labelStyle,
   });
 
@@ -364,6 +366,7 @@ class _SeedTreePainter extends CustomPainter {
   final TextDirection textDirection;
   final Color color;
   final Color lineColor;
+  final Color surface;
   final TextStyle labelStyle;
 
   static const _radius = 22.0;
@@ -454,7 +457,7 @@ class _SeedTreePainter extends CustomPainter {
       c,
       initial,
       labelStyle.copyWith(
-        color: filled ? AppColors.surface : color,
+        color: filled ? surface : color,
         fontWeight: FontWeight.w600,
       ),
     );
@@ -482,7 +485,8 @@ class _SeedTreePainter extends CustomPainter {
       old.progress != progress ||
       old.textDirection != textDirection ||
       old.color != color ||
-      old.lineColor != lineColor;
+      old.lineColor != lineColor ||
+      old.surface != surface;
 }
 
 /// The first screen, as drawn in the design file ("Welcome"): a green
@@ -511,14 +515,19 @@ class _WelcomeStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: math.min(height * 0.42, 360),
+            height: math.min(height * 0.42, AppDimens.avatarLarge * 4),
             child: const ExcludeSemantics(child: _WelcomeHero()),
           ),
           Expanded(
             child: SafeArea(
               top: false,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                padding: EdgeInsets.fromLTRB(
+                  AppDimens.xl,
+                  AppDimens.lg + AppDimens.xs,
+                  AppDimens.xl,
+                  AppDimens.xl,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -529,7 +538,7 @@ class _WelcomeStep extends StatelessWidget {
                         onChanged: onLocaleChanged,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: AppDimens.lg),
                     Semantics(
                       label: l10n.onboardingProgress(1, steps),
                       child: Align(
@@ -537,26 +546,29 @@ class _WelcomeStep extends StatelessWidget {
                         child: _StepPill(step: 0, count: steps),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: AppDimens.lg),
                     Text(
                       l10n.onboardingHeroTitle,
-                      style: theme.textTheme.headlineMedium?.copyWith(
+                      style: AppTextStyles.headline.copyWith(
+                        color: theme.colorScheme.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: AppDimens.md),
                     Text(
                       l10n.onboardingHeroBody,
-                      style: theme.textTheme.bodyLarge,
+                      style: AppTextStyles.bodyLarge.copyWith(
+                        color: theme.colorScheme.onSurface,
+                      ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: AppDimens.xl),
                     AppButton.primary(
                       key: const Key('onboarding_next'),
                       label: l10n.onboardingStart,
                       wrap: true,
                       onPressed: onStart,
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: AppDimens.md),
                     AppButton.secondary(
                       key: const Key('onboarding_have_invite'),
                       label: l10n.onboardingHaveInvite,
@@ -590,11 +602,11 @@ class _StepPill extends StatelessWidget {
       children: [
         for (var i = 0; i < count; i++)
           Container(
-            width: i == step ? 20 : 6,
-            height: 6,
-            margin: const EdgeInsetsDirectional.only(end: 4),
+            width: i == step ? AppDimens.xl : AppDimens.sm,
+            height: AppDimens.sm,
+            margin: EdgeInsetsDirectional.only(end: AppDimens.xs),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(AppDimens.xs),
               color: i == step ? scheme.primary : scheme.outlineVariant,
             ),
           ),
@@ -617,10 +629,12 @@ class _WelcomeHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hk = context.hk;
+    final tint = Theme.of(context).colorScheme.primaryContainer;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: ColoredBox(
-        color: AppColors.olive,
+        color: hk.fill,
         child: LayoutBuilder(
           builder: (context, c) {
             final w = c.maxWidth;
@@ -641,7 +655,7 @@ class _WelcomeHero extends StatelessWidget {
                         width: stickW,
                         height: stickH,
                         decoration: BoxDecoration(
-                          color: AppColors.oliveTint.withValues(alpha: 0.9),
+                          color: tint.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(stickW),
                         ),
                       ),
@@ -653,13 +667,13 @@ class _WelcomeHero extends StatelessWidget {
                   child: Container(
                     width: r * 2,
                     height: r * 2,
-                    decoration: const BoxDecoration(
-                      color: AppColors.terracotta,
+                    decoration: BoxDecoration(
+                      color: hk.record,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.mic_none_rounded,
-                      color: AppColors.onTerracotta,
+                      AdaptiveIcons.record(context),
+                      color: hk.onRecord,
                       size: r * 1.1,
                     ),
                   ),
@@ -670,8 +684,8 @@ class _WelcomeHero extends StatelessWidget {
                   child: Container(
                     width: unit * 0.12,
                     height: unit * 0.12,
-                    decoration: const BoxDecoration(
-                      color: AppColors.gold,
+                    decoration: BoxDecoration(
+                      color: hk.gold,
                       shape: BoxShape.circle,
                     ),
                   ),

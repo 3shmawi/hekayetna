@@ -5,7 +5,6 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Number of bars in the live level meter.
 const kLevelBars = 20;
@@ -126,7 +125,7 @@ class RecordView extends StatelessWidget {
                 selected: narratorName != null,
                 leading: narratorName == null
                     ? null
-                    : PersonAvatar(name: narratorName!, size: 32.r),
+                    : PersonAvatar(name: narratorName!, size: AppDimens.xxl),
                 onTap: onPickNarrator,
               ),
               if (topicLabel != null)
@@ -159,8 +158,8 @@ class RecordView extends StatelessWidget {
               children: [
                 if (recording)
                   Container(
-                    width: 10.r,
-                    height: 10.r,
+                    width: AppDimens.md,
+                    height: AppDimens.md,
                     margin: EdgeInsetsDirectional.only(end: AppDimens.sm),
                     decoration: BoxDecoration(
                       color: hk.record,
@@ -284,15 +283,19 @@ class _PromptCard extends StatelessWidget {
               _CardLinks(
                 more: onMore == null
                     ? null
-                    : TextButton(
+                    : AppButton.secondary(
+                        label: s.promptsTitle,
+                        expand: false,
+                        wrap: true,
                         onPressed: onMore,
-                        child: Text(s.promptsTitle),
                       ),
                 different: onDifferent == null
                     ? null
-                    : TextButton(
+                    : AppButton.secondary(
+                        label: s.recordDifferentQuestion,
+                        expand: false,
+                        wrap: true,
                         onPressed: onDifferent,
-                        child: Text(s.recordDifferentQuestion),
                       ),
               ),
           ],
@@ -319,8 +322,8 @@ class _LevelMeter extends StatelessWidget {
         levels.length > kLevelBars ? levels.length - kLevelBars : 0,
       ),
     ];
-    final maxHeight = 48.h;
-    final minHeight = 4.h;
+    final maxHeight = AppDimens.xxxl;
+    final minHeight = AppDimens.xs;
     return Semantics(
       label: context.l10n.recordMeterLabel,
       child: ExcludeSemantics(
@@ -331,15 +334,15 @@ class _LevelMeter extends StatelessWidget {
             children: [
               for (final v in padded)
                 Container(
-                  width: 6.w,
+                  width: AppDimens.sm,
                   height:
                       minHeight + (maxHeight - minHeight) * v.clamp(0.0, 1.0),
-                  margin: EdgeInsets.symmetric(horizontal: 2.w),
+                  margin: EdgeInsets.symmetric(horizontal: AppDimens.xs / 2),
                   decoration: BoxDecoration(
                     color: active
                         ? Theme.of(context).colorScheme.primary
                         : hk.line,
-                    borderRadius: BorderRadius.circular(3.r),
+                    borderRadius: BorderRadius.circular(AppDimens.radiusSm),
                   ),
                 ),
             ],

@@ -241,6 +241,10 @@ abstract final class AdaptiveIcons {
   static IconData bookmark(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.bookmark : Icons.bookmark_border;
 
+  /// A bookmark that is switched on (saved for later).
+  static IconData bookmarkSaved(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.bookmark_fill : Icons.bookmark;
+
   static IconData checkCircle(BuildContext context) => context.isCupertino
       ? CupertinoIcons.checkmark_circle_fill
       : Icons.check_circle_outline;
