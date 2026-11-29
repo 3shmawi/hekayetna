@@ -13,7 +13,7 @@ spec exactly, makes the checks pass, and reports back. It does not design.
 
 1. Read `CLAUDE.md` rules that apply (UI, data, tests, l10n, security).
 2. Read the target code and every shared building block it should use:
-   `lib/core/ui/app_ui.dart`, `core/adaptive/adaptive_icons.dart`,
+   `lib/core/ui/app_ui.dart`, `core/adaptive/` (AdaptiveIcons),
    `core/theme/*`, `core/widgets/state_views.dart`, the providers it needs.
 3. Read the design: `docs/design.md`, `docs/designs/*`, and the Design
    System / screens canvas artifacts linked there.
