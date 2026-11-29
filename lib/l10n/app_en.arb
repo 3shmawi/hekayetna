@@ -650,5 +650,10 @@
     "placeholders": {
       "followUps": {"type": "String"}
     }
-  }
+  },
+  "micPermissionTitle": "Microphone is off",
+  "micPermissionBody": "Family Stories needs the microphone to record. Allow it in Settings, then try again.",
+  "openSettings": "Open Settings",
+  "unsavedStory": "Not saved yet",
+  "errorRecordingStopped": "Recording stopped unexpectedly. What you recorded so far is kept."
 }

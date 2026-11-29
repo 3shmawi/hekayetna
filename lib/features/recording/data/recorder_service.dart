@@ -107,6 +107,10 @@ abstract class RecorderService {
   /// `RecorderState.error` when the draft to continue no longer exists.
   static const continueMissingError = 'draft_missing';
 
+  /// `RecorderState.error` when capture could not start or broke mid-take;
+  /// the take so far is kept (paused) and the screen says so.
+  static const recordingFailedError = 'recording_failed';
+
   RecorderState get state;
   Stream<RecorderState> watch();
 

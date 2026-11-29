@@ -16,6 +16,7 @@ class ResumeItem {
     required this.narratorName,
     required this.stoppedAtLabel,
     required this.segmentMs,
+    this.finished = false,
   });
 
   final String id;
@@ -29,6 +30,10 @@ class ResumeItem {
 
   /// Kept duration of each segment, in recording order.
   final List<int> segmentMs;
+
+  /// Stopped on purpose but never saved as a story: the screen says "Not
+  /// saved yet" and offers to save it, not to continue it.
+  final bool finished;
 
   int get keptMs => segmentMs.fold(0, (a, b) => a + b);
 }
@@ -160,6 +165,27 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
+    if (item.finished) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppButton.primary(
+            key: Key('resume_save_${item.id}'),
+            label: s.save,
+            onPressed: () => onSave(item),
+          ),
+          SizedBox(height: AppDimens.xs),
+          AppButton.text(
+            destructive: true,
+            expand: true,
+            key: Key('resume_delete_${item.id}'),
+            label: s.resumeDelete,
+            onPressed: () => onDelete(item),
+          ),
+        ],
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -238,6 +264,13 @@ class _ResumeCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (item.finished)
+                      Text(
+                        s.unsavedStory,
+                        style: AppTextStyles.caption.copyWith(
+                          color: scheme.primary,
+                        ),
+                      ),
                     Text(
                       meta,
                       style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
@@ -286,12 +319,13 @@ class _ResumeCard extends StatelessWidget {
                 s.resumeKept(formatKept(item.keptMs)),
                 style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
               ),
-              AppButton.text(
-                key: Key('resume_from_here_${item.id}'),
-                label: s.resumeContinueFromHere,
-                wrap: true,
-                onPressed: onContinue,
-              ),
+              if (!item.finished)
+                AppButton.text(
+                  key: Key('resume_from_here_${item.id}'),
+                  label: s.resumeContinueFromHere,
+                  wrap: true,
+                  onPressed: onContinue,
+                ),
             ],
           ),
         ],

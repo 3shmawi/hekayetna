@@ -121,14 +121,29 @@ Future<(MemoryDraftStore, _Recorder)> _pump(
 void main() {
   final now = DateTime.now();
 
-  test('only interrupted drafts are offered, newest first', () {
+  test('interrupted and finished drafts are offered, newest first', () {
     final ids = onlyInterrupted([
       _draft('old', DraftStatus.interrupted, DateTime(2026)),
       _draft('new', DraftStatus.interrupted, DateTime(2027)),
       _draft('fin', DraftStatus.finished, DateTime(2028)),
       _draft('rec', DraftStatus.recording, DateTime(2029)),
     ]).map((d) => d.id);
-    expect(ids, ['new', 'old']);
+    expect(ids, ['fin', 'new', 'old']);
+  });
+
+  testWidgets('a finished but unsaved draft is listed and opens save', (
+    t,
+  ) async {
+    final (store, recorder) = await _pump(t, [
+      _draft('f1', DraftStatus.finished, now),
+    ]);
+    expect(find.text('Not saved yet'), findsOneWidget);
+    expect(find.byKey(const Key('resume_continue_f1')), findsNothing);
+    await t.tap(find.byKey(const Key('resume_save_f1')));
+    await t.pumpAndSettle();
+    expect(find.text('preview f1'), findsOneWidget);
+    expect((await store.get('f1'))!.status, DraftStatus.finished);
+    expect(recorder.continued, isEmpty);
   });
 
   testWidgets('shows the kept recording and its actions', (t) async {
@@ -157,6 +172,8 @@ void main() {
     await t.pumpAndSettle();
     expect(recorder.continued, isEmpty);
     expect(find.byKey(const Key('resume_continue_d1')), findsOneWidget);
+    expect(find.text('Microphone is off'), findsOneWidget);
+    expect(find.textContaining('Allow it in Settings'), findsOneWidget);
   });
 
   testWidgets('It is finished marks the draft finished and opens it', (

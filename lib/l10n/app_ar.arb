@@ -464,5 +464,10 @@
   "promptsThenAsk": "وبعدين اسأل: {followUps}",
   "promptsAnsweredTitle": "اتجاوب · {title}",
   "promptsWeekAsk": "اسأل {name}: {question}",
-  "recordThen": "وبعدين: {followUps}"
+  "recordThen": "وبعدين: {followUps}",
+  "micPermissionTitle": "الميكروفون مقفول",
+  "micPermissionBody": "التطبيق محتاج الميكروفون عشان يسجّل. اسمح بيه من الإعدادات وجرّب تاني.",
+  "openSettings": "افتح الإعدادات",
+  "unsavedStory": "لسه ماتحفظتش",
+  "errorRecordingStopped": "التسجيل وقف فجأة. اللي سجّلته لحد دلوقتي محفوظ."
 }
