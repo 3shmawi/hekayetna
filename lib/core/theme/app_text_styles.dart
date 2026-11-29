@@ -11,14 +11,15 @@ abstract final class AppTextStyles {
     fontFamily: AppFonts.display,
     fontFamilyFallback: const [AppFonts.arabic],
     fontSize: 32.sp,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 40 / 32,
+    letterSpacing: -0.32,
   );
   static TextStyle get headline => TextStyle(
     fontFamily: AppFonts.display,
     fontFamilyFallback: const [AppFonts.arabic],
     fontSize: 26.sp,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 34 / 26,
   );
   static TextStyle get title => TextStyle(

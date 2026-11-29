@@ -46,7 +46,7 @@ class BrandPanel extends StatelessWidget {
                               width: stickW,
                               height: stickH,
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.72),
+                                color: _leaf,
                                 borderRadius: BorderRadius.circular(stickW),
                               ),
                             ),
@@ -64,7 +64,7 @@ class BrandPanel extends StatelessWidget {
                           ),
                           child: Icon(
                             Icons.mic_none_rounded,
-                            color: Colors.white,
+                            color: AppColors.onTerracotta,
                             size: r * 1.1,
                           ),
                         ),
@@ -92,3 +92,7 @@ class BrandPanel extends StatelessWidget {
     );
   }
 }
+
+/// The leaves on the olive panel (artboard Welcome): olive-tint, slightly
+/// see-through.
+final Color _leaf = AppColors.oliveTint.withValues(alpha: 0.9);

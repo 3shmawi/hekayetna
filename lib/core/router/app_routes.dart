@@ -14,6 +14,9 @@ abstract final class AppRoutes {
   static const newPassword = '/new-password';
   static const welcome = '/welcome';
   static const invite = '/family/invite';
+
+  /// People and members: the directory list, add a person, remove members.
+  static const familyManage = '/family/manage';
   static const join = '/join';
   static String joinWith(String code) => '/join/$code';
   static const prompts = '/prompts';

@@ -31,7 +31,7 @@ class PersonAvatar extends StatelessWidget {
     final (background, foreground) = switch (tone) {
       PersonAvatarTone.olive => (
         Theme.of(context).colorScheme.primaryContainer,
-        Theme.of(context).colorScheme.onSurface,
+        Theme.of(context).colorScheme.primary,
       ),
       PersonAvatarTone.terracotta => (hk.recordTint, hk.record),
     };
@@ -57,15 +57,15 @@ class PersonAvatar extends StatelessWidget {
                 // Scale the letter to the circle: the fixed title size clipped
                 // Arabic letters (tall, with marks) in the small avatars.
                 child: Text(
-                  name.isEmpty ? '?' : name.characters.first,
+                  _initial(name),
                   maxLines: 1,
                   style: AppTextStyles.title.copyWith(
                     color: foreground,
-                    fontSize: math.min(
-                      AppTextStyles.title.fontSize ?? 20,
-                      diameter * 0.5,
-                    ),
-                    height: diameter < 40 ? 1 : null,
+                    fontWeight: FontWeight.w600,
+                    // Scales with the circle (44px → 18, 88px → 35), so big
+                    // avatars don't show a tiny letter.
+                    fontSize: math.max(15, diameter * 0.4),
+                    height: 1,
                   ),
                 ),
               )
@@ -73,6 +73,12 @@ class PersonAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The first letter of [name], uppercased (Latin), or "?" when empty.
+String _initial(String name) {
+  final trimmed = name.trim();
+  return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
 }
 
 enum PersonAvatarTone { olive, terracotta }

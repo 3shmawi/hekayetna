@@ -1,13 +1,14 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_fonts.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/theme/hekayetna_colors.dart';
 import 'package:family_stories/core/ui/app_theme_link.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// Colours of the auth screens, from the approved "Warm Heritage Archive"
-/// direction (Stitch project design tokens), light and a dark counterpart
-/// taken from the Stitch dark references (signin/savestory dark HTML).
+/// Colours of the auth and save-story screens. Every value is a Design
+/// System token (tokens.json), light and dark; nothing here is a separate
+/// palette.
 // ignore: use_enums
 class AuthPalette {
   const AuthPalette._({
@@ -43,37 +44,37 @@ class AuthPalette {
   final Color placeholder;
 
   static const light = AuthPalette._(
-    background: Color(0xFFF6FBF4),
-    field: Color(0xFFEBEFE8),
-    fieldRaised: Color(0xFFFFFFFF),
-    track: Color(0xFFEBEFE8),
-    selected: Color(0xFFFFFFFF),
-    onSelected: Color(0xFF181D19),
-    primary: Color(0xFF243828),
-    onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFF775A19),
-    link: Color(0xFF243828),
-    secondaryFill: Color(0xFFE5E9E3),
-    text: Color(0xFF181D19),
-    textSoft: Color(0xFF434842),
-    placeholder: Color(0xFF5E635D),
+    background: Color(0xFFF6F1E7), // sand
+    field: Color(0xFFFFFFFF), // surface-raised
+    fieldRaised: Color(0xFFFFFFFF), // surface-raised
+    track: Color(0xFFFFFDF8), // surface
+    selected: Color(0xFFE3ECE6), // olive-tint
+    onSelected: Color(0xFF25211D), // ink
+    primary: Color(0xFF3F6B5C), // olive
+    onPrimary: Color(0xFFFFFFFF), // on-olive
+    accent: Color(0xFF3F6B5C), // olive
+    link: Color(0xFF3F6B5C), // olive
+    secondaryFill: Color(0xFFE3ECE6), // olive-tint
+    text: Color(0xFF25211D), // ink
+    textSoft: Color(0xFF5A645C), // ink-soft
+    placeholder: Color(0xFF5A645C), // ink-soft
   );
 
   static const dark = AuthPalette._(
-    background: Color(0xFF111A13),
-    field: Color(0xFF1A251E),
-    fieldRaised: Color(0xFF1A251E),
-    track: Color(0xFF1A251E),
-    selected: Color(0xFF27372C),
-    onSelected: Color(0xFFF3F7F2),
-    primary: Color(0xFF2F4A35),
-    onPrimary: Color(0xFFF3F7F2),
-    accent: Color(0xFFCBB47E),
-    link: Color(0xFFB5CDB6),
-    secondaryFill: Color(0xFF1A251E),
-    text: Color(0xFFF3F7F2),
-    textSoft: Color(0xFF9EACA1),
-    placeholder: Color(0xFF9EABA0),
+    background: Color(0xFF171512), // sand
+    field: Color(0xFF2B2722), // surface-raised
+    fieldRaised: Color(0xFF2B2722), // surface-raised
+    track: Color(0xFF211E1A), // surface
+    selected: Color(0xFF22332C), // olive-tint
+    onSelected: Color(0xFFF3ECE1), // ink
+    primary: Color(0xFF8DB8A6), // olive
+    onPrimary: Color(0xFF10241C), // on-olive
+    accent: Color(0xFF8DB8A6), // olive
+    link: Color(0xFF8DB8A6), // olive
+    secondaryFill: Color(0xFF22332C), // olive-tint
+    text: Color(0xFFF3ECE1), // ink
+    textSoft: Color(0xFFB4BDB5), // ink-soft
+    placeholder: Color(0xFFB4BDB5), // ink-soft
   );
 
   static AuthPalette of(BuildContext context) =>
@@ -92,7 +93,8 @@ class AuthTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = Theme.of(context);
     final p = AuthPalette.of(context);
-    final radius = BorderRadius.circular(AppDimens.radiusLg);
+    final radius = BorderRadius.circular(AppDimens.radiusMd);
+    final line = base.extension<HekayetnaColors>()!.line;
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
           borderRadius: radius,
@@ -101,7 +103,7 @@ class AuthTheme extends StatelessWidget {
     final scheme = base.colorScheme.copyWith(
       primary: p.primary,
       onPrimary: p.onPrimary,
-      outlineVariant: Colors.transparent,
+      outlineVariant: line,
     );
     const family = AppFonts.authBody;
     const fallback = [AppFonts.arabic];
@@ -125,9 +127,9 @@ class AuthTheme extends StatelessWidget {
         ),
         inputDecorationTheme: base.inputDecorationTheme.copyWith(
           fillColor: p.field,
-          border: border(Colors.transparent),
-          enabledBorder: border(Colors.transparent),
-          disabledBorder: border(Colors.transparent),
+          border: border(line, 1.5),
+          enabledBorder: border(line, 1.5),
+          disabledBorder: border(line),
           focusedBorder: border(p.primary, 2),
           errorBorder: border(scheme.error),
           focusedErrorBorder: border(scheme.error, 2),

@@ -242,6 +242,11 @@ abstract final class AdaptiveIcons {
   static IconData photo(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.photo : Icons.photo_outlined;
 
+  /// "Upload a recording" from the phone's files.
+  static IconData upload(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.square_arrow_up
+      : Icons.upload_file_outlined;
+
   // Welcome slides: change them with the slides' content.
   static IconData onboardingWelcome(BuildContext context) => context.isCupertino
       ? CupertinoIcons.hand_raised

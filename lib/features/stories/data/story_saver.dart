@@ -7,6 +7,7 @@ import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/family_repository.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/recording/data/audio_format.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -225,7 +226,8 @@ class StorySaver {
     final storyId = _fixedId?.call() ?? stableStoryId(uid, draft.id, digest);
     attempt.storyId = storyId;
 
-    final ext = joined.endsWith('.wav') ? 'wav' : 'm4a';
+    // Recorded takes are WAV or M4A; uploads keep their own format.
+    final ext = AudioFormat.ofTake(joined).extension;
     // Namespaced by uploader: the storage insert policy rejects any write
     // outside your own prefix.
     final storagePath = '${space.id}/$uid/$storyId/a.$ext';
@@ -334,6 +336,9 @@ class StorySaver {
 
 Future<String> _joinTake(StoryDraft draft) {
   final first = draft.segments.isEmpty ? '' : draft.segments.first.path;
+  // An uploaded file is sent as the user picked it: a WAV from another app
+  // may carry chunks the segment joiner isn't meant to rewrite.
+  if (draft.isUpload) return Future.value(first);
   if (draft.segments.length == 1 && !first.endsWith('.wav')) {
     return Future.value(first);
   }

@@ -16,6 +16,8 @@ RecordView _view({
   VoidCallback? onTopic,
   VoidCallback? onClose,
   VoidCallback? onMore,
+  VoidCallback? onUpload,
+  bool uploading = false,
 }) => RecordView(
   buttonState: state,
   elapsed: const Duration(minutes: 1, seconds: 5),
@@ -31,9 +33,53 @@ RecordView _view({
   onPickNarrator: onNarrator ?? () {},
   onPickTopic: onTopic ?? () {},
   onDone: onDone ?? () {},
+  onUpload: onUpload,
+  uploading: uploading,
 );
 
 void main() {
+  testWidgets('Upload a recording: offered before a take, not during one', (
+    tester,
+  ) async {
+    var uploads = 0;
+    await tester.pumpApp(_view(onUpload: () => uploads++));
+    final button = find.byKey(const Key('record_upload_button'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Upload a recording'), findsOneWidget);
+    expect(
+      find.text('Already have a recording? Add it from your phone.'),
+      findsOneWidget,
+    );
+    await tester.tap(button);
+    expect(uploads, 1);
+
+    for (final state in [
+      RecordButtonState.recording,
+      RecordButtonState.paused,
+    ]) {
+      await tester.pumpApp(_view(state: state, onUpload: () => uploads++));
+      expect(button, findsNothing, reason: state.name);
+    }
+
+    // Not wired: no button.
+    await tester.pumpApp(_view());
+    expect(button, findsNothing);
+  });
+
+  testWidgets('Upload is disabled while a picked file is being prepared', (
+    tester,
+  ) async {
+    var uploads = 0;
+    await tester.pumpApp(_view(onUpload: () => uploads++, uploading: true));
+    final button = find.byKey(const Key('record_upload_button'));
+    await tester.ensureVisible(button);
+    // The busy spinner keeps animating: pump once, never settle.
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(button, warnIfMissed: false);
+    expect(uploads, 0);
+  });
+
   testWidgets('Questions to ask link: shown idle only when wired (spec 07)', (
     tester,
   ) async {

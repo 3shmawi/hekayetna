@@ -135,6 +135,11 @@ extension AppFailureMessage on AppFailure {
     ConflictFailure() => l10n.errorSaveConflict,
     ValidationFailure() => l10n.errorValidation,
     StorageFullFailure() => l10n.errorStorageFull,
+    AudioFileFailure(:final reason) => switch (reason) {
+      AudioFileFailureReason.unsupportedType => l10n.uploadErrorType,
+      AudioFileFailureReason.tooLarge => l10n.uploadErrorTooLarge,
+      AudioFileFailureReason.unreadable => l10n.uploadErrorUnreadable,
+    },
     ServerFailure() || UnknownFailure() => l10n.errorUnknown,
     FamilyFailure(:final reason) => switch (reason) {
       FamilyFailureReason.invalidInviteCode => l10n.familyErrorInvalidCode,

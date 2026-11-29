@@ -10,6 +10,7 @@ import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/new_password_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
+import 'package:family_stories/features/family/presentation/family_tab_page.dart';
 import 'package:family_stories/features/family/presentation/invite_screen.dart';
 import 'package:family_stories/features/family/presentation/join_screen.dart';
 import 'package:family_stories/features/onboarding/presentation/onboarding_page.dart';
@@ -105,8 +106,13 @@ final appRouter = GoRouter(
             GoRoute(
               path: AppRoutes.family,
               name: 'family',
-              builder: (context, state) => const FamilyHomeScreen(),
+              builder: (context, state) => const FamilyTabPage(),
               routes: [
+                GoRoute(
+                  path: 'manage',
+                  name: 'family_manage',
+                  builder: (context, state) => const FamilyHomeScreen(),
+                ),
                 GoRoute(
                   path: 'invite',
                   name: 'invite',

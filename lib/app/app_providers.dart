@@ -8,6 +8,8 @@ import 'package:family_stories/features/family/data/supabase_family_repository.d
 import 'package:family_stories/features/photos/data/demo_photo_repository.dart';
 import 'package:family_stories/features/photos/data/photo_repository.dart';
 import 'package:family_stories/features/photos/data/supabase_photo_repository.dart';
+import 'package:family_stories/features/recording/data/audio_file_importer.dart';
+import 'package:family_stories/features/recording/data/audio_file_picker.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/recording_background.dart';
@@ -84,4 +86,14 @@ BackgroundLabels _recordingLabels() {
 /// Private on-device draft recordings. Created in [Dependencies.init].
 final draftStoreProvider = Provider<DraftStore>(
   (ref) => Dependencies.draftStore,
+);
+
+/// The system picker for choosing a recording already on the phone.
+final audioFilePickerProvider = Provider<AudioFilePicker>(
+  (ref) => const SystemAudioFilePicker(),
+);
+
+/// Turns a picked recording into a draft for the save screen.
+final audioFileImporterProvider = Provider<AudioFileImporter>(
+  (ref) => AudioFileImporter(drafts: ref.watch(draftStoreProvider)),
 );

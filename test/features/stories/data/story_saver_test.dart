@@ -118,6 +118,40 @@ void main() {
     },
   );
 
+  test('an uploaded MP3 is sent as is and stored as a.mp3', () async {
+    final mp3 = File('${tmp.path}/upload.mp3')..writeAsBytesSync([9, 8, 7]);
+    final upload = StoryDraft(
+      id: 'upload-1',
+      updatedAt: DateTime(2026),
+      segments: [DraftSegment(path: mp3.path, durationMs: 61000, closed: true)],
+      status: DraftStatus.finished,
+      sourceFileName: 'Sitto.mp3',
+    );
+    await drafts.save(upload);
+    // The default joiner: no joining for an upload.
+    final result =
+        await StorySaver(
+          stories: stories,
+          family: family,
+          drafts: drafts,
+          userId: 'u1',
+          newId: () => 'story-1',
+        ).save(
+          upload,
+          const StorySaveRequest(
+            title: 'Ramadan',
+            visibility: StoryVisibility.private,
+          ),
+        );
+    final story = (result as Success<Story>).value;
+    expect(story.audioPath, 'sp1/u1/story-1/a.mp3');
+    expect(story.durationSeconds, 61);
+    verify(
+      () => stories.uploadAudio(mp3.path, 'sp1/u1/story-1/a.mp3'),
+    ).called(1);
+    expect(await drafts.get('upload-1'), isNull);
+  });
+
   test('create failure leaves the local recording file untouched', () async {
     final dir = Directory.systemTemp.createTempSync('saver_');
     addTearDown(() => dir.deleteSync(recursive: true));

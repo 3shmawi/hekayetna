@@ -174,32 +174,25 @@ class _FamilyTreeCanvasState extends State<FamilyTreeCanvas> {
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final layout = _ensureLayout(rtl);
-    // The controls and the legend sit beside and below the canvas, never
-    // on top of it, so no person can be hidden under them.
+    // Artboard Family: the tree fills the width and the controls float at
+    // the end, over the tree (people pan out from under them). The zoom %
+    // sits at the top of that column, never over a person at the start.
     return Column(
       children: [
         Expanded(
-          child: Row(
+          child: Stack(
             children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: _viewer(layout)),
-                    // Artboard: the zoom % chip sits at the start, top.
-                    PositionedDirectional(
-                      start: AppDimens.md,
-                      top: AppDimens.sm,
-                      child: _ZoomChip(zoom: _scale),
-                    ),
-                  ],
+              Positioned.fill(child: _viewer(layout)),
+              PositionedDirectional(
+                end: AppDimens.md,
+                bottom: AppDimens.md,
+                child: _Controls(
+                  zoom: _scale,
+                  onZoomIn: () => _zoomButton(1.25),
+                  onZoomOut: () => _zoomButton(0.8),
+                  onFit: _fit,
+                  onCenter: _centerOnMe,
                 ),
-              ),
-              _Controls(
-                zoom: _scale,
-                onZoomIn: () => _zoomButton(1.25),
-                onZoomOut: () => _zoomButton(0.8),
-                onFit: _fit,
-                onCenter: _centerOnMe,
               ),
             ],
           ),
@@ -753,6 +746,8 @@ class _Controls extends StatelessWidget {
         foregroundColor: scheme.onSurface,
         side: BorderSide(color: scheme.outlineVariant),
         shape: const CircleBorder(),
+        elevation: scheme.brightness == Brightness.light ? 2 : 0,
+        shadowColor: scheme.onSurface.withValues(alpha: 0.2),
       ),
       constraints: BoxConstraints.tightFor(
         width: AppDimens.targetMin,
@@ -761,28 +756,19 @@ class _Controls extends StatelessWidget {
       onPressed: onTap,
       icon: Icon(icon),
     );
-    return SizedBox(
-      width: AppDimens.targetMin + AppDimens.md * 2,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: AppDimens.md),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            button(AdaptiveIcons.zoomIn(context), l10n.treeZoomIn, onZoomIn),
-            SizedBox(height: AppDimens.sm),
-            button(AdaptiveIcons.zoomOut(context), l10n.treeZoomOut, onZoomOut),
-            SizedBox(height: AppDimens.sm),
-            button(AdaptiveIcons.fitAll(context), l10n.treeFit, onFit),
-            SizedBox(height: AppDimens.sm),
-            button(
-              AdaptiveIcons.centerMe(context),
-              l10n.treeCenterMe,
-              onCenter,
-            ),
-            SizedBox(height: AppDimens.sm),
-          ],
-        ),
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _ZoomChip(zoom: zoom),
+        SizedBox(height: AppDimens.sm),
+        button(AdaptiveIcons.zoomIn(context), l10n.treeZoomIn, onZoomIn),
+        SizedBox(height: AppDimens.sm),
+        button(AdaptiveIcons.zoomOut(context), l10n.treeZoomOut, onZoomOut),
+        SizedBox(height: AppDimens.sm),
+        button(AdaptiveIcons.fitAll(context), l10n.treeFit, onFit),
+        SizedBox(height: AppDimens.sm),
+        button(AdaptiveIcons.centerMe(context), l10n.treeCenterMe, onCenter),
+      ],
     );
   }
 }
@@ -799,10 +785,13 @@ class _ZoomChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppDimens.radiusPill),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppDimens.md,
+          vertical: AppDimens.xs,
+        ),
         child: Text(
           context.l10n.treeZoomPercent((zoom * 100).round()),
           style: AppTextStyles.tabLabel,

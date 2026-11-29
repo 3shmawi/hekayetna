@@ -75,6 +75,26 @@ final class StorageFullFailure extends AppFailure {
   const StorageFullFailure([super.cause]);
 }
 
+/// Why an audio file the user picked can't become a story.
+enum AudioFileFailureReason {
+  /// Not one of the formats in `AudioFormat.all`.
+  unsupportedType,
+
+  /// Larger than `AudioFormat.maxBytes` (the storage bucket's limit).
+  tooLarge,
+
+  /// The file couldn't be played or has no length (damaged or empty).
+  unreadable,
+}
+
+/// An uploaded recording the app can't use, with a message the user can
+/// act on.
+final class AudioFileFailure extends AppFailure {
+  const AudioFileFailure(this.reason, [super.cause]);
+
+  final AudioFileFailureReason reason;
+}
+
 /// Why joining or managing a family space didn't work.
 enum FamilyFailureReason {
   invalidInviteCode,
