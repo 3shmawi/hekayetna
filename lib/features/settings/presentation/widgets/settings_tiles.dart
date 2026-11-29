@@ -44,33 +44,12 @@ class SettingsGroup extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      child: Padding(
-        padding: EdgeInsetsDirectional.symmetric(horizontal: AppDimens.sm),
-        child: Column(
-          children: [
-            for (final (i, child) in children.indexed) ...[
-              if (i > 0)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: AppDimens.iconMd + AppDimens.lg,
-                  color: scheme.outlineVariant,
-                ),
-              child,
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppGroupCard(children: children);
 }
 
 /// One settings row, at least a touch target high: an icon, the label at
 /// the start, the current value at the end, and a chevron when it opens
-/// something.
+/// something. Drawn as an [AppListRow].
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     required this.label,
@@ -96,61 +75,46 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final row = ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight: math.max(kMinInteractiveDimension, AppDimens.buttonHeight),
-      ),
-      child: Padding(
-        padding: EdgeInsetsDirectional.symmetric(vertical: AppDimens.sm),
-        child: Row(
-          spacing: AppDimens.lg,
-          children: [
-            if (icon case final icon?)
-              Icon(icon, size: AppDimens.iconMd, color: scheme.primary),
-            Expanded(
-              child: Text(
-                label,
-                style: AppTextStyles.body.copyWith(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            // Next to the chevron at the end edge; a long value wraps.
-            if (value case final value?)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: AppDimens.settingsValue),
-                child: Text(
-                  value,
-                  key: valueKey,
-                  textDirection: valueDirection,
-                  textAlign: TextAlign.end,
-                  style: AppTextStyles.body.copyWith(
+    final row = AppListRow(
+      leading: icon == null
+          ? const SizedBox.shrink()
+          : Icon(icon, size: AppDimens.iconMd, color: scheme.primary),
+      title: label,
+      trailing: value == null && onTap == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppDimens.sm,
+              children: [
+                // Next to the chevron at the end edge; a long value wraps.
+                if (value case final value?)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: AppDimens.settingsValue,
+                    ),
+                    child: Text(
+                      value,
+                      key: valueKey,
+                      textDirection: valueDirection,
+                      textAlign: TextAlign.end,
+                      style: AppTextStyles.body.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                // Mirrors in RTL: points to the end edge in both languages.
+                if (onTap != null)
+                  Icon(
+                    AdaptiveIcons.forward(context),
+                    size: AppDimens.iconMd,
                     color: scheme.onSurfaceVariant,
                   ),
-                ),
-              ),
-            // Mirrors in RTL: points to the end edge in both languages.
-            if (onTap != null)
-              Icon(
-                AdaptiveIcons.forward(context),
-                size: AppDimens.iconMd,
-                color: scheme.onSurfaceVariant,
-              ),
-          ],
-        ),
-      ),
+              ],
+            ),
     );
     if (onTap == null) return MergeSemantics(child: row);
     return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppDimens.radiusMd),
-          child: row,
-        ),
-      ),
+      child: AppPressable(onTap: onTap, child: row),
     );
   }
 }

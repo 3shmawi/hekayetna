@@ -89,10 +89,10 @@ class ContinueRecordingView extends StatelessWidget {
               ),
             )
           : null,
-      leading: IconButton(
+      leading: AppIconButton(
         key: const Key('resume_close'),
         tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-        icon: Icon(AdaptiveIcons.close(context)),
+        icon: AdaptiveIcons.close(context),
         onPressed: onClose,
       ),
       body: ListView(
@@ -177,14 +177,10 @@ class _Actions extends StatelessWidget {
           onPressed: () => onSave(item),
         ),
         SizedBox(height: AppDimens.xs),
-        TextButton(
+        AppButton.destructive(
           key: Key('resume_delete_${item.id}'),
-          style: TextButton.styleFrom(
-            minimumSize: Size.fromHeight(AppDimens.targetMin),
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
+          label: s.resumeDelete,
           onPressed: () => onDelete(item),
-          child: Text(s.resumeDelete, maxLines: 1),
         ),
       ],
     );
@@ -288,15 +284,12 @@ class _ResumeCard extends StatelessWidget {
                 s.resumeKept(formatKept(item.keptMs)),
                 style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
               ),
-              TextButton(
+              AppButton.secondary(
                 key: Key('resume_from_here_${item.id}'),
-                style: TextButton.styleFrom(
-                  minimumSize: Size(0, AppDimens.targetMin),
-                  foregroundColor: hk.record,
-                  padding: EdgeInsets.symmetric(horizontal: AppDimens.sm),
-                ),
+                label: s.resumeContinueFromHere,
+                expand: false,
+                wrap: true,
                 onPressed: onContinue,
-                child: Text(s.resumeContinueFromHere),
               ),
             ],
           ),
@@ -320,7 +313,7 @@ class _SegmentBar extends StatelessWidget {
     final total = segmentMs.fold<int>(0, (a, b) => a + b);
     return ExcludeSemantics(
       child: SizedBox(
-        height: 6,
+        height: AppDimens.sm,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -328,11 +321,11 @@ class _SegmentBar extends StatelessWidget {
               Expanded(
                 flex: total == 0 ? 1 : (ms * 1000 ~/ total).clamp(1, 1000000),
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 3),
+                  padding: EdgeInsetsDirectional.only(end: AppDimens.xs),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: scheme.primary,
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(AppDimens.xs),
                     ),
                   ),
                 ),

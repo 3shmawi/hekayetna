@@ -6,6 +6,7 @@ import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
@@ -181,26 +182,30 @@ class _RecordPageState extends ConsumerState<RecordPage> {
   Future<Person?> _addPerson(String spaceId) async {
     final s = context.l10n;
     final controller = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.recordAddPerson),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 120,
-          decoration: InputDecoration(labelText: s.recordPersonName),
+    final ok = await showAppSheet<bool>(
+      context,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.all(AppDimens.lg).copyWith(
+          bottom: MediaQuery.viewInsetsOf(sheet).bottom + AppDimens.lg,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(s.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(s.done),
-          ),
-        ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.recordAddPerson, style: AppTextStyles.headline),
+            SizedBox(height: AppDimens.lg),
+            AppTextField(
+              controller: controller,
+              label: s.recordPersonName,
+              maxLength: 120,
+            ),
+            SizedBox(height: AppDimens.lg),
+            AppButton.primary(
+              label: s.done,
+              onPressed: () => Navigator.pop(sheet, true),
+            ),
+          ],
+        ),
       ),
     );
     final name = controller.text.trim();
@@ -353,7 +358,7 @@ class _NarratorSheet extends StatelessWidget {
         shrinkWrap: true,
         padding: EdgeInsets.all(AppDimens.lg),
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Text(title, style: AppTextStyles.headline),
           SizedBox(height: AppDimens.sm),
           for (final p in persons)
             _SheetRow(
@@ -384,11 +389,14 @@ class _SheetRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    minTileHeight: AppDimens.targetMin,
-    title: Text(label),
-    trailing: selected ? Icon(AdaptiveIcons.check(context)) : null,
-    selected: selected,
+  Widget build(BuildContext context) => AppPressable(
     onTap: onTap,
+    child: AppListRow(
+      leading: SizedBox.square(
+        dimension: AppDimens.iconMd,
+        child: selected ? Icon(AdaptiveIcons.check(context)) : null,
+      ),
+      title: label,
+    ),
   );
 }

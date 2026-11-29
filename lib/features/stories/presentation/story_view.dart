@@ -178,7 +178,10 @@ class StoryView extends StatelessWidget {
               children: [
                 for (final p in people)
                   ActionChip(
-                    avatar: PersonAvatar(name: p.fullName, size: 24),
+                    avatar: PersonAvatar(
+                      name: p.fullName,
+                      size: AppDimens.iconMd,
+                    ),
                     label: Text(p.fullName),
                     onPressed: onPersonTap == null
                         ? null
@@ -268,15 +271,7 @@ class StoryStateView extends StatelessWidget {
             )
           : failure != null
           ? ErrorView(failure: failure!, onRetry: onRetry)
-          : ListView(
-              padding: EdgeInsets.all(AppDimens.lg),
-              physics: const NeverScrollableScrollPhysics(),
-              children: const [
-                SkeletonCard(lines: 3),
-                SizedBox(height: 16),
-                SkeletonCard(),
-              ],
-            ),
+          : const LoadingView(skeleton: SkeletonKind.story),
     );
   }
 }

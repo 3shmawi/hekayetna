@@ -89,22 +89,15 @@ class _EditDetailsState extends State<_EditDetails> {
           children: [
             Text(s.storyEditTitle, style: AppTextStyles.headline),
             SizedBox(height: AppDimens.lg),
-            TextField(
-              controller: _title,
-              decoration: InputDecoration(labelText: s.storyTitle),
-            ),
+            ui.AppTextField(controller: _title, label: s.storyTitle),
             SizedBox(height: AppDimens.md),
-            TextField(
+            ui.AppTextField(
               controller: _description,
-              minLines: 2,
-              maxLines: 5,
-              decoration: InputDecoration(labelText: s.description),
+              label: s.description,
+              maxLines: 4,
             ),
             SizedBox(height: AppDimens.md),
-            TextField(
-              controller: _date,
-              decoration: InputDecoration(labelText: s.approxDate),
-            ),
+            ui.AppTextField(controller: _date, label: s.approxDate),
             SizedBox(height: AppDimens.lg),
             ui.AppButton.primary(
               label: s.save,
