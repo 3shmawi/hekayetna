@@ -99,12 +99,15 @@ class PeopleMembersView extends StatelessWidget {
           SizedBox(height: AppDimens.sm),
           AppGroupCard(
             children: [
-              for (final m in memberList)
-                _MemberRow(
-                  member: m,
-                  isMe: m.userId == myUserId,
-                  canRemove: iAmOwner && !m.isOwner,
-                  onRemove: () => onRemoveMember(m),
+              for (var i = 0; i < memberList.length; i++)
+                FadeSlideIn(
+                  index: i,
+                  child: _MemberRow(
+                    member: memberList[i],
+                    isMe: memberList[i].userId == myUserId,
+                    canRemove: iAmOwner && !memberList[i].isOwner,
+                    onRemove: () => onRemoveMember(memberList[i]),
+                  ),
                 ),
             ],
           ),
@@ -117,8 +120,14 @@ class PeopleMembersView extends StatelessWidget {
         else
           AppGroupCard(
             children: [
-              for (final p in people)
-                _PersonRow(person: p, onTap: () => onOpenPerson(p)),
+              for (var i = 0; i < people.length; i++)
+                FadeSlideIn(
+                  index: i,
+                  child: _PersonRow(
+                    person: people[i],
+                    onTap: () => onOpenPerson(people[i]),
+                  ),
+                ),
             ],
           ),
         if (people.isNotEmpty) ...[
@@ -310,7 +319,7 @@ class _PersonRow extends StatelessWidget {
       person.approxBirthDate,
       person.approxDeathDate,
     ].whereType<String>().where((y) => y.trim().isNotEmpty).join(' – ');
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: AppListRow(
         leading: PersonAvatar(name: person.fullName),

@@ -4,6 +4,10 @@ import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
+import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
@@ -75,17 +79,14 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _code == null || _failed
-              ? l10n.joinInvalidTitle
-              : l10n.joinConfirmTitle,
-        ),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return AppScaffold(
+      title: _code == null || _failed
+          ? l10n.joinInvalidTitle
+          : l10n.joinConfirmTitle,
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(AppDimens.xl),
           child: _code == null || _failed
               ? _Message(
                   text: l10n.joinInvalid,
@@ -103,31 +104,37 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                       );
                     }
                     final p = snap.data;
-                    if (p == null) return const CircularProgressIndicator();
+                    if (p == null) return const LoadingView();
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           p.name,
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: AppTextStyles.title.copyWith(
+                            color: scheme.onSurface,
+                          ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: AppDimens.xs),
                         Text(
                           l10n.joinMemberCount(p.memberCount),
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          style: AppTextStyles.body.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 24),
-                        FilledButton(
+                        SizedBox(height: AppDimens.xl),
+                        AppButton.primary(
                           onPressed: _busy ? null : _join,
-                          child: Text(l10n.joinConfirmButton),
+                          busy: _busy,
+                          label: l10n.joinConfirmButton,
                         ),
-                        TextButton(
+                        SizedBox(height: AppDimens.sm),
+                        AppButton.secondary(
                           onPressed: _busy
                               ? null
                               : () => context.go(AppRoutes.home),
-                          child: Text(l10n.cancel),
+                          label: l10n.cancel,
                         ),
                       ],
                     );
@@ -154,9 +161,15 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(text, textAlign: TextAlign.center),
-      const SizedBox(height: 16),
-      TextButton(onPressed: onTap, child: Text(action)),
+      Text(
+        text,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.body.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+      SizedBox(height: AppDimens.lg),
+      AppButton.secondary(onPressed: onTap, label: action),
     ],
   );
 }

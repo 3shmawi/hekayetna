@@ -7,8 +7,9 @@ import 'package:family_stories/core/ids.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
-import 'package:family_stories/core/theme/app_colors.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
@@ -138,15 +139,15 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    return Scaffold(
-      appBar: AppBar(),
+    final scheme = Theme.of(context).colorScheme;
+    return AppScaffold(
       body: FutureBuilder<_PersonBundle>(
         key: ValueKey(_reload),
         future: _load(),
         builder: (context, snap) {
           final bundle = snap.data;
           if (bundle == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingView();
           }
           final person = bundle.persons
               .where((p) => p.id == widget.personId)
@@ -158,38 +159,45 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                     r.personId == person.id || r.relatedPersonId == person.id,
               )
               .toList();
+          final years = [
+            person.approxBirthDate,
+            person.approxDeathDate,
+          ].whereType<String>().join(' — ');
           return ListView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(AppDimens.xl),
             children: [
-              CircleAvatar(
-                radius: 40,
-                child: Text(
-                  person.fullName.characters.first,
-                  style: const TextStyle(fontSize: 32),
+              Center(
+                child: PersonAvatar(
+                  name: person.fullName,
+                  size: AppDimens.avatarLarge,
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: AppDimens.lg),
               Text(
                 person.fullName,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineMedium,
+                style: AppTextStyles.headline.copyWith(color: scheme.onSurface),
               ),
-              if (person.approxBirthDate != null ||
-                  person.approxDeathDate != null)
+              if (years.isNotEmpty)
                 Text(
-                  [
-                    person.approxBirthDate,
-                    person.approxDeathDate,
-                  ].whereType<String>().join(' — '),
+                  years,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.inkSoft),
+                  style: AppTextStyles.caption.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               if (person.bio != null) ...[
-                const SizedBox(height: 16),
-                Text(person.bio!),
+                SizedBox(height: AppDimens.lg),
+                AppSurface(
+                  padding: EdgeInsets.all(AppDimens.lg),
+                  child: Text(
+                    person.bio!,
+                    style: AppTextStyles.body.copyWith(color: scheme.onSurface),
+                  ),
+                ),
               ],
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
+              SizedBox(height: AppDimens.lg),
+              AppButton.secondary(
                 onPressed: () => _editPerson(
                   context,
                   ref,
@@ -197,106 +205,65 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                   spaceId: person.spaceId,
                   person: person,
                 ),
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(s.editPerson),
+                icon: AdaptiveIcons.edit(context),
+                label: s.editPerson,
               ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      s.relationships,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: bundle.persons.length < 2
-                        ? null
-                        : () =>
-                              _addRelationship(context, person, bundle.persons),
-                    icon: const Icon(Icons.link),
-                    label: Text(s.addRelationship),
-                  ),
-                ],
+              SizedBox(height: AppDimens.xl),
+              AppSectionLabel(s.relationships),
+              SizedBox(height: AppDimens.sm),
+              AppButton.secondary(
+                onPressed: bundle.persons.length < 2
+                    ? null
+                    : () => _addRelationship(context, person, bundle.persons),
+                icon: AdaptiveIcons.link(context),
+                label: s.addRelationship,
               ),
-              for (final r in rels)
-                Builder(
-                  builder: (context) {
-                    final otherId = r.personId == person.id
-                        ? r.relatedPersonId
-                        : r.personId;
-                    final other = bundle.persons
-                        .where((p) => p.id == otherId)
-                        .firstOrNull;
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(switch (r.type) {
-                        RelationshipType.parent => Icons.arrow_upward,
-                        RelationshipType.child => Icons.arrow_downward,
-                        RelationshipType.spouse => Icons.favorite_outline,
-                        RelationshipType.sibling => Icons.people_outline,
-                      }),
-                      title: Text(
-                        '${_relLabel(s, r.type)} · ${other?.fullName ?? ''}',
+              SizedBox(height: AppDimens.sm),
+              if (rels.isNotEmpty)
+                AppGroupCard(
+                  children: [
+                    for (var i = 0; i < rels.length; i++)
+                      FadeSlideIn(
+                        index: i,
+                        child: _relationshipRow(
+                          context,
+                          s,
+                          person,
+                          bundle.persons,
+                          rels[i],
+                        ),
                       ),
-                      subtitle: r.status == RelationshipStatus.pending
-                          ? Text(s.pending)
-                          : null,
-                      trailing: r.status == RelationshipStatus.pending
-                          ? TextButton(
-                              onPressed: () async {
-                                try {
-                                  await ref
-                                      .read(familyRepositoryProvider)
-                                      .confirmRelationship(r.id)
-                                      .unwrap();
-                                  setState(() => _reload++);
-                                } on Exception catch (_) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(s.errorUnknown)),
-                                    );
-                                  }
-                                }
-                              },
-                              child: Text(s.confirmed),
-                            )
-                          : null,
-                    );
-                  },
+                  ],
                 ),
               if (rels.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(AppDimens.lg),
                   child: Text(
                     s.addRelationship,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.inkSoft),
-                  ),
-                ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      s.photos,
-                      style: Theme.of(context).textTheme.titleLarge,
+                    style: AppTextStyles.body.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _addPhoto(context, person),
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: Text(s.addPhoto),
-                  ),
-                ],
+                ),
+              SizedBox(height: AppDimens.xl),
+              AppSectionLabel(s.photos),
+              SizedBox(height: AppDimens.sm),
+              AppButton.secondary(
+                onPressed: () => _addPhoto(context, person),
+                icon: AdaptiveIcons.addPhoto(context),
+                label: s.addPhoto,
               ),
+              SizedBox(height: AppDimens.sm),
               if (bundle.photos.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(AppDimens.lg),
                   child: Text(
                     s.addPhoto,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.inkSoft),
+                    style: AppTextStyles.body.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 )
               else
@@ -304,16 +271,59 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                   crossAxisCount: 3,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
+                  mainAxisSpacing: AppDimens.sm,
+                  crossAxisSpacing: AppDimens.sm,
                   children: [
-                    for (final p in bundle.photos) _PhotoThumb(photo: p),
+                    for (var i = 0; i < bundle.photos.length; i++)
+                      FadeSlideIn(
+                        index: i,
+                        child: _PhotoThumb(photo: bundle.photos[i]),
+                      ),
                   ],
                 ),
             ],
           );
         },
       ),
+    );
+  }
+
+  Widget _relationshipRow(
+    BuildContext context,
+    AppLocalizations s,
+    Person person,
+    List<Person> persons,
+    Relationship r,
+  ) {
+    final otherId = r.personId == person.id ? r.relatedPersonId : r.personId;
+    final other = persons.where((p) => p.id == otherId).firstOrNull;
+    final scheme = Theme.of(context).colorScheme;
+    return AppListRow(
+      leading: Icon(switch (r.type) {
+        RelationshipType.parent => AdaptiveIcons.relParent(context),
+        RelationshipType.child => AdaptiveIcons.relChild(context),
+        RelationshipType.spouse => AdaptiveIcons.relSpouse(context),
+        RelationshipType.sibling => AdaptiveIcons.relSibling(context),
+      }, color: scheme.onSurfaceVariant),
+      title: '${_relLabel(s, r.type)} · ${other?.fullName ?? ''}',
+      subtitle: r.status == RelationshipStatus.pending ? s.pending : null,
+      trailing: r.status == RelationshipStatus.pending
+          ? AppButton.secondary(
+              expand: false,
+              label: s.confirmed,
+              onPressed: () async {
+                try {
+                  await ref
+                      .read(familyRepositoryProvider)
+                      .confirmRelationship(r.id)
+                      .unwrap();
+                  setState(() => _reload++);
+                } on Exception catch (_) {
+                  if (context.mounted) showAppMessage(context, s.errorUnknown);
+                }
+              },
+            )
+          : null,
     );
   }
 
@@ -333,10 +343,10 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
     final others = persons.where((p) => p.id != person.id).toList();
     var selected = others.firstOrNull;
     var type = RelationshipType.parent;
-    final ok = await showDialog<bool>(
+    final ok = await showAdaptiveDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) => AlertDialog.adaptive(
           title: Text(s.addRelationship),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -350,7 +360,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                 ],
                 onChanged: (v) => setDialogState(() => selected = v),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: AppDimens.md),
               DropdownButtonFormField<RelationshipType>(
                 initialValue: type,
                 decoration: InputDecoration(labelText: s.relationships),
@@ -363,11 +373,12 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
             ],
           ),
           actions: [
-            TextButton(
+            AdaptiveDialogAction(
               onPressed: () => Navigator.pop(context, false),
+              isDefault: true,
               child: Text(s.cancel),
             ),
-            FilledButton(
+            AdaptiveDialogAction(
               onPressed: () => Navigator.pop(context, true),
               child: Text(s.save),
             ),
@@ -387,11 +398,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
           .unwrap();
       setState(() => _reload++);
     } on Exception catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.errorUnknown)));
-      }
+      if (context.mounted) showAppMessage(context, s.errorUnknown);
     }
   }
 
@@ -408,59 +415,59 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
 
     final caption = TextEditingController();
     var visibility = PhotoVisibility.private; // always starts private
-    final ok = await showDialog<bool>(
-      context: context,
+    final ok = await showAppSheet<bool>(
+      context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(s.addPhoto),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: caption,
-                  decoration: InputDecoration(labelText: s.photoCaption),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  s.whoCanSee,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                RadioGroup<PhotoVisibility>(
-                  groupValue: visibility,
-                  onChanged: (x) => setDialogState(() => visibility = x!),
-                  child: Column(
-                    children: [
-                      for (final v in PhotoVisibility.values)
-                        RadioListTile<PhotoVisibility>(
-                          value: v,
-                          title: Text(
-                            v == PhotoVisibility.private
-                                ? s.visPrivate
-                                : s.visFamily,
-                          ),
-                          subtitle: Text(
-                            v == PhotoVisibility.private
-                                ? s.visPhotoPrivateDesc
-                                : s.visPhotoFamilyDesc,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+        builder: (context, setSheetState) => SingleChildScrollView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            AppDimens.lg,
+            0,
+            AppDimens.lg,
+            AppDimens.lg + MediaQuery.viewInsetsOf(context).bottom,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(s.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(s.save),
-            ),
-          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                s.addPhoto,
+                style: AppTextStyles.title.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              SizedBox(height: AppDimens.lg),
+              AppTextField(label: s.photoCaption, controller: caption),
+              SizedBox(height: AppDimens.lg),
+              AppSectionLabel(s.whoCanSee),
+              RadioGroup<PhotoVisibility>(
+                groupValue: visibility,
+                onChanged: (x) => setSheetState(() => visibility = x!),
+                child: Column(
+                  children: [
+                    for (final v in PhotoVisibility.values)
+                      RadioListTile<PhotoVisibility>(
+                        value: v,
+                        title: Text(
+                          v == PhotoVisibility.private
+                              ? s.visPrivate
+                              : s.visFamily,
+                        ),
+                        subtitle: Text(
+                          v == PhotoVisibility.private
+                              ? s.visPhotoPrivateDesc
+                              : s.visPhotoFamilyDesc,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: AppDimens.lg),
+              AppButton.primary(
+                label: s.save,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -501,11 +508,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
       }
       setState(() => _reload++);
     } on Exception catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.errorUnknown)));
-      }
+      if (context.mounted) showAppMessage(context, s.errorUnknown);
     }
   }
 }
@@ -525,70 +528,71 @@ Future<void> _editPerson(
   final death = TextEditingController(text: person?.approxDeathDate ?? '');
   final bio = TextEditingController(text: person?.bio ?? '');
   var gender = person?.gender;
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(person == null ? s.addPerson : s.editPerson),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              decoration: InputDecoration(labelText: s.personName),
-            ),
-            TextField(
-              controller: birth,
-              decoration: InputDecoration(labelText: s.birthDate),
-            ),
-            TextField(
-              controller: death,
-              decoration: InputDecoration(labelText: s.deathDate),
-            ),
-            TextField(
-              controller: bio,
-              decoration: InputDecoration(labelText: s.bio),
-            ),
-            SizedBox(height: AppDimens.md),
-            StatefulBuilder(
-              builder: (context, setGender) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppSectionLabel(s.personGender),
-                  Wrap(
-                    spacing: AppDimens.sm,
-                    children: [
-                      for (final g in PersonGender.values)
-                        AppChip(
-                          label: g == PersonGender.female
-                              ? s.genderFemale
-                              : s.genderMale,
-                          selected: gender == g,
-                          onTap: () =>
-                              setGender(() => gender = gender == g ? null : g),
-                        ),
-                    ],
-                  ),
-                  Text(
-                    s.personGenderHint,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+  final ok = await showAppSheet<bool>(
+    context,
+    builder: (context) => SingleChildScrollView(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppDimens.lg,
+        0,
+        AppDimens.lg,
+        AppDimens.lg + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(s.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(s.save),
-        ),
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            person == null ? s.addPerson : s.editPerson,
+            style: AppTextStyles.title.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          SizedBox(height: AppDimens.lg),
+          AppTextField(label: s.personName, controller: name),
+          SizedBox(height: AppDimens.md),
+          AppTextField(label: s.birthDate, controller: birth),
+          SizedBox(height: AppDimens.md),
+          AppTextField(label: s.deathDate, controller: death),
+          SizedBox(height: AppDimens.md),
+          AppTextField(label: s.bio, controller: bio, maxLines: 3),
+          SizedBox(height: AppDimens.md),
+          StatefulBuilder(
+            builder: (context, setGender) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppSectionLabel(s.personGender),
+                SizedBox(height: AppDimens.sm),
+                Wrap(
+                  spacing: AppDimens.sm,
+                  children: [
+                    for (final g in PersonGender.values)
+                      AppChip(
+                        label: g == PersonGender.female
+                            ? s.genderFemale
+                            : s.genderMale,
+                        selected: gender == g,
+                        onTap: () =>
+                            setGender(() => gender = gender == g ? null : g),
+                      ),
+                  ],
+                ),
+                SizedBox(height: AppDimens.xs),
+                Text(
+                  s.personGenderHint,
+                  style: AppTextStyles.caption.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: AppDimens.lg),
+          AppButton.primary(
+            label: s.save,
+            onPressed: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
     ),
   );
   if (ok != true || name.text.trim().isEmpty) return;
@@ -766,32 +770,35 @@ class _PhotoThumb extends ConsumerWidget {
         // review builds verify image display; anything else gets the frame.
         if (photo.imagePath.startsWith('http')) {
           return ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppDimens.radiusSm),
             child: Image.network(
               photo.imagePath,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stack) =>
-                  const ColoredBox(color: AppColors.sand),
+                  ColoredBox(color: context.hk.sand),
             ),
           );
         }
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: const ColoredBox(
-            color: AppColors.sand,
+          borderRadius: BorderRadius.circular(AppDimens.radiusSm),
+          child: ColoredBox(
+            color: context.hk.sand,
             child: Center(
-              child: Icon(Icons.photo_outlined, color: AppColors.inkSoft),
+              child: Icon(
+                AdaptiveIcons.photo(context),
+                color: context.hk.inkSoft,
+              ),
             ),
           ),
         );
       }
       return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppDimens.radiusSm),
         child: Image.file(
           File(photo.imagePath),
           fit: BoxFit.cover,
           errorBuilder: (context, error, stack) =>
-              const ColoredBox(color: AppColors.sand),
+              ColoredBox(color: context.hk.sand),
         ),
       );
     }
@@ -803,14 +810,14 @@ class _PhotoThumb extends ConsumerWidget {
       builder: (context, snap) {
         final url = snap.data;
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppDimens.radiusSm),
           child: url == null
-              ? const ColoredBox(color: AppColors.sand)
+              ? ColoredBox(color: context.hk.sand)
               : Image.network(
                   url,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stack) =>
-                      const ColoredBox(color: AppColors.sand),
+                      ColoredBox(color: context.hk.sand),
                 ),
         );
       },

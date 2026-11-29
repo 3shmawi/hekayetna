@@ -106,7 +106,7 @@ void main() {
     expect(find.text('Sitto Amina (sample)'), findsOneWidget);
     await tester.tap(find.text('Sitto Amina (sample)'));
     await tester.pumpAndSettle();
-    expect(find.text('Relationships'), findsOneWidget);
+    expect(find.text('RELATIONSHIPS'), findsOneWidget);
     // The relationships list sits below the fold; ListView builds lazily.
     await tester.scrollUntilVisible(
       find.textContaining('Giddu Mahmoud (sample)'),

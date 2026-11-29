@@ -252,6 +252,32 @@ abstract final class AdaptiveIcons {
   static IconData photo(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.photo : Icons.photo_outlined;
 
+  /// Edit a person (pencil).
+  static IconData edit(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.pencil : Icons.edit_outlined;
+
+  /// Link two people (relationship).
+  static IconData link(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.link : Icons.link;
+
+  /// Add a photo.
+  static IconData addPhoto(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.photo_on_rectangle
+      : Icons.add_photo_alternate_outlined;
+
+  /// Relationship kinds: parent, child, spouse, sibling.
+  static IconData relParent(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.arrow_up : Icons.arrow_upward;
+
+  static IconData relChild(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.arrow_down : Icons.arrow_downward;
+
+  static IconData relSpouse(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.heart : Icons.favorite_outline;
+
+  static IconData relSibling(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.person_2 : Icons.people_outline;
+
   /// "Upload a recording" from the phone's files.
   static IconData upload(BuildContext context) => context.isCupertino
       ? CupertinoIcons.square_arrow_up

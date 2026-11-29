@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:family_stories/core/theme/app_colors.dart';
+import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:flutter/material.dart';
 
@@ -352,17 +354,15 @@ class _TreeNode extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: linked ? scheme.primary : scheme.surface,
                 border: Border.all(
-                  color: linked ? scheme.primary : AppColors.inkSoft,
+                  color: linked ? scheme.primary : context.hk.inkSoft,
                   width: 2,
                 ),
               ),
               alignment: Alignment.center,
               child: Text(
                 initial,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: linked ? scheme.onPrimary : AppColors.inkSoft,
+                style: AppTextStyles.title.copyWith(
+                  color: linked ? scheme.onPrimary : context.hk.inkSoft,
                 ),
               ),
             ),
@@ -390,7 +390,9 @@ class _TreeNodeLabel extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium,
+          style: AppTextStyles.tabLabel.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
     );
