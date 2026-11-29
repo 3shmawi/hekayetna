@@ -627,11 +627,7 @@ class _TakeCard extends StatelessWidget {
             Row(
               children: [
                 IconButton.filled(
-                  icon: Icon(
-                    playing
-                        ? AdaptiveIcons.pause(context)
-                        : AdaptiveIcons.play(context),
-                  ),
+                  icon: PlayPauseIcon(playing: playing),
                   tooltip: playing ? s.saveStoryPauseListen : s.saveStoryPlay,
                   onPressed: onToggle,
                   style: IconButton.styleFrom(

@@ -1,6 +1,7 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_pressable.dart';
 import 'package:family_stories/core/ui/app_theme_link.dart';
 import 'package:flutter/material.dart';
 
@@ -77,14 +78,32 @@ class AppButton extends StatelessWidget {
       _Kind.destructive => (scheme.errorContainer, scheme.error, null),
       _Kind.record => (hk.record, hk.onRecord, null),
     };
-    final child = ConstrainedBox(
+    final enabled = !busy && onPressed != null;
+    // A disabled filled button is a quiet neutral chip with readable
+    // text, not the brand fill at half strength (that was ~2:1 in light).
+    final fill = enabled
+        ? background
+        : busy
+        ? background.withValues(alpha: 0.85)
+        : _kind == _Kind.secondary
+        ? background.withValues(alpha: 0.5)
+        : Color.alphaBlend(scheme.onSurface.withValues(alpha: 0.12), hk.sand);
+    final ink = enabled || busy
+        ? foreground
+        : _kind == _Kind.secondary
+        ? foreground.withValues(alpha: 0.6)
+        : hk.inkSoft;
+    final content = ConstrainedBox(
       constraints: wrap
           ? BoxConstraints(minHeight: AppDimens.buttonHeight)
           : BoxConstraints.tightFor(height: AppDimens.buttonHeight),
       child: Center(
         widthFactor: expand ? null : 1,
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: wrap ? AppDimens.sm : 0),
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: AppDimens.xl,
+            vertical: wrap ? AppDimens.sm : 0,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -99,7 +118,7 @@ class AppButton extends StatelessWidget {
                 ),
                 SizedBox(width: AppDimens.sm),
               ] else if (icon != null) ...[
-                Icon(icon, size: AppDimens.iconMd),
+                Icon(icon, size: AppDimens.iconMd, color: ink),
                 SizedBox(width: AppDimens.sm),
               ],
               Flexible(
@@ -108,7 +127,7 @@ class AppButton extends StatelessWidget {
                   textAlign: wrap ? TextAlign.center : null,
                   maxLines: wrap ? null : 1,
                   overflow: wrap ? null : TextOverflow.ellipsis,
-                  style: AppTextStyles.label,
+                  style: AppTextStyles.label.copyWith(color: ink),
                 ),
               ),
             ],
@@ -116,31 +135,12 @@ class AppButton extends StatelessWidget {
         ),
       ),
     );
-    final style = TextButton.styleFrom(
-      backgroundColor: background,
-      foregroundColor: foreground,
-      // A disabled filled button is a quiet neutral chip with readable
-      // text, not the brand fill at half strength (that was ~2:1 in light).
-      disabledBackgroundColor: busy
-          ? background.withValues(alpha: 0.85)
-          : _kind == _Kind.secondary
-          ? background.withValues(alpha: 0.5)
-          : Color.alphaBlend(scheme.onSurface.withValues(alpha: 0.12), hk.sand),
-      disabledForegroundColor: busy
-          ? foreground
-          : _kind == _Kind.secondary
-          ? foreground.withValues(alpha: 0.6)
-          : hk.inkSoft,
-      padding: EdgeInsets.symmetric(horizontal: AppDimens.xl),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimens.radiusMd),
-        side: border ?? BorderSide.none,
-      ),
-    );
-    final button = TextButton(
-      onPressed: busy ? null : onPressed,
-      style: style,
-      child: child,
+    final button = AppPressable(
+      onTap: enabled ? onPressed : null,
+      borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+      color: fill,
+      border: border,
+      child: content,
     );
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }

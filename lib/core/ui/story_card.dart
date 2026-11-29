@@ -1,8 +1,9 @@
-import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_pressable.dart';
 import 'package:family_stories/core/ui/person_avatar.dart';
+import 'package:family_stories/core/ui/play_pause_icon.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -20,6 +21,7 @@ class StoryCard extends StatelessWidget {
     this.dateLabel,
     this.topicLabel,
     this.isSample = false,
+    this.isPlaying = false,
     super.key,
   });
 
@@ -33,6 +35,9 @@ class StoryCard extends StatelessWidget {
   final String duration;
   final String? topicLabel;
   final bool isSample;
+
+  /// This story is the one playing now: the play button shows pause.
+  final bool isPlaying;
   final VoidCallback onOpen;
   final VoidCallback onPlay;
 
@@ -44,101 +49,95 @@ class StoryCard extends StatelessWidget {
     final radius = BorderRadius.circular(AppDimens.radiusLg);
     // Shadow outside, surface inside: a shadow drawn inside the clipped card
     // greys the whole card.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: radius,
-        border: Border.all(color: hk.line),
-        boxShadow: AppTheme.cardShadow(scheme.brightness),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onOpen,
-          borderRadius: radius,
-          child: Padding(
-            padding: EdgeInsets.all(AppDimens.lg),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PersonAvatar(name: narratorName),
-                SizedBox(width: AppDimens.lg),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return AppPressable(
+      onTap: onOpen,
+      borderRadius: radius,
+      color: scheme.surface,
+      border: BorderSide(color: hk.line),
+      shadows: AppTheme.cardShadow(scheme.brightness),
+      child: Padding(
+        padding: EdgeInsets.all(AppDimens.lg),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PersonAvatar(name: narratorName),
+            SizedBox(width: AppDimens.lg),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.title.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  SizedBox(height: AppDimens.xs),
+                  Text(
+                    narratorName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  // The date may be cut short; the duration never is.
+                  Row(
                     children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.title.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      SizedBox(height: AppDimens.xs),
-                      Text(
-                        narratorName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      // The date may be cut short; the duration never is.
-                      Row(
-                        children: [
-                          if (dateLabel case final date?) ...[
-                            Flexible(
-                              child: Text(
-                                date,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.caption.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              ' · ',
-                              style: AppTextStyles.caption.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                          Text(
-                            duration,
-                            textDirection: TextDirection.ltr,
+                      if (dateLabel case final date?) ...[
+                        Flexible(
+                          child: Text(
+                            date,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.caption.copyWith(
                               color: scheme.onSurfaceVariant,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
                             ),
                           ),
-                        ],
-                      ),
-                      if (topicLabel != null || isSample) ...[
-                        SizedBox(height: AppDimens.md),
-                        Wrap(
-                          spacing: AppDimens.sm,
-                          runSpacing: AppDimens.sm,
-                          children: [
-                            if (topicLabel case final topic?)
-                              StoryTag(label: topic),
-                            if (isSample)
-                              StoryTag(label: s.storySampleTag, sample: true),
-                          ],
+                        ),
+                        Text(
+                          ' · ',
+                          style: AppTextStyles.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
+                      Text(
+                        duration,
+                        textDirection: TextDirection.ltr,
+                        style: AppTextStyles.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                SizedBox(width: AppDimens.md),
-                _PlayButton(onPressed: onPlay, tooltip: s.storyPlay),
-              ],
+                  if (topicLabel != null || isSample) ...[
+                    SizedBox(height: AppDimens.md),
+                    Wrap(
+                      spacing: AppDimens.sm,
+                      runSpacing: AppDimens.sm,
+                      children: [
+                        if (topicLabel case final topic?)
+                          StoryTag(label: topic),
+                        if (isSample)
+                          StoryTag(label: s.storySampleTag, sample: true),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+            SizedBox(width: AppDimens.md),
+            _PlayButton(
+              onPressed: onPlay,
+              playing: isPlaying,
+              tooltip: isPlaying ? s.storyPause : s.storyPlay,
+            ),
+          ],
         ),
       ),
     );
@@ -148,9 +147,14 @@ class StoryCard extends StatelessWidget {
 /// The card's quick-play button: a 48px olive-tint circle with an olive
 /// play icon (mirrors in Arabic).
 class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.onPressed, required this.tooltip});
+  const _PlayButton({
+    required this.onPressed,
+    required this.playing,
+    required this.tooltip,
+  });
 
   final VoidCallback onPressed;
+  final bool playing;
   final String tooltip;
 
   @override
@@ -158,19 +162,16 @@ class _PlayButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: tooltip,
-      child: Material(
+      child: AppPressable(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(AppDimens.targetMin),
         color: scheme.primaryContainer,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox.square(
-            dimension: AppDimens.targetMin,
-            child: Icon(
-              AdaptiveIcons.play(context),
-              color: scheme.primary,
-              size: AppDimens.iconMd,
-            ),
+        child: SizedBox.square(
+          dimension: AppDimens.targetMin,
+          child: PlayPauseIcon(
+            playing: playing,
+            color: scheme.primary,
+            size: AppDimens.iconMd,
           ),
         ),
       ),

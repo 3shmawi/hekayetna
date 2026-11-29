@@ -3,15 +3,21 @@ import 'dart:ui' show ImageFilter;
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_pressable.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+export 'package:family_stories/core/theme/app_motion.dart';
 export 'package:family_stories/core/ui/app_button.dart';
 export 'package:family_stories/core/ui/app_chip.dart';
+export 'package:family_stories/core/ui/app_pressable.dart';
 export 'package:family_stories/core/ui/app_section_label.dart';
 export 'package:family_stories/core/ui/app_tab_bar.dart';
+export 'package:family_stories/core/ui/app_text_field.dart';
 export 'package:family_stories/core/ui/audio_player_card.dart';
+export 'package:family_stories/core/ui/fade_slide_in.dart';
 export 'package:family_stories/core/ui/person_avatar.dart';
+export 'package:family_stories/core/ui/play_pause_icon.dart';
 export 'package:family_stories/core/ui/record_button.dart';
 export 'package:family_stories/core/ui/skeleton_card.dart';
 export 'package:family_stories/core/ui/story_card.dart';
@@ -149,12 +155,25 @@ class AppScaffold extends StatelessWidget {
 }
 
 class AppCard extends StatelessWidget {
-  const AppCard({required this.child, super.key});
+  const AppCard({required this.child, this.onTap, super.key});
 
   final Widget child;
 
+  /// Makes the whole card tappable, with press feedback.
+  final VoidCallback? onTap;
+
   @override
-  Widget build(BuildContext context) => Card(child: child);
+  Widget build(BuildContext context) {
+    final onTap = this.onTap;
+    if (onTap == null) return Card(child: child);
+    return AppPressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppDimens.radiusLg),
+      color: Theme.of(context).colorScheme.surface,
+      border: BorderSide(color: context.hk.line),
+      child: child,
+    );
+  }
 }
 
 /// An icon button with a tooltip (also its accessibility label).

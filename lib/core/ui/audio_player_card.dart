@@ -1,8 +1,7 @@
-import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/ui/play_pause_icon.dart';
 import 'package:family_stories/l10n/l10n.dart';
-
 import 'package:flutter/material.dart';
 
 /// The story's voice, front and centre on the story page (Design System
@@ -113,11 +112,7 @@ class AudioPlayerCard extends StatelessWidget {
                     width: AppDimens.playButton,
                     height: AppDimens.playButton,
                   ),
-                  icon: Icon(
-                    isPlaying
-                        ? AdaptiveIcons.pause(context)
-                        : AdaptiveIcons.play(context),
-                  ),
+                  icon: PlayPauseIcon(playing: isPlaying),
                 ),
                 SizedBox(width: AppDimens.lg),
                 Expanded(
@@ -193,11 +188,7 @@ extension on AudioPlayerCard {
                     width: AppDimens.playButton,
                     height: AppDimens.playButton,
                   ),
-                  icon: Icon(
-                    isPlaying
-                        ? AdaptiveIcons.pause(context)
-                        : AdaptiveIcons.play(context),
-                  ),
+                  icon: PlayPauseIcon(playing: isPlaying),
                 ),
                 SizedBox(width: AppDimens.lg),
                 Expanded(

@@ -1,50 +1,224 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_motion.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+
+/// Which shape a [SkeletonList] imitates.
+enum SkeletonKind {
+  /// A story card: avatar, two lines and a play button.
+  story,
+
+  /// A list row: avatar and two lines.
+  row,
+}
+
+/// A gradient sweep (line to surface to line, 1.2 s, repeating) over
+/// [child]'s painted pixels. Static when the user reduces motion.
+class Shimmer extends StatefulWidget {
+  const Shimmer({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (AppMotion.reduced(context)) return widget.child;
+    final line = context.hk.line;
+    final surface = Theme.of(context).colorScheme.surface;
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) => ShaderMask(
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (bounds) => LinearGradient(
+          colors: [line, surface, line],
+          stops: const [0.3, 0.5, 0.7],
+          transform: _SlideTransform(_controller.value),
+        ).createShader(bounds),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Slides a gradient from one full width before the box to one after it.
+class _SlideTransform extends GradientTransform {
+  const _SlideTransform(this.t);
+
+  final double t;
+
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
+    final dx = bounds.width * (t * 2 - 1);
+    return Matrix4.translationValues(
+      textDirection == TextDirection.rtl ? -dx : dx,
+      0,
+      0,
+    );
+  }
+}
+
+/// A rounded placeholder bar or circle in the `line` color; wrap a group of
+/// them in [Shimmer] to animate.
+class SkeletonBox extends StatelessWidget {
+  const SkeletonBox({required this.height, this.width, this.radius, super.key});
+
+  final double? width;
+  final double height;
+
+  /// Corner radius; defaults to the small radius.
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: context.hk.line,
+        borderRadius: BorderRadius.circular(radius ?? AppDimens.radiusSm),
+      ),
+    );
+  }
+}
 
 /// A loading placeholder in the shape of a card (Design System StateView:
 /// skeletons, never a spinner).
 class SkeletonCard extends StatelessWidget {
-  const SkeletonCard({this.lines = 2, super.key});
+  const SkeletonCard({this.lines = 2, this.trailing = false, super.key});
 
   final int lines;
+
+  /// Adds the round play-button placeholder (the story card shape).
+  final bool trailing;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bar = scheme.outlineVariant.withValues(alpha: 0.55);
     return Container(
       padding: EdgeInsets.all(AppDimens.lg),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppDimens.radiusLg),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: context.hk.line),
       ),
+      child: Shimmer(
+        child: Row(
+          children: [
+            SkeletonBox(
+              width: AppDimens.avatar,
+              height: AppDimens.avatar,
+              radius: AppDimens.avatar,
+            ),
+            SizedBox(width: AppDimens.md),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < lines; i++) ...[
+                    if (i > 0) SizedBox(height: AppDimens.sm),
+                    FractionallySizedBox(
+                      widthFactor: i == 0 ? 0.9 : 0.6,
+                      child: SkeletonBox(height: AppDimens.md),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing) ...[
+              SizedBox(width: AppDimens.md),
+              SkeletonBox(
+                width: AppDimens.targetMin,
+                height: AppDimens.targetMin,
+                radius: AppDimens.targetMin,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A non-scrolling stack of [count] skeletons of one [kind].
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({
+    this.count = 4,
+    this.kind = SkeletonKind.story,
+    super.key,
+  });
+
+  final int count;
+  final SkeletonKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      padding: EdgeInsets.all(AppDimens.lg),
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: count,
+      separatorBuilder: (_, _) => SizedBox(height: AppDimens.md),
+      itemBuilder: (_, _) => switch (kind) {
+        SkeletonKind.story => const SkeletonCard(trailing: true),
+        SkeletonKind.row => const _SkeletonRow(),
+      },
+    );
+  }
+}
+
+class _SkeletonRow extends StatelessWidget {
+  const _SkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
       child: Row(
         children: [
-          Container(
+          SkeletonBox(
             width: AppDimens.avatar,
             height: AppDimens.avatar,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: bar),
+            radius: AppDimens.avatar,
           ),
           SizedBox(width: AppDimens.md),
           Expanded(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var i = 0; i < lines; i++) ...[
-                  if (i > 0) SizedBox(height: AppDimens.sm),
-                  FractionallySizedBox(
-                    widthFactor: i == 0 ? 0.9 : 0.6,
-                    child: Container(
-                      height: AppDimens.md,
-                      decoration: BoxDecoration(
-                        color: bar,
-                        borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-                      ),
-                    ),
-                  ),
-                ],
+                FractionallySizedBox(
+                  widthFactor: 0.7,
+                  child: SkeletonBox(height: AppDimens.md),
+                ),
+                SizedBox(height: AppDimens.sm),
+                FractionallySizedBox(
+                  widthFactor: 0.45,
+                  child: SkeletonBox(height: AppDimens.md),
+                ),
               ],
             ),
           ),

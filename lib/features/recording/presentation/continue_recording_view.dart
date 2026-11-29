@@ -266,10 +266,8 @@ class _ResumeCard extends StatelessWidget {
                       color: hk.sand,
                       border: Border.all(color: hk.line),
                     ),
-                    child: Icon(
-                      playing
-                          ? AdaptiveIcons.pause(context)
-                          : AdaptiveIcons.play(context),
+                    child: PlayPauseIcon(
+                      playing: playing,
                       color: scheme.primary,
                     ),
                   ),

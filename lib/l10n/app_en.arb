@@ -151,6 +151,7 @@
   "notFoundTitle": "Page not found",
   "notFoundGoHome": "Go to home",
   "retry": "Retry",
+  "loading": "Loading…",
   "offlineBanner": "You're offline. Some content may be out of date.",
   "errorNetwork": "No internet connection. Check your connection and try again.",
   "errorTimeout": "This is taking too long. Please try again.",

@@ -2,6 +2,7 @@ import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_fonts.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/hekayetna_colors.dart';
+import 'package:family_stories/core/ui/app_text_field.dart';
 import 'package:family_stories/core/ui/app_theme_link.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -322,10 +323,9 @@ class _Segment extends StatelessWidget {
   }
 }
 
-/// A form field in the approved auth direction: a persistent label above, a
-/// white (dark: raised) rounded field with a soft shadow, a leading icon and
-/// an optional trailing widget. The [TextField] keeps [fieldKey] so tests
-/// and automation find it.
+/// A form field for the auth screens: the shared [AppTextField] (persistent
+/// label above, Design System box, leading icon, optional trailing widget).
+/// The [TextField] keeps [fieldKey] so tests and automation find it.
 class AuthField extends StatelessWidget {
   const AuthField({
     required this.label,
@@ -365,61 +365,24 @@ class AuthField extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final p = AuthPalette.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: AppDimens.xs,
-            bottom: AppDimens.sm,
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.label.copyWith(color: p.text),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppDimens.radiusLg),
-            boxShadow: [
-              BoxShadow(
-                color: Color(dark ? 0x33000000 : 0x14000000),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: TextField(
-            key: fieldKey,
-            controller: controller,
-            enabled: enabled,
-            obscureText: obscureText,
-            keyboardType: keyboardType,
-            textInputAction: textInputAction,
-            autofillHints: autofillHints,
-            maxLength: maxLength,
-            onSubmitted: onSubmitted,
-            onChanged: onChanged,
-            maxLines: maxLines,
-            textCapitalization: textCapitalization,
-            style: AppTextStyles.bodyLarge.copyWith(color: p.text),
-            decoration: InputDecoration(
-              fillColor: p.fieldRaised,
-              errorText: errorText,
-              counterText: '',
-              prefixIcon: icon == null
-                  ? null
-                  : Icon(icon, color: p.placeholder),
-              suffixIcon: trailing,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => AppTextField(
+    label: label,
+    controller: controller,
+    prefixIcon: icon,
+    fieldKey: fieldKey,
+    maxLines: maxLines,
+    textCapitalization: textCapitalization,
+    onChanged: onChanged,
+    enabled: enabled,
+    obscureText: obscureText,
+    keyboardType: keyboardType,
+    textInputAction: textInputAction,
+    autofillHints: autofillHints,
+    maxLength: maxLength,
+    onSubmitted: onSubmitted,
+    errorText: errorText,
+    trailing: trailing,
+  );
 }
 
 /// The show/hide toggle for a password [AuthField].

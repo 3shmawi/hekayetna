@@ -2,17 +2,30 @@ import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/ui/skeleton_card.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// Loading / empty / error views every screen uses, so the states look the
 /// same across the app (CLAUDE.md → every screen has all states).
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key});
+  const LoadingView({this.skeleton, super.key});
+
+  /// Shows placeholders in this shape instead of the spinner.
+  final SkeletonKind? skeleton;
 
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator.adaptive());
+  Widget build(BuildContext context) {
+    final kind = skeleton;
+    return Semantics(
+      label: context.l10n.loading,
+      child: ExcludeSemantics(
+        child: kind == null
+            ? const Center(child: CircularProgressIndicator.adaptive())
+            : SkeletonList(kind: kind),
+      ),
+    );
+  }
 }
 
 class EmptyView extends StatelessWidget {
