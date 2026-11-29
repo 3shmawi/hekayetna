@@ -13,6 +13,7 @@ export 'package:family_stories/core/ui/app_chip.dart';
 export 'package:family_stories/core/ui/app_list.dart';
 export 'package:family_stories/core/ui/app_pressable.dart';
 export 'package:family_stories/core/ui/app_section_label.dart';
+export 'package:family_stories/core/ui/app_select.dart';
 export 'package:family_stories/core/ui/app_tab_bar.dart';
 export 'package:family_stories/core/ui/app_text_field.dart';
 export 'package:family_stories/core/ui/audio_player_card.dart';

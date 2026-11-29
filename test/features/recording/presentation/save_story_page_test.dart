@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:family_stories/app/app_providers.dart';
@@ -29,6 +30,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../helpers/pump_app.dart';
 
 class _Stories extends Mock implements StoryRepository {}
 
@@ -289,6 +292,32 @@ void main() {
     },
   );
 
+  testWidgets('a conflict shows only the conflict message', (tester) async {
+    when(() => stories.getStory(any())).thenAnswer(
+      (_) async => Success(
+        Story(
+          id: 'x',
+          spaceId: 'sp1',
+          title: 'other',
+          visibility: StoryVisibility.private,
+          audioPath: 'elsewhere/a.wav',
+          durationSeconds: 125,
+          createdBy: 'someone-else',
+          createdAt: DateTime(2026),
+        ),
+      ),
+    );
+    await pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'Keep me');
+    await tapSave(tester);
+
+    expect(find.textContaining('already saved with different'), findsOneWidget);
+    expect(find.textContaining("Couldn't get the recording"), findsNothing);
+    expect(find.textContaining("The story wasn't saved"), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(await drafts.get('d1'), isNotNull);
+  });
+
   testWidgets('AC-7: offline disables Save and says why', (tester) async {
     await pump(tester, online: false);
     expect(
@@ -331,6 +360,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(await drafts.get('d1'), isNull);
     expect(find.text('FEED PAGE'), findsOneWidget);
+  });
+
+  testWidgets('while saving, Delete, Record again and Back are blocked', (
+    tester,
+  ) async {
+    final gate = Completer<Result<String>>();
+    when(
+      () => stories.uploadAudio(any(), any()),
+    ).thenAnswer((_) => gate.future);
+    await pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'Keep me');
+    await tester.tap(find.text('Save story'));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(
+              of: find.byTooltip('Delete'),
+              matching: find.byType(IconButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<AppButton>(find.widgetWithText(AppButton, 'Record again'))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byTooltip('Back to recording'));
+    await tester.pump();
+    expect(find.text('Wait until the story is saved'), findsOneWidget);
+    expect(find.text('RECORD PAGE'), findsNothing);
+    expect(await drafts.get('d1'), isNotNull);
+
+    gate.complete(const Failed(ServerFailure()));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
+    await tester.expectAccessible();
+  });
+
+  testWidgets('an unexpected throw resets the busy state and offers Retry', (
+    tester,
+  ) async {
+    when(() => stories.createStory(any())).thenThrow(StateError('boom'));
+    await pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'Keep me');
+    await tapSave(tester);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(await drafts.get('d1'), isNotNull);
+    await tester.expectAccessible();
   });
 
   testWidgets('a missing draft shows an honest message', (tester) async {

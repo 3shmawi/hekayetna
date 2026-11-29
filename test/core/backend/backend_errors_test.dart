@@ -37,4 +37,27 @@ void main() {
     expect(calls, 1);
     expect((result as Failed<void>).failure, isA<UnauthorizedFailure>());
   });
+
+  test('maps storage errors by status code', () {
+    AppFailure f(String? code) =>
+        AppFailure.from(StorageException('x', statusCode: code));
+    expect(
+      f('413'),
+      isA<AudioFileFailure>().having(
+        (a) => a.reason,
+        'reason',
+        AudioFileFailureReason.tooLarge,
+      ),
+    );
+    expect(f('409'), isA<ConflictFailure>());
+    expect(f('400'), isA<UnauthorizedFailure>());
+    expect(f('401'), isA<UnauthorizedFailure>());
+    expect(f('403'), isA<UnauthorizedFailure>());
+    expect(f('404'), isA<NotFoundFailure>());
+    expect(f('500'), isA<ServerFailure>());
+    expect(f('503'), isA<ServerFailure>());
+    expect(f('418'), isA<UnknownFailure>());
+    expect(f('oops'), isA<UnknownFailure>());
+    expect(f(null), isA<UnknownFailure>());
+  });
 }

@@ -25,7 +25,7 @@ abstract final class Dependencies {
     final docs = await getApplicationDocumentsDirectory();
     draftStore = FileDraftStore(directoryPath: '${docs.path}/drafts');
     // Spec 02: a take cut off by a kill becomes `interrupted`, never lost.
-    await DraftRecovery(draftStore).run();
+    await DraftRecovery(draftStore).runSafely();
     await Auth.start(BackendAuthService());
   }
 }

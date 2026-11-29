@@ -107,13 +107,10 @@ class _InvitePageState extends ConsumerState<InvitePage> {
       title: l10n.inviteTitle,
       actions: [
         if (widget.isOwner)
-          PopupMenuButton<int>(
+          AppMenuButton<int>(
             tooltip: l10n.inviteMore,
-            icon: Icon(AdaptiveIcons.more(context)),
             onSelected: (_) => unawaited(_rotate()),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 0, child: Text(l10n.inviteChangeCode)),
-            ],
+            items: [AppMenuItem(value: 0, label: l10n.inviteChangeCode)],
           ),
       ],
       body: SafeArea(

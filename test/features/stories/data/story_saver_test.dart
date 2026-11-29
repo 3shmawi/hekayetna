@@ -5,6 +5,7 @@ import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/family_repository.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/recording/data/audio_format.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
@@ -305,22 +306,51 @@ void main() {
     recipientUserIds: recipients,
   );
 
-  test('a story changed since is a conflict: untouched, draft kept', () async {
+  Story remoteWith({
+    String createdBy = 'u1',
+    String audioPath = 'sp1/u1/story-1/a.wav',
+    String title = 't',
+  }) => Story(
+    id: 'story-1',
+    spaceId: 'sp1',
+    title: title,
+    visibility: StoryVisibility.private,
+    audioPath: audioPath,
+    durationSeconds: 95,
+    topic: 'war',
+    createdBy: createdBy,
+    createdAt: DateTime(2026),
+  );
+
+  void stubUpdate() => when(
+    () => stories.updateStory(any()),
+  ).thenAnswer((i) async => Success(i.positionalArguments[0] as Story));
+
+  test('own row with a new title is updated, draft released', () async {
+    stubUpdate();
     when(
       () => stories.getStory(any()),
-    ).thenAnswer((_) async => Success(remote(title: 'renamed by the user')));
+    ).thenAnswer((_) async => Success(remote(title: 'old title')));
     final r = await saver().save(
       draft,
-      const StorySaveRequest(title: 't', visibility: StoryVisibility.private),
+      const StorySaveRequest(
+        title: 'new title',
+        visibility: StoryVisibility.private,
+      ),
     );
-    expect((r as Failed<Story>).failure, isA<ConflictFailure>());
-    expect(await drafts.get('d1'), isNotNull);
+    expect((r as Success<Story>).value.title, 'new title');
+    final sent =
+        verify(() => stories.updateStory(captureAny())).captured.single
+            as Story;
+    expect(sent.title, 'new title');
+    expect(await drafts.get('d1'), isNull);
     verifyNever(() => stories.createStory(any()));
-    verifyNever(() => stories.updateStory(any()));
+    verifyNever(() => stories.uploadAudio(any(), any()));
     verifyNever(() => stories.deleteAudio(any()));
   });
 
-  test('a different privacy setting is a conflict, draft kept', () async {
+  test('a different privacy setting on our own row is updated', () async {
+    stubUpdate();
     when(() => stories.getStory(any())).thenAnswer(
       (_) async => Success(remote(visibility: StoryVisibility.family)),
     );
@@ -328,11 +358,13 @@ void main() {
       draft,
       const StorySaveRequest(title: 't', visibility: StoryVisibility.private),
     );
-    expect((r as Failed<Story>).failure, isA<ConflictFailure>());
-    expect(await drafts.get('d1'), isNotNull);
+    expect(r, isA<Success<Story>>());
+    verify(() => stories.updateStory(any())).called(1);
+    expect(await drafts.get('d1'), isNull);
   });
 
-  test('extra remote recipients are a conflict, never "saved"', () async {
+  test('extra remote recipients are replaced by the requested ones', () async {
+    stubUpdate();
     when(() => stories.getStory(any())).thenAnswer(
       (_) async => Success(
         remote(
@@ -349,9 +381,71 @@ void main() {
         recipientUserIds: ['u2'],
       ),
     );
-    expect((r as Failed<Story>).failure, isA<ConflictFailure>());
-    expect(await drafts.get('d1'), isNotNull);
+    expect(r, isA<Success<Story>>());
+    final sent =
+        verify(() => stories.updateStory(captureAny())).captured.single
+            as Story;
+    expect(sent.recipientUserIds, ['u2']);
+    expect(await drafts.get('d1'), isNull);
     verifyNever(() => stories.createStory(any()));
+  });
+
+  test('a row by another user or audio is a conflict, draft kept', () async {
+    for (final other in [
+      remoteWith(createdBy: 'u2'),
+      remoteWith(audioPath: 'sp1/u1/story-1/other.wav'),
+    ]) {
+      // A failed attempt removes the joined copy: make it again.
+      take.writeAsBytesSync([1, 2, 3, 4]);
+      when(
+        () => stories.getStory(any()),
+      ).thenAnswer((_) async => Success(other));
+      final r = await saver().save(
+        draft,
+        const StorySaveRequest(title: 't', visibility: StoryVisibility.private),
+      );
+      expect((r as Failed<Story>).failure, isA<ConflictFailure>());
+      expect(await drafts.get('d1'), isNotNull);
+    }
+    verifyNever(() => stories.createStory(any()));
+    verifyNever(() => stories.updateStory(any()));
+    verifyNever(() => stories.deleteAudio(any()));
+  });
+
+  test('a failed update returns the failure and keeps the draft', () async {
+    when(
+      () => stories.updateStory(any()),
+    ).thenAnswer((_) async => const Failed(ServerFailure()));
+    when(
+      () => stories.getStory(any()),
+    ).thenAnswer((_) async => Success(remote(title: 'old title')));
+    final r = await saver().save(
+      draft,
+      const StorySaveRequest(title: 'new', visibility: StoryVisibility.private),
+    );
+    expect((r as Failed<Story>).failure, isA<ServerFailure>());
+    expect(await drafts.get('d1'), isNotNull);
+  });
+
+  test('create fails, the late row has another title: updated', () async {
+    stubUpdate();
+    var calls = 0;
+    when(() => stories.getStory(any())).thenAnswer(
+      (_) async => ++calls == 1
+          ? const Success(null)
+          : Success(remote(title: 'late old title')),
+    );
+    when(
+      () => stories.createStory(any()),
+    ).thenAnswer((_) async => const Failed(TimeoutFailure()));
+    final r = await saver().save(
+      draft,
+      const StorySaveRequest(title: 'new', visibility: StoryVisibility.private),
+    );
+    expect((r as Success<Story>).value.title, 'new');
+    verify(() => stories.updateStory(any())).called(1);
+    expect(await drafts.get('d1'), isNull);
+    verifyNever(() => stories.deleteAudio(any()));
   });
 
   test(
@@ -652,4 +746,136 @@ void main() {
       },
     );
   });
+
+  group('size, cleanup and draft release', () {
+    const req = StorySaveRequest(
+      title: 'T',
+      visibility: StoryVisibility.private,
+    );
+
+    test('over 100 MB fails as tooLarge before any upload', () async {
+      final big = File('${tmp.path}/big.wav');
+      final raf = big.openSync(mode: FileMode.write)
+        ..truncateSync(AudioFormat.maxBytes + 1)
+        ..closeSync();
+      expect(raf, isNotNull);
+      final result = await StorySaver(
+        stories: stories,
+        family: family,
+        drafts: drafts,
+        userId: 'u1',
+        joinTake: (_) async => big.path,
+        newId: () => 'story-1',
+      ).save(draft, req);
+      expect(
+        result,
+        isA<Failed<Story>>().having(
+          (f) => f.failure,
+          'failure',
+          isA<AudioFileFailure>().having(
+            (a) => a.reason,
+            'reason',
+            AudioFileFailureReason.tooLarge,
+          ),
+        ),
+      );
+      verifyNever(() => stories.uploadAudio(any(), any()));
+      expect(await drafts.get('d1'), isNotNull);
+    });
+
+    test('a draft delete that throws after success is still Success', () async {
+      final result = await StorySaver(
+        stories: stories,
+        family: family,
+        drafts: _ThrowingDrafts(),
+        userId: 'u1',
+        joinTake: (_) async => take.path,
+        newId: () => 'story-1',
+      ).save(draft, req);
+      expect(result, isA<Success<Story>>());
+    });
+
+    test(
+      'a failed attempt removes the joined file, keeps the segments',
+      () async {
+        final seg = File('${tmp.path}/seg-001.wav')..writeAsBytesSync([1, 2]);
+        final joined = File('${tmp.path}/story.wav')..writeAsBytesSync([1, 2]);
+        final d = StoryDraft(
+          id: 'd2',
+          updatedAt: DateTime(2026),
+          segments: [
+            DraftSegment(path: seg.path, durationMs: 1000, closed: true),
+          ],
+          status: DraftStatus.finished,
+        );
+        when(
+          () => stories.uploadAudio(any(), any()),
+        ).thenAnswer((_) async => const Failed(ServerFailure()));
+        final result = await StorySaver(
+          stories: stories,
+          family: family,
+          drafts: drafts,
+          userId: 'u1',
+          joinTake: (_) async => joined.path,
+          newId: () => 'story-1',
+        ).save(d, req);
+        expect(result, isA<Failed<Story>>());
+        expect(joined.existsSync(), isFalse);
+        expect(seg.existsSync(), isTrue);
+      },
+    );
+
+    test('a failed save never deletes an imported file', () async {
+      final mp3 = File('${tmp.path}/upload.mp3')..writeAsBytesSync([9, 8, 7]);
+      final upload = StoryDraft(
+        id: 'u2',
+        updatedAt: DateTime(2026),
+        segments: [
+          DraftSegment(path: mp3.path, durationMs: 61000, closed: true),
+        ],
+        status: DraftStatus.finished,
+        sourceFileName: 'Sitto.mp3',
+      );
+      when(
+        () => stories.uploadAudio(any(), any()),
+      ).thenAnswer((_) async => const Failed(ServerFailure()));
+      // The default joiner returns the picked file itself.
+      final result = await StorySaver(
+        stories: stories,
+        family: family,
+        drafts: drafts,
+        userId: 'u1',
+        newId: () => 'story-1',
+      ).save(upload, req);
+      expect(result, isA<Failed<Story>>());
+      expect(mp3.existsSync(), isTrue);
+    });
+
+    test('an existing row path reports the creating phase', () async {
+      final existing = Story(
+        id: 'story-1',
+        spaceId: 'sp1',
+        title: 'Old title',
+        visibility: StoryVisibility.private,
+        audioPath: 'sp1/u1/story-1/a.wav',
+        durationSeconds: 95,
+        createdBy: 'u1',
+        createdAt: DateTime(2026),
+      );
+      when(
+        () => stories.getStory(any()),
+      ).thenAnswer((_) async => Success(existing));
+      when(
+        () => stories.updateStory(any()),
+      ).thenAnswer((_) async => const Failed(NetworkFailure()));
+      await saver().save(draft, req, onPhase: phases.add);
+      expect(phases.last, SavePhase.creating);
+    });
+  });
+}
+
+class _ThrowingDrafts extends MemoryDraftStore {
+  @override
+  Future<void> delete(String id) async =>
+      throw const FileSystemException('disk');
 }

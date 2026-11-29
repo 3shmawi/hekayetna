@@ -72,21 +72,22 @@ class StoryView extends StatelessWidget {
             tooltip: s.storyWhoCanListen,
             onPressed: () => onMenu(StoryMenuAction.whoCanListen),
           ),
-          PopupMenuButton<StoryMenuAction>(
+          AppMenuButton<StoryMenuAction>(
             tooltip: s.storyMore,
             onSelected: onMenu,
-            itemBuilder: (_) => [
-              PopupMenuItem(
+            items: [
+              AppMenuItem(
                 value: StoryMenuAction.edit,
-                child: Text(s.storyEditDetails),
+                label: s.storyEditDetails,
               ),
-              PopupMenuItem(
+              AppMenuItem(
                 value: StoryMenuAction.whoCanListen,
-                child: Text(s.storyWhoCanListen),
+                label: s.storyWhoCanListen,
               ),
-              PopupMenuItem(
+              AppMenuItem(
                 value: StoryMenuAction.delete,
-                child: Text(s.storyDelete),
+                label: s.storyDelete,
+                destructive: true,
               ),
             ],
           ),
@@ -177,15 +178,14 @@ class StoryView extends StatelessWidget {
               runSpacing: AppDimens.sm,
               children: [
                 for (final p in people)
-                  ActionChip(
-                    avatar: PersonAvatar(
+                  AppChip(
+                    label: p.fullName,
+                    selected: false,
+                    leading: PersonAvatar(
                       name: p.fullName,
                       size: AppDimens.iconMd,
                     ),
-                    label: Text(p.fullName),
-                    onPressed: onPersonTap == null
-                        ? null
-                        : () => onPersonTap!(p),
+                    onTap: () => onPersonTap?.call(p),
                   ),
               ],
             ),

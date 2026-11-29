@@ -79,3 +79,16 @@ dart run flutter_flavorizr -p android:icons,ios:icons   # projects with flavors
   (system font scale 1.3+), every icon button has a semantics label/tooltip.
 - Motion: short (150–300 ms), purposeful; respects "reduce motion".
 - Platform-adaptive: iOS look on iOS (Cupertino), Material on Android.
+
+## Selects, choices and menus
+
+Never use the Material dropdown, radio or popup menu in a screen. Use the
+shared widgets in `lib/core/ui/app_select.dart` (exported by `app_ui.dart`):
+
+- `AppSelectField<T>`: pick one value from a list (a person, a relationship
+  type). Looks like `AppTextField`; opens a sheet of rows, with a search box
+  when there are more than 8 options.
+- `AppChoiceList<T>`: pick one of a few options that should always be
+  visible (who can see this). Rows on one card with a radio indicator.
+- `AppMenuButton<T>`: an overflow ("more") button that opens a sheet of
+  actions. Mark delete-style items `destructive`.

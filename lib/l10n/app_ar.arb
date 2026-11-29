@@ -381,6 +381,7 @@
   "saveStoryFailed": "الحكاية ماتحفظتش. تسجيلك لسه على التليفون ده.",
   "saveStoryPlay": "اسمع التسجيل",
   "saveStoryPauseListen": "أوقف التسجيل مؤقتًا",
+  "saveStoryWaitForSave": "استنى لحد ما الحكاية تتحفظ",
   "saveStoryBack": "ارجع للتسجيل",
   "saveStoryMissing": "مش لاقيين التسجيل ده على التليفون.",
   "personGender": "النوع (اختياري)",
@@ -464,5 +465,10 @@
   "promptsThenAsk": "وبعدين اسأل: {followUps}",
   "promptsAnsweredTitle": "اتجاوب · {title}",
   "promptsWeekAsk": "اسأل {name}: {question}",
-  "recordThen": "وبعدين: {followUps}"
+  "recordThen": "وبعدين: {followUps}",
+  "micPermissionTitle": "الميكروفون مقفول",
+  "micPermissionBody": "التطبيق محتاج الميكروفون عشان يسجّل. اسمح بيه من الإعدادات وجرّب تاني.",
+  "openSettings": "افتح الإعدادات",
+  "unsavedStory": "لسه ماتحفظتش",
+  "errorRecordingStopped": "التسجيل وقف فجأة. اللي سجّلته لحد دلوقتي محفوظ."
 }

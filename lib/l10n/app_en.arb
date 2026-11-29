@@ -431,6 +431,7 @@
   "saveStoryFailed": "The story wasn't saved. Your recording is still on this phone.",
   "saveStoryPlay": "Listen to the recording",
   "saveStoryPauseListen": "Pause the recording",
+  "saveStoryWaitForSave": "Wait until the story is saved",
   "saveStoryBack": "Back to recording",
   "saveStoryMissing": "This recording can't be found on this phone.",
   "personGender": "Gender (optional)",
@@ -650,5 +651,10 @@
     "placeholders": {
       "followUps": {"type": "String"}
     }
-  }
+  },
+  "micPermissionTitle": "Microphone is off",
+  "micPermissionBody": "Family Stories needs the microphone to record. Allow it in Settings, then try again.",
+  "openSettings": "Open Settings",
+  "unsavedStory": "Not saved yet",
+  "errorRecordingStopped": "Recording stopped unexpectedly. What you recorded so far is kept."
 }

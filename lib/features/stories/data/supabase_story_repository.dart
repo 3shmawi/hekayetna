@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/recording/data/audio_format.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Live backend implementation. Row-level security decides what rows come
@@ -45,17 +47,48 @@ class SupabaseStoryRepository implements StoryRepository {
   Future<Result<String>> createAudioUrl(String audioPath) =>
       guard(() => _createAudioUrl(audioPath));
 
+  /// How long one upload of [bytes] may run: the slower of two minutes and
+  /// the time at 32 KB/s, at most 15 minutes.
+  @visibleForTesting
+  static Duration uploadTimeout(int bytes) {
+    final seconds = max(120, bytes ~/ (32 * 1024));
+    return Duration(seconds: min(seconds, 15 * 60));
+  }
+
+  /// One attempt only: a timed-out upload keeps running, and a retry would
+  /// start a second write to the same path. The saver reconciles a
+  /// duplicate through [audioSize].
   @override
-  Future<Result<String>> uploadAudio(String localPath, String storagePath) =>
-      guard(() => _uploadAudio(localPath, storagePath));
+  Future<Result<String>> uploadAudio(
+    String localPath,
+    String storagePath,
+  ) async {
+    final int bytes;
+    try {
+      bytes = await File(localPath).length();
+    } on Exception catch (e) {
+      return Failed(AppFailure.from(e));
+    }
+    return await guard(
+      () => _uploadAudio(localPath, storagePath),
+      retries: 0,
+      timeout: uploadTimeout(bytes),
+    );
+  }
 
   @override
-  Future<Result<int?>> audioSize(String storagePath) =>
-      guard(() => _audioSize(storagePath));
+  Future<Result<int?>> audioSize(String storagePath) => guard(
+    () => _audioSize(storagePath),
+    retries: 1,
+    timeout: const Duration(seconds: 30),
+  );
 
   @override
-  Future<Result<void>> deleteAudio(String storagePath) =>
-      guard(() => _deleteAudio(storagePath));
+  Future<Result<void>> deleteAudio(String storagePath) => guard(
+    () => _deleteAudio(storagePath),
+    retries: 1,
+    timeout: const Duration(seconds: 30),
+  );
 
   Future<List<Story>> _listStories(
     String spaceId, {

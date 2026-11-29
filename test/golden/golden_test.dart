@@ -40,6 +40,7 @@ import '../helpers/pump_app.dart';
 /// and commit the new PNGs in `test/golden/goldens/`. Add a screen to
 /// [screens] when you add one to the app.
 final Map<String, Widget Function()> screens = {
+  'select_choice': () => const _SelectDemo(),
   'home': () => const _DemoScope(child: StoryFeedPage()),
   'story': () => StoryView(
     story: Story(
@@ -217,5 +218,40 @@ void main() {
         });
       }
     }
+  }
+}
+
+class _SelectDemo extends StatelessWidget {
+  const _SelectDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScaffold(
+      title: 'Select',
+      body: ListView(
+        padding: EdgeInsets.all(AppDimens.lg),
+        children: [
+          AppSelectField<int>(
+            label: 'Relationship',
+            value: 1,
+            options: const [
+              AppOption(value: 0, label: 'Parent'),
+              AppOption(value: 1, label: 'Sibling'),
+            ],
+            onChanged: (_) {},
+          ),
+          SizedBox(height: AppDimens.lg),
+          AppChoiceList<int>(
+            label: 'Who can see',
+            value: 0,
+            onChanged: (_) {},
+            options: const [
+              AppOption(value: 0, label: 'Only me', subtitle: 'Private'),
+              AppOption(value: 1, label: 'Family', subtitle: 'Everyone'),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
