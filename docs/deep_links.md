@@ -13,6 +13,7 @@ also a deep link.
 | `/welcome` | First-launch welcome (shown once instead of `/`) |
 | `/join/<code>` | Confirm joining a family (7-character short code or old UUID code); signed-in only |
 | `/family/invite` | Invite page: code, QR, share (signed-in only) |
+| `/family/manage` | People & members: the directory list, add a person, remove members (signed-in only) |
 
 ## Custom scheme (works now)
 `familystories://settings` — test with:

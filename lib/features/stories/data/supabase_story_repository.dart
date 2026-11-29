@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:family_stories/core/network/result.dart';
+import 'package:family_stories/features/recording/data/audio_format.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -282,7 +283,7 @@ class SupabaseStoryRepository implements StoryRepository {
           storagePath,
           File(localPath),
           fileOptions: FileOptions(
-            contentType: localPath.endsWith('.wav') ? 'audio/wav' : 'audio/mp4',
+            contentType: AudioFormat.ofTake(localPath).contentType,
           ),
         );
     return storagePath;

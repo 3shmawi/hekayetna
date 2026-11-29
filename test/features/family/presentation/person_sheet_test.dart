@@ -1,5 +1,6 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_chip.dart';
 import 'package:family_stories/features/family/domain/family_graph.dart';
 import 'package:family_stories/features/family/presentation/person_sheet.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
@@ -178,7 +179,7 @@ void main() {
     await t.pumpApp(sheet());
     await t.pumpAndSettle();
     expect(find.text('See all 4'), findsOneWidget);
-    await t.tap(find.textContaining('Important life events '));
+    await t.tap(find.widgetWithText(AppChip, 'Important life events'));
     await t.pumpAndSettle();
     expect(find.text('Story b'), findsOneWidget);
     expect(find.text('Story a'), findsNothing);

@@ -21,6 +21,7 @@ import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/photos/data/models.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
+import 'package:family_stories/features/recording/presentation/upload_recording.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/data/models.dart' as m;
 import 'package:family_stories/features/stories/data/story_saver.dart';
@@ -225,6 +226,26 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
     context.go(recordAgain ? AppRoutes.record : AppRoutes.stories);
   }
 
+  /// For an uploaded take: pick a different file, then replace this draft
+  /// with it (the form keeps what was typed only for recorded takes; a new
+  /// file opens a fresh save screen).
+  Future<void> _chooseAnotherFile() async {
+    final old = _draft;
+    if (old == null) return;
+    await _player?.stop();
+    if (!mounted) return;
+    final next = await pickAndImportRecording(
+      context,
+      ref,
+      narratorPersonId: old.narratorPersonId,
+      topic: old.topic,
+    );
+    if (next == null || !mounted) return;
+    await ref.read(draftStoreProvider).delete(old.id);
+    if (!mounted) return;
+    context.pushReplacement(AppRoutes.recordNewStory(next.id));
+  }
+
   Future<void> _togglePlay() async {
     final draft = _draft;
     if (draft == null) return;
@@ -371,8 +392,11 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
                       duration: Duration(seconds: _draft!.durationSeconds),
                       playing: _player?.playing ?? false,
                       onToggle: _togglePlay,
-                      onRecordAgain: () => _discardTake(recordAgain: true),
+                      onRecordAgain: _draft!.isUpload
+                          ? _chooseAnotherFile
+                          : () => _discardTake(recordAgain: true),
                       onDelete: () => _discardTake(recordAgain: false),
+                      fileName: _draft!.sourceFileName,
                     ),
                     SizedBox(height: AppDimens.lg),
                     AuthField(
@@ -558,6 +582,9 @@ class _ChipWrap extends StatelessWidget {
   );
 }
 
+/// The take at the top of the save screen (Design System card): listen
+/// back, then record again (or choose another file for an uploaded take)
+/// or delete it.
 class _TakeCard extends StatelessWidget {
   const _TakeCard({
     required this.duration,
@@ -565,6 +592,7 @@ class _TakeCard extends StatelessWidget {
     required this.onToggle,
     required this.onRecordAgain,
     required this.onDelete,
+    this.fileName,
   });
 
   final Duration duration;
@@ -573,23 +601,23 @@ class _TakeCard extends StatelessWidget {
   final VoidCallback onRecordAgain;
   final VoidCallback onDelete;
 
+  /// Set when the take is an uploaded file: shown as the card's title, and
+  /// "Record again" becomes "Choose another file".
+  final String? fileName;
+
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    final mm = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final scheme = Theme.of(context).colorScheme;
+    final mm = duration.inMinutes.toString();
     final ss = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
-    final p = AuthPalette.of(context);
+    final radius = BorderRadius.circular(AppDimens.radiusLg);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.fieldRaised,
-        borderRadius: BorderRadius.circular(AppDimens.radiusLg),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 12,
-            offset: Offset(0, 2),
-          ),
-        ],
+        color: scheme.surface,
+        borderRadius: radius,
+        border: Border.all(color: scheme.outlineVariant),
+        boxShadow: AppTheme.cardShadow(scheme.brightness),
       ),
       child: Padding(
         padding: EdgeInsets.all(AppDimens.lg),
@@ -607,38 +635,54 @@ class _TakeCard extends StatelessWidget {
                   tooltip: playing ? s.saveStoryPauseListen : s.saveStoryPlay,
                   onPressed: onToggle,
                   style: IconButton.styleFrom(
-                    backgroundColor: p.primary,
-                    foregroundColor: p.onPrimary,
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
                     minimumSize: Size.square(AppDimens.targetMin),
-                  ),
-                ),
-                SizedBox(width: AppDimens.sm),
-                Text(
-                  '$mm:$ss',
-                  style: AppTextStyles.title,
-                  textDirection: TextDirection.ltr,
-                ),
-              ],
-            ),
-            SizedBox(height: AppDimens.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton.secondary(
-                    wrap: true,
-                    label: s.saveStoryRecordAgain,
-                    onPressed: onRecordAgain,
                   ),
                 ),
                 SizedBox(width: AppDimens.md),
                 Expanded(
-                  child: AppButton.destructive(
-                    wrap: true,
-                    label: s.saveStoryDelete,
-                    onPressed: onDelete,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fileName ?? s.saveStoryYourRecording,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.label.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        '$mm:$ss',
+                        textDirection: TextDirection.ltr,
+                        style: AppTextStyles.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Delete asks once before anything is removed.
+                IconButton(
+                  icon: Icon(AdaptiveIcons.delete(context)),
+                  color: scheme.error,
+                  tooltip: s.saveStoryDelete,
+                  onPressed: onDelete,
+                  constraints: BoxConstraints.tightFor(
+                    width: AppDimens.targetMin,
+                    height: AppDimens.targetMin,
                   ),
                 ),
               ],
+            ),
+            SizedBox(height: AppDimens.md),
+            AppButton.secondary(
+              label: fileName == null
+                  ? s.saveStoryRecordAgain
+                  : s.saveStoryChooseAnotherFile,
+              onPressed: onRecordAgain,
             ),
           ],
         ),

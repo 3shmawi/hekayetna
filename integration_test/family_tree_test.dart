@@ -9,7 +9,7 @@ import 'helpers/demo.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  // Spec 05 AC-11, in demo mode (NOT RUN yet: needs a device or simulator):
+  // Spec 05 AC-11, in demo mode (runs in CI on the iOS simulator):
   // open Family, zoom out, fit, tap Sitto, play all, close, long-press
   // Mama, Record with.
   testWidgets('tree: zoom, fit, person sheet, play all, long-press record', (
@@ -18,9 +18,8 @@ void main() {
     await app.main();
     await tester.pumpAndSettle();
     await skipFirstLaunch(tester);
+    // The Family tab opens the tree itself (no list-or-tree toggle).
     await tester.tap(find.text('Family').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tree'));
     await tester.pumpAndSettle();
     expect(find.byType(FamilyTreeCanvas), findsOneWidget);
     await beat(tester);

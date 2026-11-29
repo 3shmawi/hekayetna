@@ -641,7 +641,7 @@ class _WelcomeHero extends StatelessWidget {
                         width: stickW,
                         height: stickH,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: AppColors.oliveTint.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(stickW),
                         ),
                       ),
@@ -659,7 +659,7 @@ class _WelcomeHero extends StatelessWidget {
                     ),
                     child: Icon(
                       Icons.mic_none_rounded,
-                      color: Colors.white,
+                      color: AppColors.onTerracotta,
                       size: r * 1.1,
                     ),
                   ),

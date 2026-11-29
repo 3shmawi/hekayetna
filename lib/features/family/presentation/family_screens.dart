@@ -39,8 +39,8 @@ class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.family)),
+    return AppScaffold(
+      title: s.familyManageTitle,
       body: FutureBuilder(
         key: ValueKey(_reload),
         future: ref.read(familyRepositoryProvider).getMySpace().unwrap(),

@@ -34,15 +34,20 @@ void main() {
     final date = ar ? 'رمضان، أواخر الخمسينيات' : 'Ramadan, late 1950s';
 
     testWidgets(
-      'long topic and date wrap without clipping (${locale.languageCode})',
+      'long topic stays one line, date is not clipped (${locale.languageCode})',
       (t) async {
         await t.pumpApp(
           _card(topic: topic, date: date),
           locale: locale,
         );
         expect(t.takeException(), isNull);
-        // Both lines of the topic chip are shown, not cut at the first line.
-        expect(_paragraph(t, topic).didExceedMaxLines, isFalse);
+        // Design System tag: one line, ends in "…" when too long, and still
+        // reads the whole label to screen readers.
+        expect(_paragraph(t, topic).maxLines, 1);
+        expect(
+          find.bySemanticsLabel(RegExp(RegExp.escape(topic))),
+          findsWidgets,
+        );
         final meta = find.textContaining('Sitto Amina');
         expect(meta, findsOneWidget);
         expect(

@@ -82,7 +82,13 @@ void main() {
     ) async {
       await pumpRouter(tester);
 
-      for (final path in ['/account', '/account/anything', '/new-password']) {
+      for (final path in [
+        '/account',
+        '/account/anything',
+        '/new-password',
+        '/family/manage',
+        '/family/manage/../../account',
+      ]) {
         appRouter.go(path);
         await tester.pumpAndSettle();
         expect(find.byType(SignInPage), findsOneWidget, reason: path);

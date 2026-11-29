@@ -323,7 +323,7 @@ void main() {
 
   testWidgets('AC-9: Delete asks once and removes the take', (tester) async {
     await pump(tester);
-    await tester.tap(find.widgetWithText(AppButton, 'Delete'));
+    await tester.tap(find.byTooltip('Delete'));
     await tester.pumpAndSettle();
     expect(find.text('Delete this recording?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));

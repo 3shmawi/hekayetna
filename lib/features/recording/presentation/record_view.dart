@@ -31,6 +31,8 @@ class RecordView extends StatelessWidget {
     this.onDifferentQuestion,
     this.onMoreQuestions,
     this.note,
+    this.onUpload,
+    this.uploading = false,
     super.key,
   });
 
@@ -62,6 +64,12 @@ class RecordView extends StatelessWidget {
   final VoidCallback onPickNarrator;
   final VoidCallback onPickTopic;
   final VoidCallback onDone;
+
+  /// "Upload a recording": offered only before a take starts.
+  final VoidCallback? onUpload;
+
+  /// A picked file is being copied and checked.
+  final bool uploading;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +122,11 @@ class RecordView extends StatelessWidget {
               AppChip(
                 label:
                     '${s.recordSpeaking}: ${narratorName ?? s.recordAddPerson}',
-                selected: false,
+                // Artboard Record: the narrator chip shows who is speaking.
+                selected: narratorName != null,
+                leading: narratorName == null
+                    ? null
+                    : PersonAvatar(name: narratorName!, size: 32.r),
                 onTap: onPickNarrator,
               ),
               if (topicLabel != null)
@@ -177,6 +189,10 @@ class RecordView extends StatelessWidget {
           Center(
             child: RecordButton(state: buttonState, onPressed: onToggle),
           ),
+          if (onUpload != null && buttonState == RecordButtonState.idle) ...[
+            SizedBox(height: AppDimens.xl),
+            _UploadRow(onUpload: onUpload!, uploading: uploading),
+          ],
         ],
       ),
     );
@@ -186,6 +202,38 @@ class RecordView extends StatelessWidget {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return d.inHours > 0 ? '${d.inHours}:$m:$sec' : '$m:$sec';
+  }
+}
+
+/// "Already have a recording?" and the Upload button, under the record
+/// button before a take starts.
+class _UploadRow extends StatelessWidget {
+  const _UploadRow({required this.onUpload, required this.uploading});
+
+  final VoidCallback onUpload;
+  final bool uploading;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    final hk = context.hk;
+    return Column(
+      children: [
+        Text(
+          s.uploadRecordingHint,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
+        ),
+        SizedBox(height: AppDimens.sm),
+        AppButton.secondary(
+          key: const Key('record_upload_button'),
+          label: s.uploadRecording,
+          icon: AdaptiveIcons.upload(context),
+          busy: uploading,
+          onPressed: uploading ? null : onUpload,
+        ),
+      ],
+    );
   }
 }
 

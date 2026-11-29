@@ -29,6 +29,9 @@ abstract final class AppDimens {
 
   static double get buttonHeight => 56.h;
   static double get avatar => 44.r;
+
+  /// The person sheet portrait (artboard PersonSheet).
+  static double get avatarLarge => 88.r;
   static double get playButton => 72.r;
   static double get recordButton => 96.r;
 

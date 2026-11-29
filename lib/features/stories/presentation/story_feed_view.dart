@@ -188,24 +188,28 @@ class _FilterRow extends StatelessWidget {
         label: s.feedFilterAll,
         selected: selection.isAll,
         onTap: () => onChanged(const FeedSelection()),
+        style: AppChipStyle.filter,
       ),
       for (final p in options.narrators)
         AppChip(
           label: p.fullName,
           selected: selection.narratorId == p.id,
           onTap: () => onChanged(selection.toggleNarrator(p.id)),
+          style: AppChipStyle.filter,
         ),
       for (final t in options.topics)
         AppChip(
           label: topicLabel(s, t),
           selected: selection.topic == t,
           onTap: () => onChanged(selection.toggleTopic(t)),
+          style: AppChipStyle.filter,
         ),
       for (final d in options.decades)
         AppChip(
           label: s.feedDecade('$d'),
           selected: selection.decade == d,
           onTap: () => onChanged(selection.toggleDecade(d)),
+          style: AppChipStyle.filter,
         ),
     ];
     return Semantics(

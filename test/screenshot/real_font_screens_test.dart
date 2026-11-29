@@ -258,8 +258,7 @@ Widget _recordView(RecordButtonState state) => Builder(
 
 Future<void> loadRealFonts() async {
   final fonts = {
-    'PlusJakartaSans': [400, 500, 600, 700],
-    'PlayfairDisplay': [600, 700],
+    'Inter': [400, 500, 600, 700],
     'Cairo': [400, 500, 600, 700],
   };
   for (final entry in fonts.entries) {

@@ -10,8 +10,21 @@ Status: partial. See the PR checklist for what is and is not done.
 - `presentation/family_tree_page.dart`: header (name, counts, search), loading, empty and error states.
 - `presentation/family_tree_providers.dart`: `familyGraphProvider` and the flag provider.
 
+## The Family tab (fixed 2026-11-29)
+`FamilyTabPage` opens the tree full screen with the family's own name
+(artboard Family). Before this fix the tab still opened the old list screen,
+and the tree only appeared behind a "Tree" toggle, squeezed into a 560px box.
+The tree header has search, invite and **People & members**
+(`/family/manage`): the directory list, add a person, members and removing a
+member (the previous screen, `FamilyHomeScreen`). The empty tree offers
+"Add a person", which opens the same screen.
+
+Zoom controls float over the tree at the end side, with the zoom % at the
+top of that column (artboard). They used to sit in a column beside the tree,
+which cut the tree short and clipped people at its edge.
+
 ## Feature flag
-`family_tree_graph` is always on in dev and staging. In production it follows the remote flag (off until the owner turns it on). When off, the family screen keeps the previous list and simple tree.
+`family_tree_graph` is always on in dev and staging. In production it follows the remote flag (off until the owner turns it on). When off, the Family tab shows the People & members list.
 
 ## Known gaps
 Person sheet, play-all queue, long-press menu, photos on nodes, goldens, AC-10 performance and the AC-11 integration test are not done. Great-aunts, step relations and long paths show "Relative".

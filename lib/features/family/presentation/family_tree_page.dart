@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
+import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/domain/family_graph.dart';
 import 'package:family_stories/features/family/presentation/family_tree_canvas.dart';
 import 'package:family_stories/features/family/presentation/family_tree_providers.dart';
@@ -96,27 +98,18 @@ class _FamilyTreePageState extends ConsumerState<FamilyTreePage> {
     final l10n = context.l10n;
     final async = ref.watch(familyGraphProvider(widget.spaceId));
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator.adaptive()),
-      error: (_, _) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.errorUnknown, textAlign: TextAlign.center),
-            SizedBox(height: AppDimens.md),
-            AppButton.secondary(
-              label: l10n.retry,
-              onPressed: () => ref.invalidate(familyGraphProvider),
-            ),
-          ],
-        ),
+      loading: () => const LoadingView(),
+      error: (error, _) => ErrorView(
+        failure: AppFailure.from(error),
+        onRetry: () => ref.invalidate(familyGraphProvider),
       ),
       data: (graph) {
         if (graph.persons.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: EdgeInsets.all(AppDimens.xl),
-              child: Text(l10n.treeEmpty, textAlign: TextAlign.center),
-            ),
+          return EmptyView(
+            message: l10n.treeEmpty,
+            icon: AdaptiveIcons.family(context),
+            actionLabel: l10n.addPerson,
+            onAction: () => unawaited(context.push(AppRoutes.familyManage)),
           );
         }
         return Column(
@@ -131,6 +124,7 @@ class _FamilyTreePageState extends ConsumerState<FamilyTreePage> {
                 if (!_searching) _query.clear();
               }),
               onInvite: () => unawaited(context.push(AppRoutes.invite)),
+              onManage: () => unawaited(context.push(AppRoutes.familyManage)),
               onPick: (id) {
                 setState(() {
                   _searching = false;
@@ -166,6 +160,7 @@ class _Header extends StatelessWidget {
     required this.query,
     required this.onToggleSearch,
     required this.onInvite,
+    required this.onManage,
     required this.onPick,
   });
 
@@ -175,6 +170,9 @@ class _Header extends StatelessWidget {
   final TextEditingController query;
   final VoidCallback onToggleSearch;
   final VoidCallback onInvite;
+
+  /// People & members: add a person, see and remove members.
+  final VoidCallback onManage;
   final ValueChanged<String> onPick;
 
   @override
@@ -195,7 +193,14 @@ class _Header extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: AppTextStyles.title),
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.headline.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
                     Text(
                       l10n.treeSummary(
                         graph.persons.length,
@@ -208,19 +213,23 @@ class _Header extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: l10n.inviteTitle,
-                onPressed: onInvite,
-                icon: Icon(AdaptiveIcons.invite(context)),
-              ),
-              IconButton(
+              AppIconButton(
+                icon: searching
+                    ? AdaptiveIcons.close(context)
+                    : AdaptiveIcons.search(context),
                 tooltip: l10n.treeSearchHint,
                 onPressed: onToggleSearch,
-                icon: Icon(
-                  searching
-                      ? AdaptiveIcons.close(context)
-                      : AdaptiveIcons.search(context),
-                ),
+              ),
+              AppIconButton(
+                icon: AdaptiveIcons.invite(context),
+                tooltip: l10n.inviteTitle,
+                onPressed: onInvite,
+              ),
+              AppIconButton(
+                key: const Key('family_manage_button'),
+                icon: AdaptiveIcons.family(context),
+                tooltip: l10n.familyManageTitle,
+                onPressed: onManage,
               ),
             ],
           ),

@@ -96,20 +96,26 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 44,
-              child: Text(
-                person.fullName.characters.first,
-                style: AppTextStyles.title,
-              ),
-            ),
-            SizedBox(width: AppDimens.md),
+            // Artboard PersonSheet: an 88px portrait with the initial.
+            PersonAvatar(name: person.fullName, size: AppDimens.avatarLarge),
+            SizedBox(width: AppDimens.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(person.fullName, style: AppTextStyles.title),
-                  if (relation != null && me != person.id) Text(relation),
+                  Text(
+                    person.fullName,
+                    style: AppTextStyles.headline.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (relation != null && me != person.id)
+                    Text(
+                      relation,
+                      style: AppTextStyles.caption.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   if (years.isNotEmpty)
                     Text(
                       years,
@@ -122,14 +128,15 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
                       l10n.personVoicesSummary(mine.length, minutes),
                       style: AppTextStyles.caption.copyWith(
                         color: scheme.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                 ],
               ),
             ),
             // Artboard PersonSheet: an X at the end of the header row.
-            IconButton(
-              icon: const Icon(Icons.close),
+            AppIconButton(
+              icon: AdaptiveIcons.close(context),
               tooltip: MaterialLocalizations.of(context).closeButtonLabel,
               onPressed: () => Navigator.of(context).maybePop(),
             ),
@@ -177,12 +184,20 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
         if (topics.isNotEmpty) ...[
           SizedBox(height: AppDimens.lg),
           AppSectionLabel(l10n.personTopics),
+          SizedBox(height: AppDimens.sm),
           Wrap(
             spacing: AppDimens.sm,
+            runSpacing: AppDimens.sm,
             children: [
               for (final e in topics.entries)
                 AppChip(
-                  label: '${topicLabel(l10n, e.key)} ${e.value}',
+                  label: topicLabel(l10n, e.key),
+                  trailing: Text(
+                    '${e.value}',
+                    style: AppTextStyles.countBadge.copyWith(
+                      color: scheme.primary,
+                    ),
+                  ),
                   selected: _topic == e.key,
                   onTap: () =>
                       setState(() => _topic = _topic == e.key ? null : e.key),
@@ -194,26 +209,12 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
           SizedBox(height: AppDimens.lg),
           AppSectionLabel(l10n.personVoices),
           for (final s in shown.take(3))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                radius: 18,
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.onPrimaryContainer,
-                child: Icon(AdaptiveIcons.play(context), size: 20),
-              ),
-              title: Text(s.title),
-              subtitle: s.topic == null
-                  ? null
-                  : Text(topicLabel(l10n, s.topic!)),
-              trailing: Text(
-                _mmss(s.durationSeconds),
-                textDirection: TextDirection.ltr,
-                style: AppTextStyles.caption.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              onTap: () => unawaited(player.playStory(s)),
+            _VoiceRow(
+              title: s.title,
+              meta: s.topic == null ? null : topicLabel(l10n, s.topic!),
+              duration: _mmss(s.durationSeconds),
+              playLabel: l10n.storyPlay,
+              onPlay: () => unawaited(player.playStory(s)),
             ),
           if (shown.length > 3)
             TextButton(
@@ -279,9 +280,96 @@ Future<PersonAction?> showPersonQuickMenu(
   );
 }
 
+/// "2:34", the same duration format as the story cards.
 String _mmss(int seconds) =>
-    '${(seconds ~/ 60).toString().padLeft(2, '0')}:'
-    '${(seconds % 60).toString().padLeft(2, '0')}';
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+/// One voice in the sheet (artboard PersonSheet): an olive-tint play
+/// button, the title and topic, and the duration at the end.
+class _VoiceRow extends StatelessWidget {
+  const _VoiceRow({
+    required this.title,
+    required this.duration,
+    required this.playLabel,
+    required this.onPlay,
+    this.meta,
+  });
+
+  final String title;
+  final String? meta;
+  final String duration;
+  final String playLabel;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onPlay,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: AppDimens.sm),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            Semantics(
+              button: true,
+              label: '$playLabel: $title',
+              child: Container(
+                width: AppDimens.targetMin,
+                height: AppDimens.targetMin,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  AdaptiveIcons.play(context),
+                  color: scheme.primary,
+                  size: AppDimens.iconMd,
+                ),
+              ),
+            ),
+            SizedBox(width: AppDimens.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.label.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (meta != null)
+                    Text(
+                      meta!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(width: AppDimens.md),
+            Text(
+              duration,
+              textDirection: TextDirection.ltr,
+              style: AppTextStyles.caption.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _ActionButtons extends StatelessWidget {
   const _ActionButtons({

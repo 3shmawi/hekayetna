@@ -16,6 +16,7 @@ import 'package:family_stories/features/prompts/domain/interview_prompt.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_screen.dart';
 import 'package:family_stories/features/recording/presentation/record_view.dart';
+import 'package:family_stories/features/recording/presentation/upload_recording.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
@@ -118,6 +119,25 @@ class _RecordPageState extends ConsumerState<RecordPage> {
       await recorder.pause();
     } else if (state.canResume) {
       await recorder.resume();
+    }
+  }
+
+  bool _uploading = false;
+
+  /// "Upload a recording": pick a file on the phone, import it as a draft
+  /// with the chosen narrator and topic, then open the save screen.
+  Future<void> _upload() async {
+    setState(() => _uploading = true);
+    final draft = await pickAndImportRecording(
+      context,
+      ref,
+      narratorPersonId: ref.read(settingsControllerProvider).lastNarratorId,
+      topic: _topic,
+    );
+    if (!mounted) return;
+    setState(() => _uploading = false);
+    if (draft != null) {
+      unawaited(context.push(AppRoutes.recordNewStory(draft.id)));
     }
   }
 
@@ -295,6 +315,8 @@ class _RecordPageState extends ConsumerState<RecordPage> {
               : unawaited(_pickNarrator(persons, space.id)),
           onPickTopic: () => unawaited(_pickTopic()),
           onDone: _done,
+          onUpload: () => unawaited(_upload()),
+          uploading: _uploading,
         );
       },
     );

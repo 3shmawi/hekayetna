@@ -169,6 +169,7 @@ class StoryDraft {
     this.narratorPersonId,
     this.topic,
     this.promptId,
+    this.sourceFileName,
     DateTime? createdAt,
   }) : segments =
            segments ??
@@ -207,6 +208,7 @@ class StoryDraft {
       narratorPersonId: j['narratorPersonId'] as String?,
       topic: j['topic'] as String?,
       promptId: j['promptId'] as String?,
+      sourceFileName: j['sourceFileName'] as String?,
       createdAt: j['createdAt'] != null
           ? DateTime.parse(j['createdAt'] as String)
           : null,
@@ -220,8 +222,15 @@ class StoryDraft {
   final String? narratorPersonId;
   final String? topic;
   final String? promptId;
+
+  /// The original name of an uploaded recording (`null` for a recorded
+  /// take). The save screen shows it and offers "Choose another file".
+  final String? sourceFileName;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Whether this take came from a file the user picked, not the microphone.
+  bool get isUpload => sourceFileName != null;
 
   /// Total kept duration across all segments.
   Duration get duration => segments.fold(
@@ -250,6 +259,7 @@ class StoryDraft {
     narratorPersonId: narratorPersonId ?? this.narratorPersonId,
     topic: topic ?? this.topic,
     promptId: promptId ?? this.promptId,
+    sourceFileName: sourceFileName,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -261,6 +271,7 @@ class StoryDraft {
     'narratorPersonId': narratorPersonId,
     'topic': topic,
     'promptId': promptId,
+    'sourceFileName': sourceFileName,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
     // Legacy fields, so a pre-spec-02 build can still read new drafts.

@@ -26,9 +26,18 @@ class DemoStoryRepository implements StoryRepository {
         // One accessible family photo (renders) and one private photo owned by
         // someone else (locked frame): the grid shows both states honestly.
         photoIds: const ['photo-sample-1', 'photo-sample-3'],
+        waveform: _sampleWaveform,
       ),
     );
   }
+
+  /// A fixed 64-bar shape so the demo player looks like a real recording.
+  static const _sampleWaveform = <int>[
+    30, 55, 70, 40, 85, 60, 95, 50, 75, 35, 65, 90, 45, 70, 55, 80, //
+    40, 60, 30, 75, 50, 85, 45, 65, 35, 55, 70, 40, 62, 48, 88, 52, //
+    36, 72, 58, 92, 44, 66, 28, 78, 54, 82, 46, 68, 38, 58, 74, 42, //
+    64, 50, 86, 56, 34, 76, 60, 90, 48, 70, 32, 62, 52, 80, 44, 66, //
+  ];
 
   final List<Story> _stories = [];
   var _seq = 0;

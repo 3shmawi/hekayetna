@@ -97,3 +97,37 @@ Spec: [04-record-and-share](../designs/04-record-and-share.md).
 - Tests: `record_view_test`, `starter_questions_test`, `save_story_page_test`,
   `story_saver_test`, `waveform_builder_test`. The AC-10 integration test and
   pgTAP for migration 0008 are written but not run.
+
+## Upload a recording (added 2026-11-29, owner request)
+For a story that was already recorded with another app (a voice note, a
+WhatsApp audio saved to Files, an old cassette transfer).
+
+- **Where:** the record screen shows "Upload a recording" under the record
+  button before a take starts (never while recording or paused).
+- **Flow:** the system file picker (iOS document picker, Android storage
+  access framework: no new permissions) → `AudioFileImporter` checks and
+  copies the file into the drafts folder as one finished draft
+  (`StoryDraft.sourceFileName`) → the same `SaveStoryPage` as a recorded
+  take. Its take card shows the file name, a play button, Delete, and
+  "Choose another file" instead of "Record again".
+- **Checks, before anything is kept:** the format by extension
+  (`AudioFormat`: m4a, mp4, aac, mp3, wav, webm, the formats the
+  `story-audio` bucket allows), the size (100 MB, the bucket's limit,
+  checked by the reported size and again while copying), and that it plays
+  (`just_audio` reads a duration > 0). A file that fails leaves no draft and
+  no copy; the message says what to do (`AudioFileFailure`, both languages).
+- **Upload:** an uploaded take is sent as picked (no WAV joining) and
+  stored as `a.<ext>` with its own content type (`audio/mpeg` for MP3,
+  `audio/mp4` for M4A, …).
+- **Privacy:** nothing new is collected: the file stays on the phone until
+  the user saves the story, exactly like a recorded take.
+- **Analytics:** `recording_file_imported` {format, minutes_bucket},
+  `recording_file_import_failed` {reason}. No file names.
+- **Code:** `data/audio_format.dart`, `data/audio_file_picker.dart`,
+  `data/audio_file_importer.dart`, `presentation/upload_recording.dart`.
+- **Tests:** `test/features/recording/data/audio_file_importer_test.dart`
+  (formats, size, unreadable and empty files, hostile names, JSON),
+  `record_view_test.dart` (button shown only before a take, disabled while
+  preparing), `story_saver_test.dart` (an MP3 is uploaded as `a.mp3`).
+- **Not covered by automated tests:** the native picker itself (try it on a
+  device: pick an MP3 from Files, save, play it back).

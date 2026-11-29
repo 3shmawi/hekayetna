@@ -9,6 +9,7 @@ environment:
 dependencies:
   image_picker: ^1.2.4
   just_audio: ^0.10.6
+  file_picker: 13.3.3
   path_provider: ^2.1.6
   record: ^7.2.0
   # Android foreground service so recording survives the screen locking
@@ -51,8 +52,6 @@ flutter:
   assets:
     - assets/fonts/Inter/LICENSE.txt
     - assets/fonts/Cairo/LICENSE.txt
-    - assets/fonts/PlusJakartaSans/LICENSE.txt
-    - assets/fonts/PlayfairDisplay/LICENSE.txt
     - assets/prompts/prompts.json
   fonts:
     - family: Inter
@@ -64,22 +63,6 @@ flutter:
         - asset: assets/fonts/Inter/Inter-600.ttf
           weight: 600
         - asset: assets/fonts/Inter/Inter-700.ttf
-          weight: 700
-    - family: PlusJakartaSans
-      fonts:
-        - asset: assets/fonts/PlusJakartaSans/PlusJakartaSans-400.ttf
-          weight: 400
-        - asset: assets/fonts/PlusJakartaSans/PlusJakartaSans-500.ttf
-          weight: 500
-        - asset: assets/fonts/PlusJakartaSans/PlusJakartaSans-600.ttf
-          weight: 600
-        - asset: assets/fonts/PlusJakartaSans/PlusJakartaSans-700.ttf
-          weight: 700
-    - family: PlayfairDisplay
-      fonts:
-        - asset: assets/fonts/PlayfairDisplay/PlayfairDisplay-600.ttf
-          weight: 600
-        - asset: assets/fonts/PlayfairDisplay/PlayfairDisplay-700.ttf
           weight: 700
     - family: Cairo
       fonts:
