@@ -342,46 +342,60 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
     final others = persons.where((p) => p.id != person.id).toList();
     var selected = others.firstOrNull;
     var type = RelationshipType.parent;
-    final ok = await showAdaptiveDialog<bool>(
-      context: context,
+    final ok = await showAppSheet<bool>(
+      context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog.adaptive(
-          title: Text(s.addRelationship),
-          content: Column(
+        builder: (context, setSheetState) => SingleChildScrollView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            AppDimens.lg,
+            0,
+            AppDimens.lg,
+            AppDimens.lg + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<Person>(
-                initialValue: selected,
-                decoration: InputDecoration(labelText: s.relatedPerson),
-                items: [
-                  for (final p in others)
-                    DropdownMenuItem(value: p, child: Text(p.fullName)),
-                ],
-                onChanged: (v) => setDialogState(() => selected = v),
+              Text(
+                s.addRelationship,
+                style: AppTextStyles.title.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
-              SizedBox(height: AppDimens.md),
-              DropdownButtonFormField<RelationshipType>(
-                initialValue: type,
-                decoration: InputDecoration(labelText: s.relationships),
-                items: [
-                  for (final t in RelationshipType.values)
-                    DropdownMenuItem(value: t, child: Text(_relLabel(s, t))),
+              SizedBox(height: AppDimens.lg),
+              AppSelectField<Person>(
+                label: s.relatedPerson,
+                value: selected,
+                options: [
+                  for (final p in others)
+                    AppOption(
+                      value: p,
+                      label: p.fullName,
+                      leading: PersonAvatar(
+                        name: p.fullName,
+                        size: AppDimens.iconMd,
+                      ),
+                    ),
                 ],
-                onChanged: (v) => setDialogState(() => type = v!),
+                onChanged: (v) => setSheetState(() => selected = v),
+              ),
+              SizedBox(height: AppDimens.lg),
+              AppSelectField<RelationshipType>(
+                label: s.relationships,
+                value: type,
+                options: [
+                  for (final t in RelationshipType.values)
+                    AppOption(value: t, label: _relLabel(s, t)),
+                ],
+                onChanged: (v) => setSheetState(() => type = v),
+              ),
+              SizedBox(height: AppDimens.lg),
+              AppButton.primary(
+                label: s.save,
+                onPressed: () => Navigator.pop(context, true),
               ),
             ],
           ),
-          actions: [
-            AdaptiveDialogAction(
-              onPressed: () => Navigator.pop(context, false),
-              isDefault: true,
-              child: Text(s.cancel),
-            ),
-            AdaptiveDialogAction(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(s.save),
-            ),
-          ],
         ),
       ),
     );
@@ -437,28 +451,22 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
               SizedBox(height: AppDimens.lg),
               AppTextField(label: s.photoCaption, controller: caption),
               SizedBox(height: AppDimens.lg),
-              AppSectionLabel(s.whoCanSee),
-              RadioGroup<PhotoVisibility>(
-                groupValue: visibility,
-                onChanged: (x) => setSheetState(() => visibility = x!),
-                child: Column(
-                  children: [
-                    for (final v in PhotoVisibility.values)
-                      RadioListTile<PhotoVisibility>(
-                        value: v,
-                        title: Text(
-                          v == PhotoVisibility.private
-                              ? s.visPrivate
-                              : s.visFamily,
-                        ),
-                        subtitle: Text(
-                          v == PhotoVisibility.private
-                              ? s.visPhotoPrivateDesc
-                              : s.visPhotoFamilyDesc,
-                        ),
-                      ),
-                  ],
-                ),
+              AppChoiceList<PhotoVisibility>(
+                label: s.whoCanSee,
+                value: visibility,
+                onChanged: (x) => setSheetState(() => visibility = x),
+                options: [
+                  for (final v in PhotoVisibility.values)
+                    AppOption(
+                      value: v,
+                      label: v == PhotoVisibility.private
+                          ? s.visPrivate
+                          : s.visFamily,
+                      subtitle: v == PhotoVisibility.private
+                          ? s.visPhotoPrivateDesc
+                          : s.visPhotoFamilyDesc,
+                    ),
+                ],
               ),
               SizedBox(height: AppDimens.lg),
               AppButton.primary(
