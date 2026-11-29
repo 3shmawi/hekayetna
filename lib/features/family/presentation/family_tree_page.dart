@@ -235,6 +235,7 @@ class _Header extends StatelessWidget {
           ),
           if (searching) ...[
             AppTextField(
+              autofocus: true,
               label: l10n.treeSearchHint,
               controller: query,
               prefixIcon: AdaptiveIcons.search(context),

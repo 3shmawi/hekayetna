@@ -102,6 +102,7 @@ class _DisplayNameDialogState extends State<_DisplayNameDialog> {
           ),
           SizedBox(height: AppDimens.lg),
           AppTextField(
+            autofocus: true,
             label: l10n.displayNameLabel,
             controller: _controller,
             maxLength: 40,
