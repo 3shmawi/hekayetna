@@ -145,9 +145,8 @@ class _WeeklyPromptCardState extends ConsumerState<WeeklyPromptCard> {
                   );
                 },
               ),
-              AppButton.secondary(
+              AppButton.text(
                 label: s.promptsMore,
-                expand: false,
                 wrap: true,
                 onPressed: () =>
                     unawaited(context.push(AppRoutes.promptsFrom('feed'))),

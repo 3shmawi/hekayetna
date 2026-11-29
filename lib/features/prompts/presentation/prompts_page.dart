@@ -212,9 +212,8 @@ class _PromptsPageState extends ConsumerState<PromptsPage> {
                     ),
                   ),
                 ),
-                AppButton.secondary(
+                AppButton.text(
                   label: s.promptsSurprise,
-                  expand: false,
                   wrap: true,
                   onPressed: () => _surprise(prompts, answered),
                 ),

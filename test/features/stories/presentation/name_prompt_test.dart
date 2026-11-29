@@ -96,5 +96,6 @@ void main() {
     final field = t.widget<TextField>(find.byType(TextField).last);
     expect(field.textCapitalization, TextCapitalization.characters);
     expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
   });
 }

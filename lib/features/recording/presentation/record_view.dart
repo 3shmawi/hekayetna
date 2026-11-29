@@ -283,17 +283,15 @@ class _PromptCard extends StatelessWidget {
               _CardLinks(
                 more: onMore == null
                     ? null
-                    : AppButton.secondary(
+                    : AppButton.text(
                         label: s.promptsTitle,
-                        expand: false,
                         wrap: true,
                         onPressed: onMore,
                       ),
                 different: onDifferent == null
                     ? null
-                    : AppButton.secondary(
+                    : AppButton.text(
                         label: s.recordDifferentQuestion,
-                        expand: false,
                         wrap: true,
                         onPressed: onDifferent,
                       ),

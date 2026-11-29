@@ -165,8 +165,7 @@ class _InvitePageState extends ConsumerState<InvitePage> {
                   ),
                 ),
                 SizedBox(width: AppDimens.md),
-                AppButton.secondary(
-                  expand: false,
+                AppButton.text(
                   onPressed: () {
                     unawaited(actions.copy(_code.value));
                     unawaited(

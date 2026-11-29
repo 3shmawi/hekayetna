@@ -130,7 +130,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                           label: l10n.joinConfirmButton,
                         ),
                         SizedBox(height: AppDimens.sm),
-                        AppButton.secondary(
+                        AppButton.text(
+                          expand: true,
                           onPressed: _busy
                               ? null
                               : () => context.go(AppRoutes.home),

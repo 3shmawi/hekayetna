@@ -177,7 +177,9 @@ class _Actions extends StatelessWidget {
           onPressed: () => onSave(item),
         ),
         SizedBox(height: AppDimens.xs),
-        AppButton.destructive(
+        AppButton.text(
+          destructive: true,
+          expand: true,
           key: Key('resume_delete_${item.id}'),
           label: s.resumeDelete,
           onPressed: () => onDelete(item),
@@ -284,10 +286,9 @@ class _ResumeCard extends StatelessWidget {
                 s.resumeKept(formatKept(item.keptMs)),
                 style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
               ),
-              AppButton.secondary(
+              AppButton.text(
                 key: Key('resume_from_here_${item.id}'),
                 label: s.resumeContinueFromHere,
-                expand: false,
                 wrap: true,
                 onPressed: onContinue,
               ),

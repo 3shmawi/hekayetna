@@ -71,6 +71,56 @@ void main() {
     });
   });
 
+  group('AppButton.text', () {
+    testWidgets('tap calls back; target is at least 48 high', (t) async {
+      var taps = 0;
+      await t.pumpApp(
+        Scaffold(
+          body: Center(
+            child: AppButton.text(label: 'Later', onPressed: () => taps++),
+          ),
+        ),
+      );
+      await t.tap(find.text('Later'));
+      await t.pumpAndSettle();
+      expect(taps, 1);
+      expect(
+        t.getSize(find.byType(AppButton)).height,
+        greaterThanOrEqualTo(48),
+      );
+      await t.expectAccessible();
+    });
+
+    testWidgets('disabled does not call back', (t) async {
+      await t.pumpApp(
+        const Center(child: AppButton.text(label: 'Later', onPressed: null)),
+      );
+      await t.tap(find.text('Later'), warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(t.widget<AppPressable>(find.byType(AppPressable)).onTap, isNull);
+    });
+
+    testWidgets('destructive uses the error colour, default the primary', (
+      t,
+    ) async {
+      await t.pumpApp(
+        Column(
+          children: [
+            AppButton.text(label: 'Plain', onPressed: () {}),
+            AppButton.text(
+              label: 'Remove',
+              destructive: true,
+              onPressed: () {},
+            ),
+          ],
+        ),
+      );
+      final scheme = Theme.of(t.element(find.text('Plain'))).colorScheme;
+      expect(t.widget<Text>(find.text('Plain')).style?.color, scheme.primary);
+      expect(t.widget<Text>(find.text('Remove')).style?.color, scheme.error);
+    });
+  });
+
   group('PlayPauseIcon', () {
     testWidgets('morphs from play to pause', (t) async {
       late BuildContext ctx;

@@ -90,14 +90,12 @@ class _NoSpaceViewState extends State<NoSpaceView> {
           style: AppTextStyles.caption.copyWith(color: scheme.onSurfaceVariant),
         ),
         SizedBox(height: AppDimens.md),
-        // Raw field on purpose: AppTextField has no autocorrect switch yet,
-        // and an invite code must not be autocorrected.
-        TextField(
+        AppTextField(
           controller: _code,
+          label: s.inviteCode,
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           enableSuggestions: false,
-          decoration: InputDecoration(labelText: s.inviteCode),
         ),
         SizedBox(height: AppDimens.md),
         AppButton.secondary(

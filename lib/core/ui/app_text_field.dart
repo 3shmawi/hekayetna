@@ -25,6 +25,8 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.enabled = true,
     this.autofocus = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
     this.fieldKey,
     this.prefixIcon,
     this.trailing,
@@ -48,6 +50,8 @@ class AppTextField extends StatefulWidget {
 
   /// Focus the field (and open the keyboard) when it first appears.
   final bool autofocus;
+  final bool autocorrect;
+  final bool enableSuggestions;
 
   /// The key of the inner [TextField], for tests and automation.
   final Key? fieldKey;
@@ -130,6 +134,8 @@ class _AppTextFieldState extends State<AppTextField> {
                       controller: widget.controller,
                       enabled: widget.enabled,
                       autofocus: widget.autofocus,
+                      autocorrect: widget.autocorrect,
+                      enableSuggestions: widget.enableSuggestions,
                       obscureText: widget.obscureText,
                       keyboardType: widget.keyboardType,
                       textInputAction: widget.textInputAction,

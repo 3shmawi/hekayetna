@@ -308,8 +308,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
       title: '${_relLabel(s, r.type)} · ${other?.fullName ?? ''}',
       subtitle: r.status == RelationshipStatus.pending ? s.pending : null,
       trailing: r.status == RelationshipStatus.pending
-          ? AppButton.secondary(
-              expand: false,
+          ? AppButton.text(
               label: s.confirmed,
               onPressed: () async {
                 try {

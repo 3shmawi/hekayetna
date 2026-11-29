@@ -152,8 +152,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             (ref.watch(interviewPromptsEnabledProvider).value ?? false))
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: AppButton.secondary(
-              expand: false,
+            child: AppButton.text(
               onPressed: () {
                 final router = GoRouter.of(context);
                 Navigator.of(context).maybePop();
@@ -218,8 +217,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
               onPlay: () => unawaited(player.playStory(s)),
             ),
           if (shown.length > 3)
-            AppButton.secondary(
-              expand: false,
+            AppButton.text(
               onPressed: () => Navigator.of(context).pop(PersonAction.seeAll),
               label: l10n.personSeeAll(shown.length),
             ),
@@ -229,18 +227,15 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
           spacing: AppDimens.sm,
           runSpacing: AppDimens.sm,
           children: [
-            AppButton.secondary(
-              expand: false,
+            AppButton.text(
               onPressed: () => Navigator.of(context).pop(PersonAction.photos),
               label: l10n.personPhotos,
             ),
-            AppButton.secondary(
-              expand: false,
+            AppButton.text(
               onPressed: () => Navigator.of(context).pop(PersonAction.edit),
               label: l10n.editPerson,
             ),
-            AppButton.secondary(
-              expand: false,
+            AppButton.text(
               onPressed: () =>
                   Navigator.of(context).pop(PersonAction.addRelative),
               label: l10n.personAddRelative,

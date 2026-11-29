@@ -269,12 +269,7 @@ class _LinkButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppButton.secondary(
-      label: label,
-      expand: false,
-      wrap: true,
-      onPressed: onPressed,
-    );
+    return AppButton.text(label: label, wrap: true, onPressed: onPressed);
   }
 }
 

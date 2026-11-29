@@ -117,7 +117,8 @@ class _DisplayNameDialogState extends State<_DisplayNameDialog> {
             onPressed: _busy ? null : () => unawaited(_save()),
           ),
           SizedBox(height: AppDimens.sm),
-          AppButton.secondary(
+          AppButton.text(
+            expand: true,
             label: l10n.cancel,
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
           ),
