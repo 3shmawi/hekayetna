@@ -15,7 +15,9 @@ import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/prompts/data/prompt_library_loader.dart';
 import 'package:family_stories/features/prompts/domain/interview_prompt.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
+import 'package:family_stories/features/recording/data/segmented_recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_screen.dart';
+import 'package:family_stories/features/recording/presentation/mic_permission.dart';
 import 'package:family_stories/features/recording/presentation/record_view.dart';
 import 'package:family_stories/features/recording/presentation/upload_recording.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
@@ -65,6 +67,8 @@ class _RecordPageState extends ConsumerState<RecordPage> {
   }
 
   String? _currentDraftId;
+  StreamSubscription<RecorderState>? _stateSub;
+  String? _shownError;
   bool _checkedDrafts = false;
   int _promptIndex = 0;
   final List<double> _levels = [];
@@ -80,13 +84,34 @@ class _RecordPageState extends ConsumerState<RecordPage> {
         if (_levels.length > kLevelBars) _levels.removeAt(0);
       });
     });
+    _stateSub = ref.read(recorderServiceProvider).watch().listen(_onState);
     WidgetsBinding.instance.addPostFrameCallback((_) => _offerDraftResume());
   }
 
   @override
   void dispose() {
     unawaited(_levelSub?.cancel());
+    unawaited(_stateSub?.cancel());
     super.dispose();
+  }
+
+  /// Says why recording failed, once per error (storage full, capture
+  /// stopped); never silent.
+  void _onState(RecorderState state) {
+    final error = state.error;
+    if (error == null) {
+      _shownError = null;
+      return;
+    }
+    if (error == _shownError || !mounted) return;
+    _shownError = error;
+    final s = context.l10n;
+    final message = switch (error) {
+      SegmentedRecorderService.storageFullError => s.errorStorageFull,
+      RecorderService.continueMissingError => null,
+      _ => s.errorRecordingStopped,
+    };
+    if (message != null) showAppMessage(context, message);
   }
 
   Future<void> _offerDraftResume() async {
@@ -100,15 +125,32 @@ class _RecordPageState extends ConsumerState<RecordPage> {
     unawaited(context.push('/record/continue'));
   }
 
+  /// True from the first tap until start has settled: a double tap must
+  /// not ask for permission twice or open a second recording.
+  bool _toggling = false;
+
   Future<void> _toggle() async {
+    if (_toggling) return;
+    _toggling = true; // before the first await
+    try {
+      await _toggleOnce();
+    } finally {
+      _toggling = false;
+    }
+  }
+
+  Future<void> _toggleOnce() async {
     final recorder = ref.read(recorderServiceProvider);
     final state = recorder.state;
     if (state.status == RecorderStatus.idle ||
         state.status == RecorderStatus.failed) {
       final ok = await recorder.ensurePermission();
-      if (!ok) return; // the OS shows the denial; no fake success
-      final id = 'draft-${DateTime.now().millisecondsSinceEpoch}';
-      _currentDraftId = id;
+      if (!ok) {
+        if (mounted) await showMicPermissionDenied(context);
+        return;
+      }
+      final id = _currentDraftId =
+          'draft-${DateTime.now().millisecondsSinceEpoch}';
       setState(_levels.clear);
       await recorder.start(
         draftId: id,

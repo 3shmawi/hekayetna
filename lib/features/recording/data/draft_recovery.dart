@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
 import 'package:family_stories/features/recording/data/wav_repair.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -12,6 +14,17 @@ class DraftRecovery {
 
   final DraftStore _store;
   final DateTime Function() _now;
+
+  /// [run] that never throws: a failure is reported to monitoring and the
+  /// app starts anyway (the drafts stay on disk). Used at start-up.
+  Future<List<StoryDraft>> runSafely() async {
+    try {
+      return await run();
+    } on Object catch (error, stack) {
+      unawaited(Monitoring.captureException(error, stack));
+      return const [];
+    }
+  }
 
   /// Marks every `recording` or `paused` draft `interrupted`, drops empty
   /// segments, repairs and re-measures WAV segments. Returns the recovered

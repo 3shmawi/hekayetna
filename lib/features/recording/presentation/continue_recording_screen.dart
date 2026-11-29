@@ -8,7 +8,9 @@ import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
+import 'package:family_stories/features/recording/data/segmented_recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_view.dart';
+import 'package:family_stories/features/recording/presentation/mic_permission.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -18,14 +20,20 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:just_audio/just_audio.dart';
 
-/// Interrupted drafts, newest first. A take cut off by a kill, a call or a
-/// full phone is `interrupted` (spec 02); finished and still-recording
-/// drafts are not offered here.
+/// Drafts to offer, newest first: a take cut off by a kill, a call or a full
+/// phone is `interrupted` (spec 02), and a `finished` one was stopped but
+/// never saved ("Not saved yet"). Still-recording drafts are not offered.
 Future<List<StoryDraft>> interruptedDrafts(WidgetRef ref) async =>
     onlyInterrupted(await ref.read(draftStoreProvider).list());
 
 List<StoryDraft> onlyInterrupted(List<StoryDraft> all) =>
-    all.where((d) => d.status == DraftStatus.interrupted).toList()
+    all
+        .where(
+          (d) =>
+              d.status == DraftStatus.interrupted ||
+              d.status == DraftStatus.finished,
+        )
+        .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
 /// The "Continue a recording" screen (artboard RecordResume). Replaces the
@@ -111,6 +119,7 @@ class _ContinueRecordingScreenState
       title: d.topic == null ? s.resumeUntitled : topicLabel(s, d.topic!),
       narratorName: _names[d.narratorPersonId],
       stoppedAtLabel: _when(d.updatedAt),
+      finished: d.status == DraftStatus.finished,
       segmentMs: [
         for (final seg in d.segments)
           if (seg.durationMs > 0) seg.durationMs,
@@ -158,12 +167,26 @@ class _ContinueRecordingScreenState
   Future<void> _continue(ResumeItem item) async {
     await _stopAudio();
     final recorder = ref.read(recorderServiceProvider);
-    if (!await recorder.ensurePermission()) return;
+    if (!await recorder.ensurePermission()) {
+      if (mounted) await showMicPermissionDenied(context);
+      return;
+    }
     await recorder.continueDraft(item.id);
     if (!mounted) return;
     if (recorder.state.error == RecorderService.continueMissingError) {
       showAppMessage(context, context.l10n.resumeMissing);
       await _load();
+      return;
+    }
+    if (recorder.state.status == RecorderStatus.failed) {
+      final storage =
+          recorder.state.error == SegmentedRecorderService.storageFullError;
+      showAppMessage(
+        context,
+        storage
+            ? context.l10n.errorStorageFull
+            : context.l10n.errorRecordingStopped,
+      );
       return;
     }
     // The live screen takes over; its timer carries on from the kept time.
@@ -177,7 +200,8 @@ class _ContinueRecordingScreenState
     await _stopAudio();
     final store = ref.read(draftStoreProvider);
     final draft = await store.get(item.id);
-    if (draft != null) {
+    // A finished draft is already complete: keep it as it is.
+    if (draft != null && draft.status != DraftStatus.finished) {
       await store.save(
         StoryDraft(
           id: draft.id,

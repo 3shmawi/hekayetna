@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segment_recorder.dart';
@@ -55,6 +56,18 @@ class SegmentedRecorderService implements RecorderService {
   DateTime? _segmentStartedAt;
   DateTime? _lastFlush;
 
+  /// True while start / continue / resume is in flight: a double tap on the
+  /// record button must never open two recordings.
+  bool _starting = false;
+
+  /// True while a rotation is running (the ticker fires every 250 ms).
+  bool _rotating = false;
+
+  /// Bumped whenever capture is stopped or paused. A rotation that was
+  /// started earlier sees a different value after an await and gives up, so
+  /// it can never reopen the microphone after stop / pause.
+  int _epoch = 0;
+
   String? _narratorPersonId;
   String? _topic;
   String? _promptId;
@@ -104,60 +117,96 @@ class SegmentedRecorderService implements RecorderService {
     String? promptId,
   }) async {
     final next = RecorderTransitions.start(_state, draftId);
-    if (identical(next, _state)) return;
-    if (await _storageLow()) {
-      _emit(RecorderTransitions.fail(_state, storageFullError));
-      return;
+    if (identical(next, _state) || _starting) return;
+    _starting = true; // before the first await: a double tap stops here
+    try {
+      if (await _storageLow()) {
+        _emit(RecorderTransitions.fail(_state, storageFullError));
+        return;
+      }
+      _waveform.reset();
+      _narratorPersonId = narratorPersonId;
+      _topic = topic;
+      _promptId = promptId;
+      final path = await _draftStore.newSegmentPath(draftId);
+      final segment = DraftSegment(path: path, durationMs: 0);
+      // AC-1: the draft is in the index BEFORE the recorder starts.
+      await _saveDraft(draftId, DraftStatus.recording, [segment]);
+      _segmentStartedAt = _now();
+      _lastFlush = _segmentStartedAt;
+      await _recorder.start(path);
+      _startLevels();
+      _emit(next.copyWith(segments: [segment]));
+      _startTicker();
+    } on Object catch (error, stack) {
+      unawaited(Monitoring.captureException(error, stack));
+      await _bestEffortStop();
+      _emit(
+        RecorderTransitions.fail(_state, RecorderService.recordingFailedError),
+      );
+    } finally {
+      _starting = false;
     }
-    _waveform.reset();
-    _narratorPersonId = narratorPersonId;
-    _topic = topic;
-    _promptId = promptId;
-    final path = await _draftStore.newSegmentPath(draftId);
-    final segment = DraftSegment(path: path, durationMs: 0);
-    // AC-1: the draft is in the index BEFORE the recorder starts.
-    await _saveDraft(draftId, DraftStatus.recording, [segment]);
-    _segmentStartedAt = _now();
-    _lastFlush = _segmentStartedAt;
-    await _recorder.start(path);
-    _startLevels();
-    _emit(next.copyWith(segments: [segment]));
-    _startTicker();
+  }
+
+  Future<void> _bestEffortStop() async {
+    try {
+      await _recorder.stop();
+    } on Object catch (_) {
+      // Already stopped.
+    }
   }
 
   @override
   Future<void> continueDraft(String draftId) async {
     final next = RecorderTransitions.start(_state, draftId);
-    if (identical(next, _state)) return;
-    final draft = await _draftStore.get(draftId);
-    if (draft == null) {
+    if (identical(next, _state) || _starting) return;
+    _starting = true;
+    try {
+      final draft = await _draftStore.get(draftId);
+      if (draft == null) {
+        _emit(
+          RecorderTransitions.fail(
+            _state,
+            RecorderService.continueMissingError,
+          ),
+        );
+        return;
+      }
+      if (await _storageLow()) {
+        _emit(RecorderTransitions.fail(_state, storageFullError));
+        return;
+      }
+      // The waveform of an earlier take must never end up on this draft.
+      _waveform.reset();
+      _narratorPersonId = draft.narratorPersonId;
+      _topic = draft.topic;
+      _promptId = draft.promptId;
+      // An interrupted draft's last segment was re-measured on launch; treat
+      // every kept segment as closed.
+      final kept = [
+        for (final seg in draft.segments)
+          if (seg.durationMs > 0) seg.copyWith(closed: true),
+      ];
+      final path = await _draftStore.newSegmentPath(draftId);
+      final segments = [...kept, DraftSegment(path: path, durationMs: 0)];
+      // Indexed before capture starts, like a fresh take (AC-1).
+      await _saveDraft(draftId, DraftStatus.recording, segments);
+      _segmentStartedAt = _now();
+      _lastFlush = _segmentStartedAt;
+      await _recorder.start(path);
+      _startLevels();
+      _emit(next.copyWith(segments: segments, elapsed: _totalDuration(kept)));
+      _startTicker();
+    } on Object catch (error, stack) {
+      unawaited(Monitoring.captureException(error, stack));
+      await _bestEffortStop();
       _emit(
-        RecorderTransitions.fail(_state, RecorderService.continueMissingError),
+        RecorderTransitions.fail(_state, RecorderService.recordingFailedError),
       );
-      return;
+    } finally {
+      _starting = false;
     }
-    if (await _storageLow()) {
-      _emit(RecorderTransitions.fail(_state, storageFullError));
-      return;
-    }
-    _narratorPersonId = draft.narratorPersonId;
-    _topic = draft.topic;
-    _promptId = draft.promptId;
-    // An interrupted draft's last segment was re-measured on launch; treat
-    // every kept segment as closed.
-    final kept = [
-      for (final seg in draft.segments)
-        if (seg.durationMs > 0) seg.copyWith(closed: true),
-    ];
-    final path = await _draftStore.newSegmentPath(draftId);
-    final segments = [...kept, DraftSegment(path: path, durationMs: 0)];
-    // Indexed before capture starts, like a fresh take (AC-1).
-    await _saveDraft(draftId, DraftStatus.recording, segments);
-    _segmentStartedAt = _now();
-    _lastFlush = _segmentStartedAt;
-    await _recorder.start(path);
-    _emit(next.copyWith(segments: segments, elapsed: _totalDuration(kept)));
-    _startTicker();
   }
 
   /// `RecorderState.error` value when recording could not start for lack of
@@ -180,6 +229,7 @@ class SegmentedRecorderService implements RecorderService {
   Future<void> pause({PauseReason reason = PauseReason.user}) async {
     final next = RecorderTransitions.pause(_state, reason: reason);
     if (identical(next, _state)) return;
+    _epoch++; // a rotation in flight must not reopen the microphone
     final closed = await _closeOpenSegment();
     _ticker?.cancel();
     unawaited(_stopLevels());
@@ -190,26 +240,38 @@ class SegmentedRecorderService implements RecorderService {
   @override
   Future<void> resume() async {
     final next = RecorderTransitions.resume(_state);
-    if (identical(next, _state)) return;
-    final draftId = _state.draftId!;
-    final path = await _draftStore.newSegmentPath(draftId);
-    final segments = [
-      ..._state.segments,
-      DraftSegment(path: path, durationMs: 0),
-    ];
-    _segmentStartedAt = _now();
-    _lastFlush = _segmentStartedAt;
-    await _recorder.start(path);
-    _startLevels();
-    await _saveDraft(draftId, DraftStatus.recording, segments);
-    _emit(next.copyWith(segments: segments));
-    _startTicker();
+    if (identical(next, _state) || _starting) return;
+    _starting = true;
+    try {
+      final draftId = _state.draftId!;
+      final path = await _draftStore.newSegmentPath(draftId);
+      final segments = [
+        ..._state.segments,
+        DraftSegment(path: path, durationMs: 0),
+      ];
+      _segmentStartedAt = _now();
+      _lastFlush = _segmentStartedAt;
+      await _recorder.start(path);
+      _startLevels();
+      await _saveDraft(draftId, DraftStatus.recording, segments);
+      _emit(next.copyWith(segments: segments));
+      _startTicker();
+    } on Object catch (error, stack) {
+      unawaited(Monitoring.captureException(error, stack));
+      await _bestEffortStop();
+      unawaited(_stopLevels());
+      // Stay paused: the closed segments are safe, the user can try again.
+      _emit(_state.copyWith(error: RecorderService.recordingFailedError));
+    } finally {
+      _starting = false;
+    }
   }
 
   @override
   Future<void> stop() async {
     final next = RecorderTransitions.stop(_state);
     if (identical(next, _state)) return;
+    _epoch++;
     final closed = await _closeOpenSegment();
     _ticker?.cancel();
     unawaited(_stopLevels());
@@ -219,6 +281,7 @@ class SegmentedRecorderService implements RecorderService {
 
   @override
   Future<void> discard() async {
+    _epoch++;
     try {
       await _recorder.stop();
     } on Exception catch (_) {
@@ -245,17 +308,69 @@ class SegmentedRecorderService implements RecorderService {
   }
 
   Future<void> _rotate() async {
-    if (_state.status != RecorderStatus.recording) return;
-    final closed = await _closeOpenSegment();
-    final draftId = _state.draftId!;
-    final path = await _draftStore.newSegmentPath(draftId);
-    final segments = [...closed, DraftSegment(path: path, durationMs: 0)];
-    _segmentStartedAt = _now();
-    _lastFlush = _segmentStartedAt;
-    await _recorder.start(path);
-    _startLevels();
-    await _saveDraft(draftId, DraftStatus.recording, segments);
-    _emit(_state.copyWith(segments: segments));
+    if (_state.status != RecorderStatus.recording || _rotating) return;
+    _rotating = true;
+    final epoch = _epoch;
+    // Every await below can overlap a stop / pause: bail out if so.
+    bool cancelled() =>
+        epoch != _epoch || _state.status != RecorderStatus.recording;
+    try {
+      final closed = await _closeOpenSegment();
+      if (cancelled()) return;
+      final draftId = _state.draftId!;
+      final path = await _draftStore.newSegmentPath(draftId);
+      if (cancelled()) return;
+      final segments = [...closed, DraftSegment(path: path, durationMs: 0)];
+      _segmentStartedAt = _now();
+      _lastFlush = _segmentStartedAt;
+      await _recorder.start(path);
+      if (cancelled()) {
+        await _bestEffortStop(); // stop landed during start: close the mic
+        return;
+      }
+      _startLevels();
+      await _saveDraft(draftId, DraftStatus.recording, segments);
+      if (cancelled()) return;
+      _emit(_state.copyWith(segments: segments));
+    } on Object catch (error, stack) {
+      unawaited(Monitoring.captureException(error, stack));
+      if (!cancelled()) await _failToPaused();
+    } finally {
+      _rotating = false;
+    }
+  }
+
+  /// Capture broke mid-take: keep everything recorded so far, pause and
+  /// tell the screen (never a silent dead recording).
+  Future<void> _failToPaused() async {
+    _epoch++;
+    _ticker?.cancel();
+    unawaited(_stopLevels());
+    await _bestEffortStop();
+    final segments = [..._state.segments];
+    if (segments.isNotEmpty && !segments.last.closed) {
+      final started = _segmentStartedAt;
+      segments[segments.length - 1] = segments.last.copyWith(
+        durationMs: started == null
+            ? segments.last.durationMs
+            : _now().difference(started).inMilliseconds,
+        closed: true,
+      );
+    }
+    try {
+      await _saveDraft(_state.draftId!, DraftStatus.paused, segments);
+    } on Object catch (error, stack) {
+      unawaited(Monitoring.captureException(error, stack));
+    }
+    _emit(
+      _state.copyWith(
+        status: RecorderStatus.paused,
+        pauseReason: PauseReason.interruption,
+        segments: segments,
+        elapsed: _totalDuration(segments),
+        error: RecorderService.recordingFailedError,
+      ),
+    );
   }
 
   Future<void> _pauseIfStorageLow() async {
