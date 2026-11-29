@@ -88,6 +88,9 @@ Spec: [04-record-and-share](../designs/04-record-and-share.md).
   photos, the visibility picker with its exact sentence, and a sticky Save.
 - `StorySaver` joins segments, uploads audio and photos, creates the story,
   then deletes the draft. A failure keeps the form and draft and offers Retry.
+  Re-saving after a save that landed but looked failed updates that story
+  with your latest details instead of failing; only a row that isn't your own
+  save of this recording is a conflict.
   Offline disables Save and says why. Progress is phase text only: the storage
   API gives no byte percentage.
 - The waveform is kept in memory by `RecorderService.waveform`; after a draft

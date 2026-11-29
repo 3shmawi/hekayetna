@@ -148,23 +148,35 @@ class StorySaver {
         '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
   }
 
-  static bool _isThisStory(Story stored, Story wanted, String uid) =>
+  /// Identity: this user's own save of this exact recording. `audioPath`
+  /// carries the content-derived story id, so a match means the row came from
+  /// this draft and audio. A mismatch is a real collision.
+  static bool _isOurRecording(Story stored, Story wanted, String uid) =>
       stored.createdBy == uid &&
       stored.spaceId == wanted.spaceId &&
       stored.audioPath == wanted.audioPath &&
+      stored.durationSeconds == wanted.durationSeconds;
+
+  static bool _sameDetails(Story stored, Story wanted) =>
       stored.visibility == wanted.visibility &&
       stored.title == wanted.title &&
       stored.description == wanted.description &&
       stored.topic == wanted.topic &&
       stored.approxDateLabel == wanted.approxDateLabel &&
-      stored.approxYear == wanted.approxYear &&
-      stored.durationSeconds == wanted.durationSeconds;
+      stored.approxYear == wanted.approxYear;
 
   static bool _subset(Iterable<String> a, Iterable<String> b) =>
       b.toSet().containsAll(a);
 
+  /// How an existing row relates to this request:
+  /// - `conflict`: not this user's save of this recording (never expected).
+  /// - `same`: identity, details and joins all match.
+  /// - `completeJoins`: details match, only joins are missing remotely.
+  /// - `update`: it is the user's own save, but details differ or the row has
+  ///   joins the request lacks; the latest details win.
   static _Reconcile _reconcile(Story stored, Story wanted, String uid) {
-    if (!_isThisStory(stored, wanted, uid)) return _Reconcile.conflict;
+    if (!_isOurRecording(stored, wanted, uid)) return _Reconcile.conflict;
+    if (!_sameDetails(stored, wanted)) return _Reconcile.update;
     final pairs = <(List<String>, List<String>)>[
       (stored.narratorIds, wanted.narratorIds),
       (stored.peopleIds, wanted.peopleIds),
@@ -174,12 +186,25 @@ class StorySaver {
     ];
     var missing = false;
     for (final (have, want) in pairs) {
-      // Something remote that the request does not contain (for example an
-      // extra recipient) is not ours to remove or to accept silently.
-      if (!_subset(have, want)) return _Reconcile.conflict;
+      // Something remote the request does not contain: the user is re-saving
+      // their own draft, so the request wins and the row is updated.
+      if (!_subset(have, want)) return _Reconcile.update;
       if (!_subset(want, have)) missing = true;
     }
     return missing ? _Reconcile.completeJoins : _Reconcile.same;
+  }
+
+  /// Applies the request's details to the user's own existing row. On success
+  /// the draft is released; on failure it stays.
+  Future<Result<Story>> _applyUpdate(
+    Story story,
+    StoryDraft draft,
+    _Attempt attempt,
+  ) async {
+    final done = await stories.updateStory(story);
+    if (done is Failed<Story>) return done;
+    if (!attempt.superseded) await drafts.delete(draft.id);
+    return done;
   }
 
   /// A failure after which the write may still land (late completion).
@@ -262,10 +287,11 @@ class StorySaver {
     final already = await stories.getStory(storyId);
     if (already case Success<Story?>(:final value?)) {
       // The row can exist already: an earlier attempt of this same save may
-      // have landed (possibly without its joins), or the story was changed
-      // since. Nothing remote is overwritten or deleted. Only an exact
-      // match, or this exact story missing joins the request asks for, is
-      // reported as saved; anything else is a conflict and the draft stays.
+      // have landed (possibly without its joins). An exact match is reported
+      // as saved; missing joins are added; if the user's own row differs
+      // (they edited the details before retrying) it is updated with the
+      // latest details. Only a row that is not this user's save of this
+      // recording is a conflict, and the draft stays.
       switch (_reconcile(value, story, uid)) {
         case _Reconcile.same:
           if (!attempt.superseded) await drafts.delete(draft.id);
@@ -275,6 +301,8 @@ class StorySaver {
           if (done is Failed<Story>) return done;
           if (!attempt.superseded) await drafts.delete(draft.id);
           return done;
+        case _Reconcile.update:
+          return await _applyUpdate(story, draft, attempt);
         case _Reconcile.conflict:
           return const Failed(ConflictFailure());
       }
@@ -309,6 +337,9 @@ class StorySaver {
             // The row landed late but lacks joins: report the failure so the
             // retry completes them; the draft and the upload stay.
             return created;
+          case _Reconcile.update:
+            // The row landed late with other details: the user's latest win.
+            return await _applyUpdate(story, draft, attempt);
           case _Reconcile.conflict:
             return const Failed(ConflictFailure());
         }
@@ -348,7 +379,7 @@ Future<String> _joinTake(StoryDraft draft) {
   );
 }
 
-enum _Reconcile { same, completeJoins, conflict }
+enum _Reconcile { same, completeJoins, update, conflict }
 
 class _Attempt {
   late Future<Result<Story>> result;

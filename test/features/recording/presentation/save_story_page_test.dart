@@ -289,6 +289,32 @@ void main() {
     },
   );
 
+  testWidgets('a conflict shows only the conflict message', (tester) async {
+    when(() => stories.getStory(any())).thenAnswer(
+      (_) async => Success(
+        Story(
+          id: 'x',
+          spaceId: 'sp1',
+          title: 'other',
+          visibility: StoryVisibility.private,
+          audioPath: 'elsewhere/a.wav',
+          durationSeconds: 125,
+          createdBy: 'someone-else',
+          createdAt: DateTime(2026),
+        ),
+      ),
+    );
+    await pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'Keep me');
+    await tapSave(tester);
+
+    expect(find.textContaining('already saved with different'), findsOneWidget);
+    expect(find.textContaining("Couldn't get the recording"), findsNothing);
+    expect(find.textContaining("The story wasn't saved"), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(await drafts.get('d1'), isNotNull);
+  });
+
   testWidgets('AC-7: offline disables Save and says why', (tester) async {
     await pump(tester, online: false);
     expect(

@@ -305,22 +305,51 @@ void main() {
     recipientUserIds: recipients,
   );
 
-  test('a story changed since is a conflict: untouched, draft kept', () async {
+  Story remoteWith({
+    String createdBy = 'u1',
+    String audioPath = 'sp1/u1/story-1/a.wav',
+    String title = 't',
+  }) => Story(
+    id: 'story-1',
+    spaceId: 'sp1',
+    title: title,
+    visibility: StoryVisibility.private,
+    audioPath: audioPath,
+    durationSeconds: 95,
+    topic: 'war',
+    createdBy: createdBy,
+    createdAt: DateTime(2026),
+  );
+
+  void stubUpdate() => when(
+    () => stories.updateStory(any()),
+  ).thenAnswer((i) async => Success(i.positionalArguments[0] as Story));
+
+  test('own row with a new title is updated, draft released', () async {
+    stubUpdate();
     when(
       () => stories.getStory(any()),
-    ).thenAnswer((_) async => Success(remote(title: 'renamed by the user')));
+    ).thenAnswer((_) async => Success(remote(title: 'old title')));
     final r = await saver().save(
       draft,
-      const StorySaveRequest(title: 't', visibility: StoryVisibility.private),
+      const StorySaveRequest(
+        title: 'new title',
+        visibility: StoryVisibility.private,
+      ),
     );
-    expect((r as Failed<Story>).failure, isA<ConflictFailure>());
-    expect(await drafts.get('d1'), isNotNull);
+    expect((r as Success<Story>).value.title, 'new title');
+    final sent =
+        verify(() => stories.updateStory(captureAny())).captured.single
+            as Story;
+    expect(sent.title, 'new title');
+    expect(await drafts.get('d1'), isNull);
     verifyNever(() => stories.createStory(any()));
-    verifyNever(() => stories.updateStory(any()));
+    verifyNever(() => stories.uploadAudio(any(), any()));
     verifyNever(() => stories.deleteAudio(any()));
   });
 
-  test('a different privacy setting is a conflict, draft kept', () async {
+  test('a different privacy setting on our own row is updated', () async {
+    stubUpdate();
     when(() => stories.getStory(any())).thenAnswer(
       (_) async => Success(remote(visibility: StoryVisibility.family)),
     );
@@ -328,11 +357,13 @@ void main() {
       draft,
       const StorySaveRequest(title: 't', visibility: StoryVisibility.private),
     );
-    expect((r as Failed<Story>).failure, isA<ConflictFailure>());
-    expect(await drafts.get('d1'), isNotNull);
+    expect(r, isA<Success<Story>>());
+    verify(() => stories.updateStory(any())).called(1);
+    expect(await drafts.get('d1'), isNull);
   });
 
-  test('extra remote recipients are a conflict, never "saved"', () async {
+  test('extra remote recipients are replaced by the requested ones', () async {
+    stubUpdate();
     when(() => stories.getStory(any())).thenAnswer(
       (_) async => Success(
         remote(
@@ -349,9 +380,69 @@ void main() {
         recipientUserIds: ['u2'],
       ),
     );
-    expect((r as Failed<Story>).failure, isA<ConflictFailure>());
-    expect(await drafts.get('d1'), isNotNull);
+    expect(r, isA<Success<Story>>());
+    final sent =
+        verify(() => stories.updateStory(captureAny())).captured.single
+            as Story;
+    expect(sent.recipientUserIds, ['u2']);
+    expect(await drafts.get('d1'), isNull);
     verifyNever(() => stories.createStory(any()));
+  });
+
+  test('a row by another user or audio is a conflict, draft kept', () async {
+    for (final other in [
+      remoteWith(createdBy: 'u2'),
+      remoteWith(audioPath: 'sp1/u1/story-1/other.wav'),
+    ]) {
+      when(
+        () => stories.getStory(any()),
+      ).thenAnswer((_) async => Success(other));
+      final r = await saver().save(
+        draft,
+        const StorySaveRequest(title: 't', visibility: StoryVisibility.private),
+      );
+      expect((r as Failed<Story>).failure, isA<ConflictFailure>());
+      expect(await drafts.get('d1'), isNotNull);
+    }
+    verifyNever(() => stories.createStory(any()));
+    verifyNever(() => stories.updateStory(any()));
+    verifyNever(() => stories.deleteAudio(any()));
+  });
+
+  test('a failed update returns the failure and keeps the draft', () async {
+    when(
+      () => stories.updateStory(any()),
+    ).thenAnswer((_) async => const Failed(ServerFailure()));
+    when(
+      () => stories.getStory(any()),
+    ).thenAnswer((_) async => Success(remote(title: 'old title')));
+    final r = await saver().save(
+      draft,
+      const StorySaveRequest(title: 'new', visibility: StoryVisibility.private),
+    );
+    expect((r as Failed<Story>).failure, isA<ServerFailure>());
+    expect(await drafts.get('d1'), isNotNull);
+  });
+
+  test('create fails, the late row has another title: updated', () async {
+    stubUpdate();
+    var calls = 0;
+    when(() => stories.getStory(any())).thenAnswer(
+      (_) async => ++calls == 1
+          ? const Success(null)
+          : Success(remote(title: 'late old title')),
+    );
+    when(
+      () => stories.createStory(any()),
+    ).thenAnswer((_) async => const Failed(TimeoutFailure()));
+    final r = await saver().save(
+      draft,
+      const StorySaveRequest(title: 'new', visibility: StoryVisibility.private),
+    );
+    expect((r as Success<Story>).value.title, 'new');
+    verify(() => stories.updateStory(any())).called(1);
+    expect(await drafts.get('d1'), isNull);
+    verifyNever(() => stories.deleteAudio(any()));
   });
 
   test(

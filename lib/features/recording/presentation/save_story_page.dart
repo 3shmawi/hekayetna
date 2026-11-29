@@ -284,6 +284,22 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
     if (mounted) setState(() {});
   }
 
+  /// The failure line under the form. A timeout and a conflict stand alone
+  /// (a conflict happens before any upload, so a step prefix would
+  /// contradict it); other failures name the step that failed.
+  String _failureText(AppLocalizations s) {
+    final failure = _failure!;
+    if (failure is TimeoutFailure) return s.saveStoryStillSending;
+    if (failure is ConflictFailure) return failure.message(s);
+    final step = switch (_failedPhase) {
+      SavePhase.preparing => '${s.saveStoryFailedPrepare} ',
+      SavePhase.uploading => '${s.saveStoryFailedUpload} ',
+      SavePhase.creating => '${s.saveStoryFailedCreate} ',
+      null => '',
+    };
+    return '$step${s.saveStoryFailed} ${failure.message(s)}';
+  }
+
   String? _errorText(StoryFormError e, AppLocalizations s) => switch (e) {
     StoryFormError.titleEmpty => s.saveStoryErrTitleEmpty,
     StoryFormError.titleTooLong => s.saveStoryErrTitleTooLong,
@@ -358,13 +374,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
                 Padding(
                   padding: EdgeInsets.only(bottom: AppDimens.sm),
                   child: Text(
-                    _failure is TimeoutFailure
-                        ? s.saveStoryStillSending
-                        : '${switch (_failedPhase) {
-                            SavePhase.preparing || null => s.saveStoryFailedPrepare,
-                            SavePhase.uploading => s.saveStoryFailedUpload,
-                            SavePhase.creating => s.saveStoryFailedCreate,
-                          }} ${s.saveStoryFailed} ${_failure!.message(s)}',
+                    _failureText(s),
                     style: AppTextStyles.caption.copyWith(
                       color: Theme.of(context).colorScheme.error,
                     ),
