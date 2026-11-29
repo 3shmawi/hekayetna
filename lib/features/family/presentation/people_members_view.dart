@@ -2,7 +2,6 @@ import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
-import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
@@ -98,7 +97,7 @@ class PeopleMembersView extends StatelessWidget {
           SizedBox(height: AppDimens.xl),
           _SectionHeader(label: s.members, count: memberList.length),
           SizedBox(height: AppDimens.sm),
-          _Group(
+          AppGroupCard(
             children: [
               for (final m in memberList)
                 _MemberRow(
@@ -116,7 +115,7 @@ class PeopleMembersView extends StatelessWidget {
         if (people.isEmpty)
           _EmptyPeople(onAddPerson: onAddPerson)
         else
-          _Group(
+          AppGroupCard(
             children: [
               for (final p in people)
                 _PersonRow(person: p, onTap: () => onOpenPerson(p)),
@@ -147,7 +146,7 @@ class _FamilyCard extends StatelessWidget {
     final s = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final code = InviteCode.parse(space.inviteShortCode);
-    return _Surface(
+    return AppSurface(
       padding: EdgeInsets.all(AppDimens.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -257,28 +256,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// Rows grouped on one surface card, separated by hairlines.
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final line = context.hk.line;
-    return _Surface(
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: line),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _MemberRow extends StatelessWidget {
   const _MemberRow({
     required this.member,
@@ -303,7 +280,7 @@ class _MemberRow extends StatelessWidget {
       if (member.isOwner) s.ownerRole,
       if (isMe) s.familyYou,
     ].join(' · ');
-    return _Row(
+    return AppListRow(
       leading: PersonAvatar(name: name),
       title: name,
       subtitle: role.isEmpty ? null : role,
@@ -335,7 +312,7 @@ class _PersonRow extends StatelessWidget {
     ].whereType<String>().where((y) => y.trim().isNotEmpty).join(' – ');
     return InkWell(
       onTap: onTap,
-      child: _Row(
+      child: AppListRow(
         leading: PersonAvatar(name: person.fullName),
         title: person.fullName,
         subtitle: years.isEmpty ? null : years,
@@ -343,75 +320,6 @@ class _PersonRow extends StatelessWidget {
           AdaptiveIcons.forward(context),
           color: scheme.onSurfaceVariant,
           size: AppDimens.iconMd,
-        ),
-      ),
-    );
-  }
-}
-
-/// One row: avatar, name and a caption line, and an action at the end.
-/// At least 64px tall so it is easy to tap.
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.leading,
-    required this.title,
-    this.subtitle,
-    this.trailing,
-    this.subtitleColor,
-  });
-
-  final Widget leading;
-  final String title;
-  final String? subtitle;
-  final Widget? trailing;
-  final Color? subtitleColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight: AppDimens.targetMin + AppDimens.lg,
-      ),
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          AppDimens.lg,
-          AppDimens.sm,
-          AppDimens.sm,
-          AppDimens.sm,
-        ),
-        child: Row(
-          children: [
-            leading,
-            SizedBox(width: AppDimens.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.label.copyWith(
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption.copyWith(
-                        color: subtitleColor ?? scheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (trailing != null) ...[SizedBox(width: AppDimens.sm), trailing!],
-            if (trailing == null) SizedBox(width: AppDimens.sm),
-          ],
         ),
       ),
     );
@@ -426,45 +334,13 @@ class _EmptyPeople extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    return _Surface(
+    return AppSurface(
       padding: EdgeInsets.all(AppDimens.xl),
       child: EmptyView(
         message: s.treeEmpty,
         icon: AdaptiveIcons.family(context),
         actionLabel: s.addPerson,
         onAction: onAddPerson,
-      ),
-    );
-  }
-}
-
-/// A Design System surface card: `surface`, hairline border, `radius-lg`,
-/// the light-theme card shadow.
-class _Surface extends StatelessWidget {
-  const _Surface({required this.child, this.padding});
-
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(AppDimens.radiusLg);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: radius,
-        border: Border.all(color: context.hk.line),
-        boxShadow: AppTheme.cardShadow(scheme.brightness),
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Material(
-          type: MaterialType.transparency,
-          child: padding == null
-              ? child
-              : Padding(padding: padding!, child: child),
-        ),
       ),
     );
   }
