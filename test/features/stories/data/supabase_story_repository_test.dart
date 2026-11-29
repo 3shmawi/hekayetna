@@ -426,6 +426,41 @@ void main() {
   });
 
   group('audio', () {
+    test('upload timeout scales with size, within 2 and 15 minutes', () {
+      expect(
+        SupabaseStoryRepository.uploadTimeout(1024),
+        const Duration(minutes: 2),
+      );
+      // 16 MB at 32 KB/s = 512 s.
+      expect(
+        SupabaseStoryRepository.uploadTimeout(16 * 1024 * 1024),
+        const Duration(seconds: 512),
+      );
+      expect(
+        SupabaseStoryRepository.uploadTimeout(100 * 1024 * 1024),
+        const Duration(minutes: 15),
+      );
+    });
+
+    test('uploadAudio is tried once, even on a retryable error', () async {
+      final f = File('${Directory.systemTemp.path}/repo_up_test.wav')
+        ..writeAsBytesSync([1, 2, 3]);
+      addTearDown(f.deleteSync);
+      var calls = 0;
+      when(
+        () => files.upload(
+          any<String>(),
+          any<File>(),
+          fileOptions: any(named: 'fileOptions'),
+        ),
+      ).thenAnswer((_) async {
+        calls++;
+        throw const SocketException('down');
+      });
+      expect(await repo.uploadAudio(f.path, 'p'), isA<Failed<String>>());
+      expect(calls, 1);
+    });
+
     test('createAudioUrl asks for a 15 minute signed URL', () async {
       when(
         () => files.createSignedUrl('p', 900),

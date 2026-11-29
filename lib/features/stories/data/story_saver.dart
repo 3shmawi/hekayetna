@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/family_repository.dart';
@@ -112,7 +113,7 @@ class StorySaver {
                 _inFlight.remove(draft.id);
               }
             })
-            .then((_) {}),
+            .then((_) {}, onError: (_) {}), // the caller sees it
       );
     }
     final current = attempt;
@@ -203,8 +204,31 @@ class StorySaver {
   ) async {
     final done = await stories.updateStory(story);
     if (done is Failed<Story>) return done;
-    if (!attempt.superseded) await drafts.delete(draft.id);
+    await _release(draft, attempt);
     return done;
+  }
+
+  /// Deletes the draft once the story exists. A failure here (disk) must not
+  /// turn a saved story into a failed save: it is reported and ignored.
+  Future<void> _release(StoryDraft draft, _Attempt attempt) async {
+    if (attempt.superseded) return;
+    try {
+      await drafts.delete(draft.id);
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+    }
+  }
+
+  /// Removes the joined file after a failed attempt, only when the joiner
+  /// created it: never a segment or an imported file.
+  Future<void> _dropJoined(StoryDraft draft, String joined) async {
+    if (draft.isUpload || draft.segments.any((s) => s.path == joined)) return;
+    try {
+      final f = File(joined);
+      if (f.existsSync()) await f.delete();
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+    }
   }
 
   /// A failure after which the write may still land (late completion).
@@ -212,6 +236,27 @@ class StorySaver {
       f is TimeoutFailure || f is NetworkFailure || f is UnknownFailure;
 
   Future<Result<Story>> _save(
+    StoryDraft draft,
+    StorySaveRequest request,
+    void Function(SavePhase phase)? onPhase,
+    _Attempt attempt,
+  ) async {
+    var ok = false;
+    try {
+      final r = await _run(draft, request, onPhase, attempt);
+      ok = r is Success<Story>;
+      return r;
+    } finally {
+      // A failed attempt leaves no joined copy behind (disk); the draft's
+      // own segments stay. A replaced attempt leaves it to its successor.
+      final joined = attempt.joined;
+      if (!ok && joined != null && !attempt.superseded) {
+        await _dropJoined(draft, joined);
+      }
+    }
+  }
+
+  Future<Result<Story>> _run(
     StoryDraft draft,
     StorySaveRequest request,
     void Function(SavePhase phase)? onPhase,
@@ -239,11 +284,16 @@ class StorySaver {
     } on Exception catch (e) {
       return Failed(AppFailure.from(e));
     }
+    attempt.joined = joined;
     final int bytes;
     final String digest;
     try {
       final file = File(joined);
       bytes = await file.length();
+      // The bucket refuses more: say so now, before hashing or uploading.
+      if (bytes > AudioFormat.maxBytes) {
+        return const Failed(AudioFileFailure(AudioFileFailureReason.tooLarge));
+      }
       digest = (await sha256.bind(file.openRead()).first).toString();
     } on Exception catch (e) {
       return Failed(AppFailure.from(e));
@@ -294,14 +344,16 @@ class StorySaver {
       // recording is a conflict, and the draft stays.
       switch (_reconcile(value, story, uid)) {
         case _Reconcile.same:
-          if (!attempt.superseded) await drafts.delete(draft.id);
+          await _release(draft, attempt);
           return Success(value);
         case _Reconcile.completeJoins:
+          phase(SavePhase.creating);
           final done = await stories.createStory(story);
           if (done is Failed<Story>) return done;
-          if (!attempt.superseded) await drafts.delete(draft.id);
+          await _release(draft, attempt);
           return done;
         case _Reconcile.update:
+          phase(SavePhase.creating);
           return await _applyUpdate(story, draft, attempt);
         case _Reconcile.conflict:
           return const Failed(ConflictFailure());
@@ -331,7 +383,7 @@ class StorySaver {
       if (existing case Success<Story?>(:final value?)) {
         switch (_reconcile(value, story, uid)) {
           case _Reconcile.same:
-            if (!attempt.superseded) await drafts.delete(draft.id);
+            await _release(draft, attempt);
             return Success(value);
           case _Reconcile.completeJoins:
             // The row landed late but lacks joins: report the failure so the
@@ -360,7 +412,7 @@ class StorySaver {
       }
       return created;
     }
-    if (!attempt.superseded) await drafts.delete(draft.id);
+    await _release(draft, attempt);
     return created;
   }
 }
@@ -384,6 +436,9 @@ enum _Reconcile { same, completeJoins, update, conflict }
 class _Attempt {
   late Future<Result<Story>> result;
   String? storyId;
+
+  /// The file that was uploaded or is to be: may be a source file.
+  String? joined;
   bool timedOut = false;
 
   /// A newer attempt replaced this one: it must not touch the draft, the

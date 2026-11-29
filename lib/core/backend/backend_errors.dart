@@ -26,6 +26,7 @@ AppFailure? backendFailure(Object error) => switch (error) {
   FunctionException(status: 401 || 403) => UnauthorizedFailure(error),
   FunctionException() => ServerFailure(error),
   AuthException() => UnauthorizedFailure(error),
+  StorageException() => _storageFailure(error),
   PostgrestException(:final message) when _familyReason(message) != null =>
     FamilyFailure(_familyReason(message)!, error),
   PostgrestException(code: 'PGRST116') => NotFoundFailure(error),
@@ -44,3 +45,16 @@ FamilyFailureReason? _familyReason(String message) => switch (message) {
   'membership_not_found' => FamilyFailureReason.membershipNotFound,
   _ => null,
 };
+
+/// Storage answers carry an HTTP status (a number or a string, or none).
+AppFailure _storageFailure(StorageException error) {
+  final status = int.tryParse(error.statusCode ?? '');
+  return switch (status) {
+    413 => AudioFileFailure(AudioFileFailureReason.tooLarge, error),
+    409 => ConflictFailure(error),
+    400 || 401 || 403 => UnauthorizedFailure(error),
+    404 => NotFoundFailure(error),
+    final int s when s >= 500 && s < 600 => ServerFailure(error),
+    _ => UnknownFailure(error),
+  };
+}

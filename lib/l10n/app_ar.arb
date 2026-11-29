@@ -381,6 +381,7 @@
   "saveStoryFailed": "الحكاية ماتحفظتش. تسجيلك لسه على التليفون ده.",
   "saveStoryPlay": "اسمع التسجيل",
   "saveStoryPauseListen": "أوقف التسجيل مؤقتًا",
+  "saveStoryWaitForSave": "استنى لحد ما الحكاية تتحفظ",
   "saveStoryBack": "ارجع للتسجيل",
   "saveStoryMissing": "مش لاقيين التسجيل ده على التليفون.",
   "personGender": "النوع (اختياري)",

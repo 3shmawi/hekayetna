@@ -5,6 +5,7 @@ import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/family_repository.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/recording/data/audio_format.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
@@ -394,6 +395,8 @@ void main() {
       remoteWith(createdBy: 'u2'),
       remoteWith(audioPath: 'sp1/u1/story-1/other.wav'),
     ]) {
+      // A failed attempt removes the joined copy: make it again.
+      take.writeAsBytesSync([1, 2, 3, 4]);
       when(
         () => stories.getStory(any()),
       ).thenAnswer((_) async => Success(other));
@@ -743,4 +746,136 @@ void main() {
       },
     );
   });
+
+  group('size, cleanup and draft release', () {
+    const req = StorySaveRequest(
+      title: 'T',
+      visibility: StoryVisibility.private,
+    );
+
+    test('over 100 MB fails as tooLarge before any upload', () async {
+      final big = File('${tmp.path}/big.wav');
+      final raf = big.openSync(mode: FileMode.write)
+        ..truncateSync(AudioFormat.maxBytes + 1)
+        ..closeSync();
+      expect(raf, isNotNull);
+      final result = await StorySaver(
+        stories: stories,
+        family: family,
+        drafts: drafts,
+        userId: 'u1',
+        joinTake: (_) async => big.path,
+        newId: () => 'story-1',
+      ).save(draft, req);
+      expect(
+        result,
+        isA<Failed<Story>>().having(
+          (f) => f.failure,
+          'failure',
+          isA<AudioFileFailure>().having(
+            (a) => a.reason,
+            'reason',
+            AudioFileFailureReason.tooLarge,
+          ),
+        ),
+      );
+      verifyNever(() => stories.uploadAudio(any(), any()));
+      expect(await drafts.get('d1'), isNotNull);
+    });
+
+    test('a draft delete that throws after success is still Success', () async {
+      final result = await StorySaver(
+        stories: stories,
+        family: family,
+        drafts: _ThrowingDrafts(),
+        userId: 'u1',
+        joinTake: (_) async => take.path,
+        newId: () => 'story-1',
+      ).save(draft, req);
+      expect(result, isA<Success<Story>>());
+    });
+
+    test(
+      'a failed attempt removes the joined file, keeps the segments',
+      () async {
+        final seg = File('${tmp.path}/seg-001.wav')..writeAsBytesSync([1, 2]);
+        final joined = File('${tmp.path}/story.wav')..writeAsBytesSync([1, 2]);
+        final d = StoryDraft(
+          id: 'd2',
+          updatedAt: DateTime(2026),
+          segments: [
+            DraftSegment(path: seg.path, durationMs: 1000, closed: true),
+          ],
+          status: DraftStatus.finished,
+        );
+        when(
+          () => stories.uploadAudio(any(), any()),
+        ).thenAnswer((_) async => const Failed(ServerFailure()));
+        final result = await StorySaver(
+          stories: stories,
+          family: family,
+          drafts: drafts,
+          userId: 'u1',
+          joinTake: (_) async => joined.path,
+          newId: () => 'story-1',
+        ).save(d, req);
+        expect(result, isA<Failed<Story>>());
+        expect(joined.existsSync(), isFalse);
+        expect(seg.existsSync(), isTrue);
+      },
+    );
+
+    test('a failed save never deletes an imported file', () async {
+      final mp3 = File('${tmp.path}/upload.mp3')..writeAsBytesSync([9, 8, 7]);
+      final upload = StoryDraft(
+        id: 'u2',
+        updatedAt: DateTime(2026),
+        segments: [
+          DraftSegment(path: mp3.path, durationMs: 61000, closed: true),
+        ],
+        status: DraftStatus.finished,
+        sourceFileName: 'Sitto.mp3',
+      );
+      when(
+        () => stories.uploadAudio(any(), any()),
+      ).thenAnswer((_) async => const Failed(ServerFailure()));
+      // The default joiner returns the picked file itself.
+      final result = await StorySaver(
+        stories: stories,
+        family: family,
+        drafts: drafts,
+        userId: 'u1',
+        newId: () => 'story-1',
+      ).save(upload, req);
+      expect(result, isA<Failed<Story>>());
+      expect(mp3.existsSync(), isTrue);
+    });
+
+    test('an existing row path reports the creating phase', () async {
+      final existing = Story(
+        id: 'story-1',
+        spaceId: 'sp1',
+        title: 'Old title',
+        visibility: StoryVisibility.private,
+        audioPath: 'sp1/u1/story-1/a.wav',
+        durationSeconds: 95,
+        createdBy: 'u1',
+        createdAt: DateTime(2026),
+      );
+      when(
+        () => stories.getStory(any()),
+      ).thenAnswer((_) async => Success(existing));
+      when(
+        () => stories.updateStory(any()),
+      ).thenAnswer((_) async => const Failed(NetworkFailure()));
+      await saver().save(draft, req, onPhase: phases.add);
+      expect(phases.last, SavePhase.creating);
+    });
+  });
+}
+
+class _ThrowingDrafts extends MemoryDraftStore {
+  @override
+  Future<void> delete(String id) async =>
+      throw const FileSystemException('disk');
 }

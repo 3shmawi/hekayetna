@@ -134,3 +134,9 @@ WhatsApp audio saved to Files, an old cassette transfer).
   preparing), `story_saver_test.dart` (an MP3 is uploaded as `a.mp3`).
 - **Not covered by automated tests:** the native picker itself (try it on a
   device: pick an MP3 from Files, save, play it back).
+
+## Size limit and upload timeouts
+
+- On save, a take (joined recording or imported file) over 100 MB (`AudioFormat.maxBytes`) fails as "too large" before any upload; the draft is kept. A failed attempt deletes only the joined temp copy, never segments or an imported file.
+- The audio upload is tried once with a size-aware timeout (at least 2 minutes, 32 KB/s, at most 15 minutes), so a slow upload is never doubled by a retry. Size checks and deletes retry once with a 30 s timeout. Storage errors map by status (413 too large, 409 conflict, 400/401/403 unauthorized, 404 not found, 5xx server).
+- While a save runs, Delete, Record again and Back are disabled (Back shows "Wait until the story is saved").

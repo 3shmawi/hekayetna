@@ -431,6 +431,7 @@
   "saveStoryFailed": "The story wasn't saved. Your recording is still on this phone.",
   "saveStoryPlay": "Listen to the recording",
   "saveStoryPauseListen": "Pause the recording",
+  "saveStoryWaitForSave": "Wait until the story is saved",
   "saveStoryBack": "Back to recording",
   "saveStoryMissing": "This recording can't be found on this phone.",
   "personGender": "Gender (optional)",

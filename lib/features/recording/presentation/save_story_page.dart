@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/connectivity_provider.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -68,6 +69,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
 
   AudioPlayer? _player;
 
+  /// The preview copy made for playback; removed with the page.
+  String? _previewPath;
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +85,14 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
     }
     final p = _player;
     if (p != null) unawaited(p.dispose());
+    final preview = _previewPath;
+    if (preview != null) {
+      try {
+        File(preview).deleteSync();
+      } on Object catch (_) {
+        // Already gone, or the disk refuses: it is only a temporary copy.
+      }
+    }
     super.dispose();
   }
 
@@ -122,27 +134,33 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       _busy = true;
       _phase = SavePhase.preparing;
     });
-    await _player?.pause();
-    final saver = ref.read(storySaverProvider);
-    final result = await saver.save(
-      draft,
-      StorySaveRequest(
-        title: _title.text,
-        description: _description.text,
-        dateLabel: _dateLabel.text,
-        year: _input.year,
-        topic: _topic,
-        visibility: _visibility,
-        narratorIds: _narrators.toList(),
-        peopleIds: _people.toList(),
-        recipientUserIds: _recipients.toList(),
-        photoIds: _photos.toList(),
-        waveform: ref.read(recorderServiceProvider).waveform,
-      ),
-      onPhase: (p) {
-        if (mounted) setState(() => _phase = p);
-      },
-    );
+    Result<m.Story> result;
+    try {
+      await _player?.pause();
+      final saver = ref.read(storySaverProvider);
+      result = await saver.save(
+        draft,
+        StorySaveRequest(
+          title: _title.text,
+          description: _description.text,
+          dateLabel: _dateLabel.text,
+          year: _input.year,
+          topic: _topic,
+          visibility: _visibility,
+          narratorIds: _narrators.toList(),
+          peopleIds: _people.toList(),
+          recipientUserIds: _recipients.toList(),
+          photoIds: _photos.toList(),
+          waveform: ref.read(recorderServiceProvider).waveform,
+        ),
+        onPhase: (p) {
+          if (mounted) setState(() => _phase = p);
+        },
+      );
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+      result = Failed(AppFailure.from(e));
+    }
     if (!mounted) return;
     switch (result) {
       case Success(:final value):
@@ -170,6 +188,10 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           _failure = failure;
         });
     }
+  }
+
+  void _waitForSave() {
+    if (mounted) showAppMessage(context, context.l10n.saveStoryWaitForSave);
   }
 
   static String _minutesBucket(int seconds) {
@@ -256,12 +278,12 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       try {
         final first = draft.segments.isEmpty ? '' : draft.segments.first.path;
         final multi = draft.segments.length > 1 || first.endsWith('.wav');
-        final path = multi
-            ? await SegmentJoiner.join(
-                draft.segments,
-                '${File(first).parent.path}/preview.wav',
-              )
-            : first;
+        var path = first;
+        if (multi) {
+          path = '${File(first).parent.path}/preview.wav';
+          _previewPath = path;
+          await SegmentJoiner.join(draft.segments, path);
+        }
         await player.setFilePath(path);
       } on Exception catch (_) {
         _player = null;
@@ -337,225 +359,241 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
     ];
     final hk = context.hk;
 
-    return AuthTheme(
-      child: Builder(
-        builder: (context) => AppScaffold(
-          background: AuthPalette.of(context).background,
-          liftBottomOverKeyboard: true,
-          title: s.saveStoryTitle,
-          leading: AppIconButton(
-            icon: AdaptiveIcons.back(context),
-            tooltip: s.saveStoryBack,
-            onPressed: () =>
-                context.canPop() ? context.pop() : context.go(AppRoutes.record),
-          ),
-          bottom: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!online)
-                Padding(
-                  padding: EdgeInsets.only(bottom: AppDimens.sm),
-                  child: Text(
-                    s.saveStoryOffline,
-                    style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
-                  ),
-                ),
-              if (_busy && _phase != null)
-                Padding(
-                  padding: EdgeInsets.only(bottom: AppDimens.sm),
-                  child: Text(switch (_phase!) {
-                    SavePhase.preparing => s.saveStoryPreparing,
-                    SavePhase.uploading => s.saveStoryUploading,
-                    SavePhase.creating => s.saveStoryCreating,
-                  }, style: AppTextStyles.caption.copyWith(color: hk.inkSoft)),
-                ),
-              if (_failure != null)
-                Padding(
-                  padding: EdgeInsets.only(bottom: AppDimens.sm),
-                  child: Text(
-                    _failureText(s),
-                    style: AppTextStyles.caption.copyWith(
-                      color: Theme.of(context).colorScheme.error,
+    return PopScope(
+      canPop: !_busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _waitForSave();
+      },
+      child: AuthTheme(
+        child: Builder(
+          builder: (context) => AppScaffold(
+            background: AuthPalette.of(context).background,
+            liftBottomOverKeyboard: true,
+            title: s.saveStoryTitle,
+            leading: AppIconButton(
+              icon: AdaptiveIcons.back(context),
+              tooltip: s.saveStoryBack,
+              onPressed: _busy
+                  ? _waitForSave
+                  : () => context.canPop()
+                        ? context.pop()
+                        : context.go(AppRoutes.record),
+            ),
+            bottom: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!online)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: AppDimens.sm),
+                    child: Text(
+                      s.saveStoryOffline,
+                      style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
                     ),
                   ),
-                ),
-              AppButton.primary(
-                label: _failure != null ? s.retry : s.saveStoryButton,
-                busy: _busy,
-                onPressed: online && _draft != null && !_busy ? _save : null,
-              ),
-            ],
-          ),
-          body: _missing
-              ? Center(child: Text(s.saveStoryMissing))
-              : _draft == null
-              ? const LoadingView()
-              : ListView(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    AppDimens.lg,
-                    AppDimens.sm,
-                    AppDimens.lg,
-                    AppDimens.xl,
+                if (_busy && _phase != null)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: AppDimens.sm),
+                    child: Text(
+                      switch (_phase!) {
+                        SavePhase.preparing => s.saveStoryPreparing,
+                        SavePhase.uploading => s.saveStoryUploading,
+                        SavePhase.creating => s.saveStoryCreating,
+                      },
+                      style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
+                    ),
                   ),
-                  children: [
-                    _TakeCard(
-                      duration: Duration(seconds: _draft!.durationSeconds),
-                      playing: _player?.playing ?? false,
-                      onToggle: _togglePlay,
-                      onRecordAgain: _draft!.isUpload
-                          ? _chooseAnotherFile
-                          : () => _discardTake(recordAgain: true),
-                      onDelete: () => _discardTake(recordAgain: false),
-                      fileName: _draft!.sourceFileName,
+                if (_failure != null)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: AppDimens.sm),
+                    child: Text(
+                      _failureText(s),
+                      style: AppTextStyles.caption.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
-                    SizedBox(height: AppDimens.lg),
-                    AuthField(
-                      label: s.storyTitle,
-                      controller: _title,
-                      textCapitalization: TextCapitalization.sentences,
-                      errorText: err({
-                        StoryFormError.titleEmpty,
-                        StoryFormError.titleTooLong,
-                      }),
-                      onChanged: (_) => setState(() {}),
+                  ),
+                AppButton.primary(
+                  label: _failure != null ? s.retry : s.saveStoryButton,
+                  busy: _busy,
+                  onPressed: online && _draft != null && !_busy ? _save : null,
+                ),
+              ],
+            ),
+            body: _missing
+                ? Center(child: Text(s.saveStoryMissing))
+                : _draft == null
+                ? const LoadingView()
+                : ListView(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      AppDimens.lg,
+                      AppDimens.sm,
+                      AppDimens.lg,
+                      AppDimens.xl,
                     ),
-                    SizedBox(height: AppDimens.md),
-                    AuthField(
-                      label: s.description,
-                      controller: _description,
-                      maxLines: 3,
-                      errorText: err({StoryFormError.descriptionTooLong}),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    SizedBox(height: AppDimens.md),
-                    AuthField(
-                      label: s.approxDate,
-                      controller: _dateLabel,
-                      errorText: err({StoryFormError.dateLabelTooLong}),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    SizedBox(height: AppDimens.md),
-                    AuthField(
-                      label: s.saveStoryYear,
-                      controller: _year,
-                      keyboardType: TextInputType.number,
-                      errorText: err({StoryFormError.yearInvalid}),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    SizedBox(height: AppDimens.lg),
-                    AppSectionLabel(s.topic),
-                    _ChipWrap(
-                      children: [
-                        AppChip(
-                          label: s.noTopic,
-                          selected: _topic == null,
-                          onTap: () => setState(() => _topic = null),
-                        ),
-                        for (final t in kStoryTopics)
-                          AppChip(
-                            label: topicLabel(s, t),
-                            selected: _topic == t,
-                            onTap: () => setState(() => _topic = t),
-                          ),
-                      ],
-                    ),
-                    if (persons.isNotEmpty) ...[
-                      SizedBox(height: AppDimens.lg),
-                      AppSectionLabel(s.narrators),
-                      _ChipWrap(
-                        children: [
-                          for (final p in persons)
-                            AppChip(
-                              label: p.fullName,
-                              selected: _narrators.contains(p.id),
-                              onTap: () =>
-                                  setState(() => _toggle(_narrators, p.id)),
-                            ),
-                        ],
+                    children: [
+                      _TakeCard(
+                        duration: Duration(seconds: _draft!.durationSeconds),
+                        playing: _player?.playing ?? false,
+                        onToggle: _togglePlay,
+                        onRecordAgain: _busy
+                            ? null
+                            : _draft!.isUpload
+                            ? _chooseAnotherFile
+                            : () => _discardTake(recordAgain: true),
+                        onDelete: _busy
+                            ? null
+                            : () => _discardTake(recordAgain: false),
+                        fileName: _draft!.sourceFileName,
                       ),
                       SizedBox(height: AppDimens.lg),
-                      AppSectionLabel(s.peopleMentioned),
-                      _ChipWrap(
-                        children: [
-                          for (final p in persons)
-                            AppChip(
-                              label: p.fullName,
-                              selected: _people.contains(p.id),
-                              onTap: () =>
-                                  setState(() => _toggle(_people, p.id)),
-                            ),
-                        ],
+                      AuthField(
+                        label: s.storyTitle,
+                        controller: _title,
+                        textCapitalization: TextCapitalization.sentences,
+                        errorText: err({
+                          StoryFormError.titleEmpty,
+                          StoryFormError.titleTooLong,
+                        }),
+                        onChanged: (_) => setState(() {}),
                       ),
-                    ],
-                    // Linking a photo never widens the photo's own audience; only
-                    // photos the member can already see are listed.
-                    if (photos.isNotEmpty) ...[
-                      SizedBox(height: AppDimens.lg),
-                      AppSectionLabel(s.linkPhotos),
-                      _ChipWrap(
-                        children: [
-                          for (final p in photos)
-                            AppChip(
-                              label:
-                                  p.caption ??
-                                  p.approxDateLabel ??
-                                  p.id.substring(0, 8),
-                              selected: _photos.contains(p.id),
-                              onTap: () =>
-                                  setState(() => _toggle(_photos, p.id)),
-                            ),
-                        ],
-                      ),
-                    ],
-                    SizedBox(height: AppDimens.xl),
-                    AppSectionLabel(s.whoCanHear),
-                    SizedBox(height: AppDimens.sm),
-                    VisibilityPicker(
-                      filled: VisibilityFill(
-                        selected: AuthPalette.of(context).primary,
-                        onSelected: AuthPalette.of(context).onPrimary,
-                        idle: AuthPalette.of(context).field,
-                        onIdle: AuthPalette.of(context).text,
-                        serif: AppFonts.authDisplay,
-                      ),
-                      value: _toPicker(_visibility),
-                      onChanged: (v) =>
-                          setState(() => _visibility = _fromPicker(v)),
-                      consequenceText: visibilitySentence(
-                        s,
-                        visibility: _visibility,
-                        selectedNames: selectedNames,
-                        familyCount: members.length,
-                      ),
-                    ),
-                    if (_visibility == m.StoryVisibility.selected) ...[
                       SizedBox(height: AppDimens.md),
+                      AuthField(
+                        label: s.description,
+                        controller: _description,
+                        maxLines: 3,
+                        errorText: err({StoryFormError.descriptionTooLong}),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      SizedBox(height: AppDimens.md),
+                      AuthField(
+                        label: s.approxDate,
+                        controller: _dateLabel,
+                        errorText: err({StoryFormError.dateLabelTooLong}),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      SizedBox(height: AppDimens.md),
+                      AuthField(
+                        label: s.saveStoryYear,
+                        controller: _year,
+                        keyboardType: TextInputType.number,
+                        errorText: err({StoryFormError.yearInvalid}),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      SizedBox(height: AppDimens.lg),
+                      AppSectionLabel(s.topic),
                       _ChipWrap(
                         children: [
-                          for (final mem in members)
+                          AppChip(
+                            label: s.noTopic,
+                            selected: _topic == null,
+                            onTap: () => setState(() => _topic = null),
+                          ),
+                          for (final t in kStoryTopics)
                             AppChip(
-                              label: mem.displayName,
-                              selected: _recipients.contains(mem.userId),
-                              onTap: () => setState(
-                                () => _toggle(_recipients, mem.userId),
+                              label: topicLabel(s, t),
+                              selected: _topic == t,
+                              onTap: () => setState(() => _topic = t),
+                            ),
+                        ],
+                      ),
+                      if (persons.isNotEmpty) ...[
+                        SizedBox(height: AppDimens.lg),
+                        AppSectionLabel(s.narrators),
+                        _ChipWrap(
+                          children: [
+                            for (final p in persons)
+                              AppChip(
+                                label: p.fullName,
+                                selected: _narrators.contains(p.id),
+                                onTap: () =>
+                                    setState(() => _toggle(_narrators, p.id)),
+                              ),
+                          ],
+                        ),
+                        SizedBox(height: AppDimens.lg),
+                        AppSectionLabel(s.peopleMentioned),
+                        _ChipWrap(
+                          children: [
+                            for (final p in persons)
+                              AppChip(
+                                label: p.fullName,
+                                selected: _people.contains(p.id),
+                                onTap: () =>
+                                    setState(() => _toggle(_people, p.id)),
+                              ),
+                          ],
+                        ),
+                      ],
+                      // Linking a photo never widens the photo's own audience; only
+                      // photos the member can already see are listed.
+                      if (photos.isNotEmpty) ...[
+                        SizedBox(height: AppDimens.lg),
+                        AppSectionLabel(s.linkPhotos),
+                        _ChipWrap(
+                          children: [
+                            for (final p in photos)
+                              AppChip(
+                                label:
+                                    p.caption ??
+                                    p.approxDateLabel ??
+                                    p.id.substring(0, 8),
+                                selected: _photos.contains(p.id),
+                                onTap: () =>
+                                    setState(() => _toggle(_photos, p.id)),
+                              ),
+                          ],
+                        ),
+                      ],
+                      SizedBox(height: AppDimens.xl),
+                      AppSectionLabel(s.whoCanHear),
+                      SizedBox(height: AppDimens.sm),
+                      VisibilityPicker(
+                        filled: VisibilityFill(
+                          selected: AuthPalette.of(context).primary,
+                          onSelected: AuthPalette.of(context).onPrimary,
+                          idle: AuthPalette.of(context).field,
+                          onIdle: AuthPalette.of(context).text,
+                          serif: AppFonts.authDisplay,
+                        ),
+                        value: _toPicker(_visibility),
+                        onChanged: (v) =>
+                            setState(() => _visibility = _fromPicker(v)),
+                        consequenceText: visibilitySentence(
+                          s,
+                          visibility: _visibility,
+                          selectedNames: selectedNames,
+                          familyCount: members.length,
+                        ),
+                      ),
+                      if (_visibility == m.StoryVisibility.selected) ...[
+                        SizedBox(height: AppDimens.md),
+                        _ChipWrap(
+                          children: [
+                            for (final mem in members)
+                              AppChip(
+                                label: mem.displayName,
+                                selected: _recipients.contains(mem.userId),
+                                onTap: () => setState(
+                                  () => _toggle(_recipients, mem.userId),
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (err({StoryFormError.noRecipients}) case final text?)
+                          Padding(
+                            padding: EdgeInsets.only(top: AppDimens.sm),
+                            child: Text(
+                              text,
+                              style: AppTextStyles.caption.copyWith(
+                                color: Theme.of(context).colorScheme.error,
                               ),
                             ),
-                        ],
-                      ),
-                      if (err({StoryFormError.noRecipients}) case final text?)
-                        Padding(
-                          padding: EdgeInsets.only(top: AppDimens.sm),
-                          child: Text(
-                            text,
-                            style: AppTextStyles.caption.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
                           ),
-                        ),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+          ),
         ),
       ),
     );
@@ -609,8 +647,8 @@ class _TakeCard extends StatelessWidget {
   final Duration duration;
   final bool playing;
   final VoidCallback onToggle;
-  final VoidCallback onRecordAgain;
-  final VoidCallback onDelete;
+  final VoidCallback? onRecordAgain;
+  final VoidCallback? onDelete;
 
   /// Set when the take is an uploaded file: shown as the card's title, and
   /// "Record again" becomes "Choose another file".
