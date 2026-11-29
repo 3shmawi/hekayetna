@@ -98,6 +98,11 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
       selection: _selection,
       narratorNames: {for (final p in persons) p.id: p.fullName},
       isDemo: ref.watch(isDemoModeProvider),
+      playingStoryId: ref.watch(
+        audioPlayerControllerProvider.select(
+          (p) => p.isPlaying ? p.storyId : null,
+        ),
+      ),
       onSelectionChanged: (next) {
         setState(() => _selection = next);
         unawaited(
