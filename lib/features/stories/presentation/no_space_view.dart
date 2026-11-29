@@ -75,10 +75,7 @@ class _NoSpaceViewState extends State<NoSpaceView> {
         SizedBox(height: AppDimens.xl),
         AppSectionLabel(s.startSpaceTitle),
         SizedBox(height: AppDimens.md),
-        TextField(
-          controller: _name,
-          decoration: InputDecoration(labelText: s.spaceName),
-        ),
+        AppTextField(controller: _name, label: s.spaceName),
         SizedBox(height: AppDimens.md),
         AppButton.primary(
           label: s.createSpace,
@@ -93,12 +90,12 @@ class _NoSpaceViewState extends State<NoSpaceView> {
           style: AppTextStyles.caption.copyWith(color: scheme.onSurfaceVariant),
         ),
         SizedBox(height: AppDimens.md),
-        TextField(
+        AppTextField(
           controller: _code,
+          label: s.inviteCode,
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           enableSuggestions: false,
-          decoration: InputDecoration(labelText: s.inviteCode),
         ),
         SizedBox(height: AppDimens.md),
         AppButton.secondary(

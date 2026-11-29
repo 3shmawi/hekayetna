@@ -11,6 +11,8 @@ import 'package:family_stories/core/update/app_version.dart';
 import 'package:family_stories/core/update/update_dialog.dart';
 import 'package:family_stories/core/update/update_info.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_view.dart';
+import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/presentation/people_members_view.dart';
 import 'package:family_stories/features/onboarding/presentation/onboarding_page.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
@@ -70,6 +72,44 @@ final Map<String, Widget Function()> screens = {
     onOpenPrivacy: () {},
     onOpenTerms: () {},
     onOpenLicenses: () {},
+  ),
+  'people_members': () => PeopleMembersView(
+    space: const FamilySpace(
+      id: 'sp',
+      name: 'Al-Mohager family',
+      inviteCode: 'code',
+      inviteShortCode: '7K4QM9X',
+    ),
+    members: const AsyncData([
+      FamilyMember(
+        id: 'm1',
+        userId: 'u1',
+        displayName: 'Mohamed',
+        role: 'owner',
+      ),
+      FamilyMember(
+        id: 'm2',
+        userId: 'u2',
+        displayName: 'Salma',
+        role: 'member',
+      ),
+    ]),
+    persons: const AsyncData([
+      Person(
+        id: 'p1',
+        spaceId: 'sp',
+        fullName: 'Sitto Fatma',
+        createdBy: 'u1',
+        approxBirthDate: '1950',
+      ),
+      Person(id: 'p2', spaceId: 'sp', fullName: 'Ahmed', createdBy: 'u1'),
+    ]),
+    myUserId: 'u1',
+    onInvite: () {},
+    onAddPerson: () {},
+    onOpenPerson: (_) {},
+    onRemoveMember: (_) {},
+    onRetry: () {},
   ),
   'update_optional': () => _SheetHost(info: _update(UpdateType.optional)),
   'update_force': () => ForcedUpdatePage(info: _update(UpdateType.force)),

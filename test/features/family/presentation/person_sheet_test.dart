@@ -1,6 +1,7 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_chip.dart';
+import 'package:family_stories/core/ui/app_list.dart';
 import 'package:family_stories/features/family/domain/family_graph.dart';
 import 'package:family_stories/features/family/presentation/person_sheet.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
@@ -230,7 +231,7 @@ void main() {
     await t.pumpApp(host((c) => showPersonQuickMenu(c, name: 'Hany')));
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
-    expect(find.byType(ListTile), findsNWidgets(3));
+    expect(find.byType(AppListRow), findsNWidgets(3));
     expect(find.text('Record Hany'), findsOneWidget);
     expect(find.text('Add a relative'), findsOneWidget);
     expect(find.text('Edit person'), findsOneWidget);

@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
@@ -149,9 +151,9 @@ class _PromptsPageState extends ConsumerState<PromptsPage> {
           children: [
             Text(
               s.promptsSubtitle,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyles.caption.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
             SizedBox(height: AppDimens.md),
             if (askable.isNotEmpty) ...[
@@ -159,7 +161,7 @@ class _PromptsPageState extends ConsumerState<PromptsPage> {
                 children: [
                   Text(
                     s.promptsAsking,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    style: AppTextStyles.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -171,7 +173,10 @@ class _PromptsPageState extends ConsumerState<PromptsPage> {
                           AppChip(
                             label: a.name,
                             selected: a.id == _personId,
-                            leading: PersonAvatar(name: a.name, size: 28),
+                            leading: PersonAvatar(
+                              name: a.name,
+                              size: AppDimens.xxl,
+                            ),
                             onTap: () => setState(
                               () => _personId = a.id == _personId ? null : a.id,
                             ),
@@ -202,12 +207,15 @@ class _PromptsPageState extends ConsumerState<PromptsPage> {
                 Expanded(
                   child: Text(
                     s.promptsProgress(progress.answered, progress.total),
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: AppTextStyles.label.copyWith(
+                      color: scheme.onSurface,
+                    ),
                   ),
                 ),
-                TextButton(
+                AppButton.text(
+                  label: s.promptsSurprise,
+                  wrap: true,
                   onPressed: () => _surprise(prompts, answered),
-                  child: Text(s.promptsSurprise),
                 ),
               ],
             ),
@@ -216,10 +224,10 @@ class _PromptsPageState extends ConsumerState<PromptsPage> {
               value: progress.total == 0
                   ? 0
                   : progress.answered / progress.total,
-              minHeight: 3,
+              minHeight: AppDimens.xs,
               color: scheme.primary,
               backgroundColor: scheme.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(AppDimens.xs / 2),
             ),
             SizedBox(height: AppDimens.lg),
             if (lib != null && prompts.isEmpty) Text(s.promptsEmpty),
@@ -321,14 +329,17 @@ class _PromptCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text.question, style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            text.question,
+            style: AppTextStyles.headline.copyWith(color: scheme.onSurface),
+          ),
           if (text.followUps.isNotEmpty) ...[
             SizedBox(height: AppDimens.sm),
             Text(
               s.promptsThenAsk(text.followUps.join(' ')),
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              style: AppTextStyles.caption.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ],
           SizedBox(height: AppDimens.md),
@@ -336,7 +347,7 @@ class _PromptCard extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  Icons.check,
+                  AdaptiveIcons.check(context),
                   size: AppDimens.iconMd,
                   color: scheme.primary,
                 ),
@@ -344,7 +355,9 @@ class _PromptCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     s.promptsAnsweredTitle(answeredTitle!),
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: AppTextStyles.caption.copyWith(
+                      color: scheme.onSurface,
+                    ),
                   ),
                 ),
               ],
@@ -358,14 +371,16 @@ class _PromptCard extends StatelessWidget {
                     child: AppButton.record(
                       wrap: true,
                       expand: false,
-                      icon: Icons.mic_none,
+                      icon: AdaptiveIcons.record(context),
                       label: askLabel,
                       onPressed: onAsk,
                     ),
                   ),
                 ),
                 AppIconButton(
-                  icon: savedForLater ? Icons.bookmark : Icons.bookmark_border,
+                  icon: savedForLater
+                      ? AdaptiveIcons.bookmarkSaved(context)
+                      : AdaptiveIcons.bookmark(context),
                   tooltip: savedForLater
                       ? s.promptsSaved
                       : s.promptsSaveForLater,

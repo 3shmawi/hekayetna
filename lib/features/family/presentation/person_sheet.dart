@@ -152,13 +152,13 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             (ref.watch(interviewPromptsEnabledProvider).value ?? false))
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
+            child: AppButton.text(
               onPressed: () {
                 final router = GoRouter.of(context);
                 Navigator.of(context).maybePop();
                 unawaited(router.push(AppRoutes.promptsFrom('person')));
               },
-              child: Text(l10n.promptsTitle),
+              label: l10n.promptsTitle,
             ),
           ),
         _ActionButtons(
@@ -217,27 +217,28 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
               onPlay: () => unawaited(player.playStory(s)),
             ),
           if (shown.length > 3)
-            TextButton(
+            AppButton.text(
               onPressed: () => Navigator.of(context).pop(PersonAction.seeAll),
-              child: Text(l10n.personSeeAll(shown.length)),
+              label: l10n.personSeeAll(shown.length),
             ),
         ],
         SizedBox(height: AppDimens.lg),
         Wrap(
           spacing: AppDimens.sm,
+          runSpacing: AppDimens.sm,
           children: [
-            TextButton(
+            AppButton.text(
               onPressed: () => Navigator.of(context).pop(PersonAction.photos),
-              child: Text(l10n.personPhotos),
+              label: l10n.personPhotos,
             ),
-            TextButton(
+            AppButton.text(
               onPressed: () => Navigator.of(context).pop(PersonAction.edit),
-              child: Text(l10n.editPerson),
+              label: l10n.editPerson,
             ),
-            TextButton(
+            AppButton.text(
               onPressed: () =>
                   Navigator.of(context).pop(PersonAction.addRelative),
-              child: Text(l10n.personAddRelative),
+              label: l10n.personAddRelative,
             ),
           ],
         ),
@@ -255,24 +256,34 @@ Future<PersonAction?> showPersonQuickMenu(
   return showAppSheet<PersonAction>(
     context,
     builder: (sheet) => Padding(
-      padding: EdgeInsets.only(bottom: AppDimens.lg),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppDimens.lg,
+        0,
+        AppDimens.lg,
+        AppDimens.lg,
+      ),
+      child: AppGroupCard(
         children: [
-          ListTile(
-            leading: Icon(AdaptiveIcons.record(sheet)),
-            title: Text(l10n.personRecordWith(name)),
+          AppPressable(
             onTap: () => Navigator.of(sheet).pop(PersonAction.record),
+            child: AppListRow(
+              leading: Icon(AdaptiveIcons.record(sheet)),
+              title: l10n.personRecordWith(name),
+            ),
           ),
-          ListTile(
-            leading: Icon(AdaptiveIcons.invite(sheet)),
-            title: Text(l10n.personAddRelative),
+          AppPressable(
             onTap: () => Navigator.of(sheet).pop(PersonAction.addRelative),
+            child: AppListRow(
+              leading: Icon(AdaptiveIcons.invite(sheet)),
+              title: l10n.personAddRelative,
+            ),
           ),
-          ListTile(
-            leading: Icon(AdaptiveIcons.account(sheet)),
-            title: Text(l10n.editPerson),
+          AppPressable(
             onTap: () => Navigator.of(sheet).pop(PersonAction.edit),
+            child: AppListRow(
+              leading: Icon(AdaptiveIcons.account(sheet)),
+              title: l10n.editPerson,
+            ),
           ),
         ],
       ),

@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/result.dart';
-import 'package:family_stories/core/theme/app_colors.dart';
+import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/features/photos/data/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -36,8 +38,8 @@ class StoryPhotosGrid extends ConsumerWidget {
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
+          mainAxisSpacing: AppDimens.sm,
+          crossAxisSpacing: AppDimens.sm,
           children: [
             // One frame per LINKED photo, even when the photo itself is not
             // accessible: the link is story metadata, the image is not.
@@ -50,12 +52,15 @@ class StoryPhotosGrid extends ConsumerWidget {
               else
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.sand,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.inkSoft),
+                    color: context.hk.sand,
+                    borderRadius: BorderRadius.circular(AppDimens.radiusSm),
+                    border: Border.all(color: context.hk.inkSoft),
                   ),
-                  child: const Center(
-                    child: Icon(Icons.lock_outline, color: AppColors.inkSoft),
+                  child: Center(
+                    child: Icon(
+                      AdaptiveIcons.lock(context),
+                      color: context.hk.inkSoft,
+                    ),
                   ),
                 ),
           ],
@@ -80,32 +85,35 @@ class _StoryPhotoThumb extends ConsumerWidget {
         // review builds verify image display; anything else gets the frame.
         if (photo.imagePath.startsWith('http')) {
           return ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppDimens.radiusSm),
             child: Image.network(
               photo.imagePath,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stack) =>
-                  const ColoredBox(color: AppColors.sand),
+                  ColoredBox(color: context.hk.sand),
             ),
           );
         }
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: const ColoredBox(
-            color: AppColors.sand,
+          borderRadius: BorderRadius.circular(AppDimens.radiusSm),
+          child: ColoredBox(
+            color: context.hk.sand,
             child: Center(
-              child: Icon(Icons.photo_outlined, color: AppColors.inkSoft),
+              child: Icon(
+                AdaptiveIcons.photo(context),
+                color: context.hk.inkSoft,
+              ),
             ),
           ),
         );
       }
       return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppDimens.radiusSm),
         child: Image.file(
           File(photo.imagePath),
           fit: BoxFit.cover,
           errorBuilder: (context, error, stack) =>
-              const ColoredBox(color: AppColors.sand),
+              ColoredBox(color: context.hk.sand),
         ),
       );
     }
@@ -117,14 +125,14 @@ class _StoryPhotoThumb extends ConsumerWidget {
       builder: (context, snap) {
         final url = snap.data;
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppDimens.radiusSm),
           child: url == null
-              ? const ColoredBox(color: AppColors.sand)
+              ? ColoredBox(color: context.hk.sand)
               : Image.network(
                   url,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stack) =>
-                      const ColoredBox(color: AppColors.sand),
+                      ColoredBox(color: context.hk.sand),
                 ),
         );
       },

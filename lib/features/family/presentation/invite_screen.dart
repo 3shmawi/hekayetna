@@ -1,5 +1,7 @@
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/network/result.dart';
+import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/family/presentation/invite_page.dart';
 import 'package:flutter/material.dart';
@@ -47,12 +49,11 @@ class InviteScreen extends ConsumerWidget {
       builder: (context, snap) {
         final data = snap.data;
         if (data == null) {
-          return Scaffold(
-            appBar: AppBar(),
+          return AppScaffold(
             body: Center(
               child: snap.connectionState == ConnectionState.done
                   ? const SizedBox.shrink()
-                  : const CircularProgressIndicator(),
+                  : const LoadingView(),
             ),
           );
         }

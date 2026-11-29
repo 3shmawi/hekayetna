@@ -6,6 +6,7 @@ import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_view.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -203,7 +204,7 @@ class _ContinueRecordingScreenState
 
   Future<void> _delete(ResumeItem item) async {
     final s = context.l10n;
-    final sure = await showDialog<bool>(
+    final sure = await showAdaptiveDialog<bool>(
       context: context,
       builder: (context) => AlertDialog.adaptive(
         title: Text(s.resumeDeleteTitle),
@@ -231,9 +232,7 @@ class _ContinueRecordingScreenState
   Widget build(BuildContext context) {
     final drafts = _drafts;
     if (drafts == null) {
-      return const AppScaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const AppScaffold(body: LoadingView());
     }
     return ContinueRecordingView(
       items: [for (final d in drafts) _item(d)],

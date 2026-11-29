@@ -28,3 +28,20 @@ which cut the tree short and clipped people at its edge.
 
 ## Known gaps
 Person sheet, play-all queue, long-press menu, photos on nodes, goldens, AC-10 performance and the AC-11 integration test are not done. Great-aunts, step relations and long paths show "Relative".
+
+## People & members (`/family/manage`)
+
+`FamilyHomeScreen` is a thin page: it wires `currentSpaceProvider`,
+`membersProvider`, `personsProvider` and the actions into the pure
+`PeopleMembersView`. The view shows:
+
+- the family card: name, invite code and an **Invite family** button
+  (opens `/family/invite`);
+- the one-time seed card that offers the welcome-screen names as people
+  (`seed_tree_add` / `seed_tree_dismiss`);
+- the members with accounts: the owner is marked, "You" marks your row, and
+  only the owner gets a remove button on other members (confirm dialog);
+- the people list (opens the person page) with an add-person action, and an
+  empty state that offers to add the first person.
+
+The list/tree toggle is gone: the Family tab is the tree.

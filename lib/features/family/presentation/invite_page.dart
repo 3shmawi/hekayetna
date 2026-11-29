@@ -6,6 +6,7 @@ import 'package:family_stories/core/theme/app_colors.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_message.dart';
+import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/family/data/invite_actions.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -66,17 +67,18 @@ class _InvitePageState extends ConsumerState<InvitePage> {
   Future<void> _rotate() async {
     final l10n = context.l10n;
     final say = appMessenger(context);
-    final ok = await showDialog<bool>(
+    final ok = await showAdaptiveDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => AlertDialog.adaptive(
         title: Text(l10n.inviteChangeConfirmTitle),
         content: Text(l10n.inviteChangeConfirmBody),
         actions: [
-          TextButton(
+          AdaptiveDialogAction(
             onPressed: () => Navigator.of(dialog).pop(false),
+            isDefault: true,
             child: Text(l10n.cancel),
           ),
-          TextButton(
+          AdaptiveDialogAction(
             onPressed: () => Navigator.of(dialog).pop(true),
             child: Text(l10n.inviteChangeConfirm),
           ),
@@ -101,28 +103,26 @@ class _InvitePageState extends ConsumerState<InvitePage> {
     final scheme = Theme.of(context).colorScheme;
     final actions = ref.read(inviteActionsProvider);
     final say = appMessenger(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.inviteTitle),
-        actions: [
-          if (widget.isOwner)
-            PopupMenuButton<int>(
-              tooltip: l10n.inviteMore,
-              icon: Icon(AdaptiveIcons.more(context)),
-              onSelected: (_) => unawaited(_rotate()),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 0, child: Text(l10n.inviteChangeCode)),
-              ],
-            ),
-        ],
-      ),
+    return AppScaffold(
+      title: l10n.inviteTitle,
+      actions: [
+        if (widget.isOwner)
+          PopupMenuButton<int>(
+            tooltip: l10n.inviteMore,
+            icon: Icon(AdaptiveIcons.more(context)),
+            onSelected: (_) => unawaited(_rotate()),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 0, child: Text(l10n.inviteChangeCode)),
+            ],
+          ),
+      ],
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.all(AppDimens.lg),
           children: [
             Text(
               l10n.inviteScanHint(widget.familyName),
-              style: AppTextStyles.body,
+              style: AppTextStyles.body.copyWith(color: scheme.onSurface),
             ),
             SizedBox(height: AppDimens.lg),
             Center(
@@ -136,7 +136,7 @@ class _InvitePageState extends ConsumerState<InvitePage> {
                 child: QrImageView(
                   data: link,
                   size: 220,
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(AppDimens.lg),
                   backgroundColor: Colors.white,
                   semanticsLabel: l10n.inviteQrSemantics,
                   eyeStyle: const QrEyeStyle(
@@ -165,7 +165,7 @@ class _InvitePageState extends ConsumerState<InvitePage> {
                   ),
                 ),
                 SizedBox(width: AppDimens.md),
-                TextButton(
+                AppButton.text(
                   onPressed: () {
                     unawaited(actions.copy(_code.value));
                     unawaited(
@@ -173,35 +173,27 @@ class _InvitePageState extends ConsumerState<InvitePage> {
                     );
                     say(l10n.inviteCodeCopied);
                   },
-                  child: Text(l10n.inviteCopy),
+                  label: l10n.inviteCopy,
                 ),
               ],
             ),
             SizedBox(height: AppDimens.lg),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.whatsapp,
-                foregroundColor: Colors.white,
-                minimumSize: Size.fromHeight(AppDimens.targetMin),
-              ),
+            AppButton.primary(
               onPressed: () {
                 unawaited(actions.openWhatsApp(_message(context)));
                 unawaited(
                   Analytics.capture('invite_shared', {'via': 'whatsapp'}),
                 );
               },
-              child: Text(l10n.inviteSendWhatsApp),
+              label: l10n.inviteSendWhatsApp,
             ),
             SizedBox(height: AppDimens.sm),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                minimumSize: Size.fromHeight(AppDimens.targetMin),
-              ),
+            AppButton.secondary(
               onPressed: () {
                 unawaited(actions.share(_message(context)));
                 unawaited(Analytics.capture('invite_shared', {'via': 'share'}));
               },
-              child: Text(l10n.inviteShareOther),
+              label: l10n.inviteShareOther,
             ),
             SizedBox(height: AppDimens.lg),
             Text(

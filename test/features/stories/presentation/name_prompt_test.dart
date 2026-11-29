@@ -88,8 +88,14 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('Invite code'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     final field = t.widget<TextField>(find.byType(TextField).last);
     expect(field.textCapitalization, TextCapitalization.characters);
     expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
   });
 }

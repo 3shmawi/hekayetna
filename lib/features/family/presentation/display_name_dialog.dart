@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/result.dart';
+import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_message.dart';
+import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,8 +26,8 @@ Future<String?> showDisplayNameDialog(
 }) async {
   final say = appMessenger(context);
   final savedMessage = context.l10n.displayNameSaved;
-  final saved = await showDialog<String>(
-    context: context,
+  final saved = await showAppSheet<String>(
+    context,
     builder: (_) => _DisplayNameDialog(current: current, ref: ref),
   );
   if (saved != null) say(savedMessage);
@@ -80,29 +83,47 @@ class _DisplayNameDialogState extends State<_DisplayNameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.displayNameTitle),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 40,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => unawaited(_save()),
-        decoration: InputDecoration(
-          labelText: l10n.displayNameLabel,
-          errorText: _invalid ? l10n.displayNameInvalid : null,
-        ),
+    return SingleChildScrollView(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppDimens.lg,
+        0,
+        AppDimens.lg,
+        AppDimens.lg + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed: _busy ? null : () => unawaited(_save()),
-          child: Text(l10n.displayNameSave),
-        ),
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.displayNameTitle,
+            style: AppTextStyles.title.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          SizedBox(height: AppDimens.lg),
+          AppTextField(
+            autofocus: true,
+            label: l10n.displayNameLabel,
+            controller: _controller,
+            maxLength: 40,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => unawaited(_save()),
+            errorText: _invalid ? l10n.displayNameInvalid : null,
+          ),
+          SizedBox(height: AppDimens.lg),
+          AppButton.primary(
+            label: l10n.displayNameSave,
+            busy: _busy,
+            onPressed: _busy ? null : () => unawaited(_save()),
+          ),
+          SizedBox(height: AppDimens.sm),
+          AppButton.text(
+            expand: true,
+            label: l10n.cancel,
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
     );
   }
 }

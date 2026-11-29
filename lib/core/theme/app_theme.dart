@@ -135,6 +135,13 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         titleTextStyle: AppTextStyles.title.copyWith(color: scheme.onSurface),
       ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       inputDecorationTheme: _inputTheme(scheme, hk, radius),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

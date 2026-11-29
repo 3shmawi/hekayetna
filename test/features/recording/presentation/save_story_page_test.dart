@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/connectivity_provider.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -314,7 +315,7 @@ void main() {
 
     await tester.tap(find.text('Record again'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Record again'));
+    await tester.tap(find.widgetWithText(AdaptiveDialogAction, 'Record again'));
     await tester.pumpAndSettle();
     expect(await drafts.get('d1'), isNull);
     verify(() => recorder.discard()).called(1);
@@ -326,7 +327,7 @@ void main() {
     await tester.tap(find.byTooltip('Delete'));
     await tester.pumpAndSettle();
     expect(find.text('Delete this recording?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.tap(find.widgetWithText(AdaptiveDialogAction, 'Delete'));
     await tester.pumpAndSettle();
     expect(await drafts.get('d1'), isNull);
     expect(find.text('FEED PAGE'), findsOneWidget);

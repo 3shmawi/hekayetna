@@ -154,6 +154,14 @@ reviewers read only the spec and the code, so they catch what you assumed.
 - Plugin not loaded (no `/egm:` commands)? Say so and continue without it;
   never copy its prompts into the repo.
 
+**Master + builder (`.claude/skills/master-builder/`)**
+For any change bigger than a few lines, the main session is the master: it
+reads the code and design, writes one exact build spec, and hands the typing
+to a builder subagent on a cheaper model (Sonnet, or Haiku for mechanical
+work). The master reviews the diff, re-runs the checks once and ships.
+Follow the skill's "Save usage" rules: one builder per change, narrow reads,
+narrow tests while iterating, full suite once, no polling, short replies.
+
 **UI**
 - The look comes from the design in `docs/design.md` (Claude Design System +
   Design artifacts). Read them before building a screen; don't invent

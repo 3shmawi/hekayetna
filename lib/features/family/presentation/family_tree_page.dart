@@ -234,10 +234,11 @@ class _Header extends StatelessWidget {
             ],
           ),
           if (searching) ...[
-            TextField(
-              controller: query,
+            AppTextField(
               autofocus: true,
-              decoration: InputDecoration(hintText: l10n.treeSearchHint),
+              label: l10n.treeSearchHint,
+              controller: query,
+              prefixIcon: AdaptiveIcons.search(context),
             ),
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: query,
@@ -254,14 +255,20 @@ class _Header extends StatelessWidget {
                     child: Text(l10n.treeSearchNone),
                   );
                 }
-                return Column(
-                  children: [
-                    for (final p in hits.take(5))
-                      ListTile(
-                        title: Text(p.fullName),
-                        onTap: () => onPick(p.id),
-                      ),
-                  ],
+                return Padding(
+                  padding: EdgeInsets.only(top: AppDimens.sm),
+                  child: AppGroupCard(
+                    children: [
+                      for (final p in hits.take(5))
+                        AppPressable(
+                          onTap: () => onPick(p.id),
+                          child: AppListRow(
+                            leading: PersonAvatar(name: p.fullName),
+                            title: p.fullName,
+                          ),
+                        ),
+                    ],
+                  ),
                 );
               },
             ),

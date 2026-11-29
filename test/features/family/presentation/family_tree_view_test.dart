@@ -3,6 +3,8 @@ import 'package:family_stories/features/family/presentation/family_tree_view.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/pump_app.dart';
+
 Person person(String id, String name, {String? linked}) => Person(
   id: id,
   spaceId: 's',
@@ -39,11 +41,9 @@ void main() {
       rel('mama', 'baba', RelationshipType.spouse),
       rel('me', 'x', RelationshipType.parent, RelationshipStatus.pending),
     ];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: FamilyTreeView(persons: persons, relationships: rels),
-        ),
+    await tester.pumpApp(
+      Scaffold(
+        body: FamilyTreeView(persons: persons, relationships: rels),
       ),
     );
     await tester.pumpAndSettle();
@@ -61,13 +61,11 @@ void main() {
     final rels = [rel('a', 'b', RelationshipType.spouse)];
 
     Future<Offset> centerOf(TextDirection dir) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Directionality(
-            textDirection: dir,
-            child: Scaffold(
-              body: FamilyTreeView(persons: persons, relationships: rels),
-            ),
+      await tester.pumpApp(
+        Directionality(
+          textDirection: dir,
+          child: Scaffold(
+            body: FamilyTreeView(persons: persons, relationships: rels),
           ),
         ),
       );
@@ -87,14 +85,12 @@ void main() {
   testWidgets('tapping a node reports the person', (tester) async {
     Person? tapped;
     final persons = [person('me', 'Me', linked: 'u1')];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: FamilyTreeView(
-            persons: persons,
-            relationships: const [],
-            onTapPerson: (p) => tapped = p,
-          ),
+    await tester.pumpApp(
+      Scaffold(
+        body: FamilyTreeView(
+          persons: persons,
+          relationships: const [],
+          onTapPerson: (p) => tapped = p,
         ),
       ),
     );

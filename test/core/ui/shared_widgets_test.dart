@@ -39,8 +39,8 @@ void main() {
           ],
         ),
       );
-      final normalWidth = tester.getSize(find.byType(TextButton).first).width;
-      final busyWidth = tester.getSize(find.byType(TextButton).last).width;
+      final normalWidth = tester.getSize(find.byType(AppButton).first).width;
+      final busyWidth = tester.getSize(find.byType(AppButton).last).width;
       await tester.tap(find.text('Save story'));
       expect(taps, 1);
       // Busy shows an indicator instead of the label and keeps the width.

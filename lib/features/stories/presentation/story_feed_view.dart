@@ -26,6 +26,7 @@ class StoryFeedView extends StatelessWidget {
     required this.onPlay,
     required this.onRecord,
     this.isDemo = false,
+    this.playingStoryId,
     this.onAccount,
     this.onRetry,
     this.questionSlot,
@@ -45,6 +46,9 @@ class StoryFeedView extends StatelessWidget {
   final ValueChanged<Story> onPlay;
   final VoidCallback onRecord;
   final bool isDemo;
+
+  /// The story the player is playing right now (its card shows pause).
+  final String? playingStoryId;
   final VoidCallback? onAccount;
   final VoidCallback? onRetry;
 
@@ -88,16 +92,7 @@ class StoryFeedView extends StatelessWidget {
     final data = stories.value;
     return switch (stories) {
       _ when data != null => _list(context, data),
-      AsyncLoading() => ListView(
-        padding: EdgeInsets.all(AppDimens.lg),
-        physics: const NeverScrollableScrollPhysics(),
-        children: [
-          for (var i = 0; i < 4; i++) ...[
-            const SkeletonCard(),
-            SizedBox(height: AppDimens.md),
-          ],
-        ],
-      ),
+      AsyncLoading() => const LoadingView(skeleton: SkeletonKind.story),
       AsyncError(:final error) => ErrorView(
         failure: AppFailure.from(error),
         onRetry: onRetry,
@@ -132,18 +127,22 @@ class StoryFeedView extends StatelessWidget {
           if (questionSlot != null) SizedBox(height: AppDimens.lg),
           AppSectionLabel(s.feedRecentlyAdded),
           SizedBox(height: AppDimens.md),
-          for (final story in value) ...[
-            StoryCard(
-              title: story.title,
-              narratorName: _narrator(story, s.feedNarratorFallback),
-              dateLabel: story.approxDateLabel,
-              duration: _duration(story),
-              topicLabel: story.topic == null
-                  ? null
-                  : topicLabel(s, story.topic!),
-              isSample: isDemo,
-              onOpen: () => onOpen(story),
-              onPlay: () => onPlay(story),
+          for (final (i, story) in value.indexed) ...[
+            FadeSlideIn(
+              index: i,
+              child: StoryCard(
+                title: story.title,
+                narratorName: _narrator(story, s.feedNarratorFallback),
+                dateLabel: story.approxDateLabel,
+                duration: _duration(story),
+                topicLabel: story.topic == null
+                    ? null
+                    : topicLabel(s, story.topic!),
+                isSample: isDemo,
+                isPlaying: story.id == playingStoryId,
+                onOpen: () => onOpen(story),
+                onPlay: () => onPlay(story),
+              ),
             ),
             SizedBox(height: AppDimens.md),
           ],

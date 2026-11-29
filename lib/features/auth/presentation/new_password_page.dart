@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/auth/auth.dart';
 import 'package:family_stories/core/auth/auth_redirect.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -87,7 +88,7 @@ class _NewPasswordPageState extends ConsumerState<NewPasswordPage> {
               AuthField(
                 fieldKey: const Key('new_password_field'),
                 label: l10n.authPassword,
-                icon: Icons.lock_outline_rounded,
+                icon: AdaptiveIcons.lock(context),
                 controller: _password,
                 enabled: !_busy,
                 obscureText: !_show,

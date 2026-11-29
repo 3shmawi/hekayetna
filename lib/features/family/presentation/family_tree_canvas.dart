@@ -4,6 +4,7 @@ import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/domain/family_graph.dart';
 import 'package:family_stories/features/family/domain/family_layout.dart';
@@ -403,13 +404,16 @@ class _PillWidget extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: scheme.surface,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppDimens.radiusPill),
             border: Border.all(
               color: pill.pending ? scheme.onSurfaceVariant : context.hk.line,
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            padding: EdgeInsets.symmetric(
+              horizontal: AppDimens.sm,
+              vertical: AppDimens.xs / 2,
+            ),
             child: Text(
               shown,
               maxLines: 1,
@@ -507,7 +511,7 @@ class _TreeNode extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(5),
+                            padding: EdgeInsets.all(AppDimens.xs),
                             child: Text(
                               '$count',
                               style: AppTextStyles.countBadge.copyWith(
@@ -739,23 +743,16 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    Widget button(IconData icon, String tip, VoidCallback onTap) => IconButton(
-      tooltip: tip,
-      style: IconButton.styleFrom(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        side: BorderSide(color: scheme.outlineVariant),
-        shape: const CircleBorder(),
-        elevation: scheme.brightness == Brightness.light ? 2 : 0,
-        shadowColor: scheme.onSurface.withValues(alpha: 0.2),
-      ),
-      constraints: BoxConstraints.tightFor(
-        width: AppDimens.targetMin,
-        height: AppDimens.targetMin,
-      ),
-      onPressed: onTap,
-      icon: Icon(icon),
-    );
+    Widget button(IconData icon, String tip, VoidCallback onTap) =>
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: scheme.outlineVariant),
+            boxShadow: AppTheme.cardShadow(scheme.brightness),
+          ),
+          child: AppIconButton(icon: icon, tooltip: tip, onPressed: onTap),
+        );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -813,7 +810,7 @@ class _Legend extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         mark,
-        const SizedBox(width: 6),
+        SizedBox(width: AppDimens.xs),
         Text(text, style: AppTextStyles.tabLabel),
       ],
     );
@@ -824,13 +821,16 @@ class _Legend extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: scheme.surface.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppDimens.radiusSm),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: EdgeInsets.symmetric(
+              horizontal: AppDimens.md,
+              vertical: AppDimens.sm,
+            ),
             child: Wrap(
-              spacing: 14,
-              runSpacing: 4,
+              spacing: AppDimens.md,
+              runSpacing: AppDimens.xs,
               children: [
                 entry(
                   CustomPaint(
