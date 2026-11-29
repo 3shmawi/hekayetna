@@ -187,6 +187,16 @@ abstract final class AdaptiveIcons {
       ? CupertinoIcons.person_badge_plus
       : Icons.person_add_alt_outlined;
 
+  /// Add a person to the family directory (person.badge.plus).
+  static IconData addPerson(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.person_badge_plus
+      : Icons.person_add_alt_1_outlined;
+
+  /// Remove a member (person.badge.minus).
+  static IconData removePerson(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.person_badge_minus
+      : Icons.person_remove_outlined;
+
   static IconData close(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.xmark : Icons.close;
 

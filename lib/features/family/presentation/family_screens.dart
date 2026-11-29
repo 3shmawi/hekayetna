@@ -4,18 +4,20 @@ import 'dart:io';
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/ids.dart';
+import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_colors.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
-import 'package:family_stories/features/family/domain/invite_code.dart';
-import 'package:family_stories/features/family/presentation/family_tree_page.dart';
-import 'package:family_stories/features/family/presentation/family_tree_providers.dart';
-import 'package:family_stories/features/family/presentation/family_tree_view.dart';
+import 'package:family_stories/features/family/presentation/people_members_view.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:family_stories/features/photos/data/models.dart';
+import 'package:family_stories/features/stories/presentation/no_space_view.dart';
+import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -23,235 +25,86 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Family tab: the space, its members, and the people directory. The map is
-/// a list on purpose; nobody is forced to build a tree.
-class FamilyHomeScreen extends ConsumerStatefulWidget {
+/// People & members: the family card, the members with accounts and the
+/// people directory. Wires providers and actions into [PeopleMembersView].
+class FamilyHomeScreen extends ConsumerWidget {
   const FamilyHomeScreen({super.key});
 
   @override
-  ConsumerState<FamilyHomeScreen> createState() => _FamilyHomeScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.l10n;
+    return ref
+        .watch(currentSpaceProvider)
+        .when(
+          loading: () => AppScaffold(
+            title: s.familyManageTitle,
+            body: const LoadingView(),
+          ),
+          error: (e, _) => AppScaffold(
+            title: s.familyManageTitle,
+            body: ErrorView(
+              failure: AppFailure.from(e),
+              onRetry: () => ref.invalidate(currentSpaceProvider),
+            ),
+          ),
+          // No family yet: create one or join with a code.
+          data: (space) => space == null
+              ? AppScaffold(
+                  title: s.familyManageTitle,
+                  body: NoSpaceView(
+                    onCreate: ref
+                        .read(currentSpaceProvider.notifier)
+                        .createSpace,
+                    onJoin: ref.read(currentSpaceProvider.notifier).joinSpace,
+                  ),
+                )
+              : _PeopleMembers(space: space),
+        );
+  }
 }
 
-class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
-  int _reload = 0; // bump to refetch after a mutation
-  bool _treeView = false; // the list stays the default directory
+class _PeopleMembers extends ConsumerWidget {
+  const _PeopleMembers({required this.space});
+
+  final FamilySpace space;
 
   @override
-  Widget build(BuildContext context) {
-    final s = context.l10n;
-    return AppScaffold(
-      title: s.familyManageTitle,
-      body: FutureBuilder(
-        key: ValueKey(_reload),
-        future: ref.read(familyRepositoryProvider).getMySpace().unwrap(),
-        builder: (context, snap) {
-          final space = snap.data;
-          if (space == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return FutureBuilder<List<Person>>(
-            future: ref
-                .read(familyRepositoryProvider)
-                .listPersons(space.id)
-                .unwrap(),
-            builder: (context, personsSnap) {
-              final persons = personsSnap.data ?? const <Person>[];
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Card(
-                    child: ListTile(
-                      title: Text(
-                        space.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: switch (InviteCode.parse(
-                        space.inviteShortCode,
-                      )) {
-                        // The code is isolated left-to-right so Arabic text
-                        // around it does not scramble it.
-                        final ShortInviteCode c => Text(
-                          '${s.inviteCodeLabel}: \u2066${c.display}\u2069',
-                        ),
-                        _ => null,
-                      },
-                      onTap: () => unawaited(context.push(AppRoutes.invite)),
-                      trailing: IconButton(
-                        tooltip: s.inviteTitle,
-                        icon: Icon(AdaptiveIcons.invite(context)),
-                        onPressed: () =>
-                            unawaited(context.push(AppRoutes.invite)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // The welcome screens can leave a draft of first names
-                  // (you, optionally your parents). Offer to add exactly
-                  // those people once; nothing is created before this
-                  // confirmation, and dismissing drops the draft.
-                  if (Onboarding.draft.value case final draft?)
-                    _SeedTreeCard(
-                      draft: draft,
-                      onAdd: () => _seedTree(
-                        context,
-                        draft,
-                        space.id,
-                        () => setState(() => _reload++),
-                      ),
-                      onDismiss: () async {
-                        await Onboarding.clearDraft();
-                        setState(() => _reload++);
-                      },
-                    ),
-                  // Members (accounts with access) are distinct from persons
-                  // (people represented in the directory). Only the owner can
-                  // remove a member; removal revokes their grants immediately.
-                  FutureBuilder<List<FamilyMember>>(
-                    future: ref
-                        .read(familyRepositoryProvider)
-                        .listMembers(space.id)
-                        .unwrap(),
-                    builder: (context, memberSnap) {
-                      final members = memberSnap.data ?? const <FamilyMember>[];
-                      final myId = ref.read(currentUserIdProvider);
-                      final iAmOwner = members.any(
-                        (m) => m.userId == myId && m.isOwner,
-                      );
-                      if (members.isEmpty) return const SizedBox.shrink();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            s.members,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          for (final m in members)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.account_circle_outlined,
-                              ),
-                              title: Text(
-                                m.displayName.trim().isEmpty
-                                    ? s.memberNoName
-                                    : m.displayName,
-                              ),
-                              subtitle: m.isOwner ? Text(s.ownerRole) : null,
-                              trailing: iAmOwner && !m.isOwner
-                                  ? IconButton(
-                                      icon: const Icon(
-                                        Icons.person_remove_outlined,
-                                      ),
-                                      tooltip: s.removeMember,
-                                      onPressed: () => _removeMember(
-                                        context,
-                                        m,
-                                        () => setState(() => _reload++),
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          const SizedBox(height: 8),
-                        ],
-                      );
-                    },
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s.family,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _editPerson(
-                          context,
-                          ref,
-                          () => setState(() => _reload++),
-                          spaceId: space.id,
-                        ),
-                        icon: const Icon(Icons.person_add_alt_1),
-                        label: Text(s.addPerson),
-                      ),
-                    ],
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(
-                          value: false,
-                          icon: const Icon(Icons.list),
-                          label: Text(s.familyListView),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          icon: const Icon(Icons.account_tree_outlined),
-                          label: Text(s.familyTreeView),
-                        ),
-                      ],
-                      selected: {_treeView},
-                      onSelectionChanged: (v) =>
-                          setState(() => _treeView = v.first),
-                    ),
-                  ),
-                  if (_treeView &&
-                      persons.isNotEmpty &&
-                      (ref.watch(familyTreeGraphEnabledProvider).value ??
-                          false))
-                    SizedBox(
-                      height: 560,
-                      child: FamilyTreePage(
-                        spaceId: space.id,
-                        spaceName: s.family,
-                        onOpenPerson: (id) =>
-                            context.push('/family/people/$id'),
-                      ),
-                    )
-                  else if (_treeView && persons.isNotEmpty)
-                    FutureBuilder<List<Relationship>>(
-                      future: ref
-                          .read(familyRepositoryProvider)
-                          .listRelationships(space.id)
-                          .unwrap(),
-                      builder: (context, relSnap) => SizedBox(
-                        height: 420,
-                        child: FamilyTreeView(
-                          persons: persons,
-                          relationships: relSnap.data ?? const <Relationship>[],
-                          onTapPerson: (p) =>
-                              context.push('/family/people/${p.id}'),
-                        ),
-                      ),
-                    ),
-                  if (!_treeView)
-                    for (final p in persons)
-                      Card(
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            child: Text(p.fullName.characters.first),
-                          ),
-                          title: Text(p.fullName),
-                          subtitle: Text(
-                            [
-                              p.approxBirthDate,
-                              p.approxDeathDate,
-                            ].whereType<String>().join(' — '),
-                          ),
-                          onTap: () => context.push('/family/people/${p.id}'),
-                        ),
-                      ),
-                  if (persons.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(s.addPerson, textAlign: TextAlign.center),
-                    ),
-                ],
-              );
-            },
-          );
-        },
+  Widget build(BuildContext context, WidgetRef ref) {
+    void reload() {
+      ref
+        ..invalidate(personsProvider(space.id))
+        ..invalidate(membersProvider(space.id));
+    }
+
+    // The welcome screens can leave a draft of first names. Offer to add
+    // exactly those people once; nothing is created before the
+    // confirmation, and dismissing drops the draft.
+    return ValueListenableBuilder<OnboardingDraft?>(
+      valueListenable: Onboarding.draft,
+      builder: (context, draft, _) => PeopleMembersView(
+        space: space,
+        members: ref.watch(membersProvider(space.id)),
+        persons: ref.watch(personsProvider(space.id)),
+        myUserId: ref.watch(currentUserIdProvider),
+        onInvite: () => unawaited(context.push(AppRoutes.invite)),
+        onAddPerson: () => unawaited(
+          _editPerson(
+            context,
+            ref,
+            () => ref.invalidate(personsProvider(space.id)),
+            spaceId: space.id,
+          ),
+        ),
+        onOpenPerson: (p) =>
+            unawaited(context.push(AppRoutes.personDetail(p.id))),
+        onRemoveMember: (m) =>
+            unawaited(_removeMember(context, ref, m, space.id)),
+        onRetry: reload,
+        seedDraft: draft,
+        onSeedAdd: draft == null
+            ? null
+            : () => unawaited(_seedTree(context, ref, draft, space.id)),
+        onSeedDismiss: () => unawaited(Onboarding.clearDraft()),
       ),
     );
   }
@@ -784,162 +637,100 @@ Future<void> _editPerson(
     }
     onSaved();
   } on Exception catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(s.errorUnknown)));
-    }
+    if (context.mounted) showAppMessage(context, s.errorUnknown);
   }
 }
 
-extension on _FamilyHomeScreenState {
-  /// Adds the welcome-screen draft as real people: you first, then each
-  /// parent with a parent relationship to you. Runs once; the draft is
-  /// cleared either way.
-  Future<void> _seedTree(
-    BuildContext context,
-    OnboardingDraft draft,
-    String spaceId,
-    VoidCallback onDone,
-  ) async {
-    final s = context.l10n;
-    try {
-      final repo = ref.read(familyRepositoryProvider);
-      Person? you;
-      if (draft.name.trim().isNotEmpty) {
-        you = await repo
-            .createPerson(
-              Person(
-                id: '',
-                spaceId: spaceId,
-                fullName: draft.name.trim(),
-                createdBy: '',
-              ),
+/// Adds the welcome-screen draft as real people: you first, then each
+/// parent with a parent relationship to you. Runs once; the draft is
+/// cleared when it succeeds.
+Future<void> _seedTree(
+  BuildContext context,
+  WidgetRef ref,
+  OnboardingDraft draft,
+  String spaceId,
+) async {
+  final s = context.l10n;
+  final message = appMessenger(context);
+  try {
+    final repo = ref.read(familyRepositoryProvider);
+    Person? you;
+    if (draft.name.trim().isNotEmpty) {
+      you = await repo
+          .createPerson(
+            Person(
+              id: '',
+              spaceId: spaceId,
+              fullName: draft.name.trim(),
+              createdBy: '',
+            ),
+          )
+          .unwrap();
+    }
+    for (final parentName in [draft.father, draft.mother]) {
+      if (parentName.trim().isEmpty) continue;
+      final parent = await repo
+          .createPerson(
+            Person(
+              id: '',
+              spaceId: spaceId,
+              fullName: parentName.trim(),
+              createdBy: '',
+            ),
+          )
+          .unwrap();
+      if (you != null) {
+        await repo
+            .addRelationship(
+              personId: you.id,
+              relatedPersonId: parent.id,
+              type: RelationshipType.parent,
             )
             .unwrap();
       }
-      for (final parentName in [draft.father, draft.mother]) {
-        if (parentName.trim().isEmpty) continue;
-        final parent = await repo
-            .createPerson(
-              Person(
-                id: '',
-                spaceId: spaceId,
-                fullName: parentName.trim(),
-                createdBy: '',
-              ),
-            )
-            .unwrap();
-        if (you != null) {
-          await repo
-              .addRelationship(
-                personId: you.id,
-                relatedPersonId: parent.id,
-                type: RelationshipType.parent,
-              )
-              .unwrap();
-        }
-      }
-      await Onboarding.clearDraft();
-      onDone();
-    } on Exception catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.errorUnknown)));
-      }
     }
-  }
-
-  Future<void> _removeMember(
-    BuildContext context,
-    FamilyMember member,
-    VoidCallback refresh,
-  ) async {
-    final s = context.l10n;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.removeMember),
-        content: Text(s.removeMemberBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(s.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(s.removeMember),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await ref.read(familyRepositoryProvider).removeMember(member.id).unwrap();
-      refresh();
-    } on Exception catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.errorUnknown)));
-      }
-    }
+    await Onboarding.clearDraft();
+    ref.invalidate(personsProvider(spaceId));
+  } on Exception catch (_) {
+    message(s.errorUnknown);
   }
 }
 
-/// The one-time card offering to add the welcome-screen names to the tree.
-class _SeedTreeCard extends StatelessWidget {
-  const _SeedTreeCard({
-    required this.draft,
-    required this.onAdd,
-    required this.onDismiss,
-  });
-
-  final OnboardingDraft draft;
-  final VoidCallback onAdd;
-  final VoidCallback onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.l10n;
-    final separator = s.localeName == 'ar' ? '، ' : ', ';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              s.onboardingSeedTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(s.onboardingSeedBody(draft.names.join(separator))),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    key: const Key('seed_tree_add'),
-                    onPressed: onAdd,
-                    child: Text(s.onboardingSeedAdd),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextButton(
-                    key: const Key('seed_tree_dismiss'),
-                    onPressed: onDismiss,
-                    child: Text(s.onboardingSeedDismiss),
-                  ),
-                ),
-              ],
-            ),
-          ],
+Future<void> _removeMember(
+  BuildContext context,
+  WidgetRef ref,
+  FamilyMember member,
+  String spaceId,
+) async {
+  final s = context.l10n;
+  final message = appMessenger(context);
+  final ok = await showAdaptiveDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog.adaptive(
+      title: Text(s.removeMember),
+      content: Text(s.removeMemberBody),
+      actions: [
+        AdaptiveDialogAction(
+          key: const Key('remove_member_cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          isDefault: true,
+          child: Text(s.cancel),
         ),
-      ),
-    );
+        AdaptiveDialogAction(
+          key: const Key('remove_member_confirm'),
+          onPressed: () => Navigator.of(context).pop(true),
+          isDestructive: true,
+          child: Text(s.removeMember),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await ref.read(familyRepositoryProvider).removeMember(member.id).unwrap();
+    ref.invalidate(membersProvider(spaceId));
+  } on Exception catch (_) {
+    message(s.errorUnknown);
   }
 }
 

@@ -221,6 +221,8 @@
   "errorJoinRemoved": "This invitation no longer works for you. The space owner can invite you again.",
   "family": "Family",
   "familyManageTitle": "People & members",
+  "familyPeople": "People",
+  "familyYou": "You",
   "familyTreeView": "Tree",
   "familyListView": "List",
   "getStarted": "Get started",

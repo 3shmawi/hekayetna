@@ -204,7 +204,7 @@ void main() {
   });
 
   // The corrected tree inside the real app shell at small-phone size:
-  // bottom nav, family tab, tree toggle, demo family. Proves the
+  // bottom nav, family tab, demo family. Proves the
   // in-situ clipping fix (not only the isolated widget).
   for (final locale in const ['en', 'ar']) {
     for (final mode in const ['light', 'dark']) {
@@ -243,8 +243,6 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.tap(find.text(locale == 'ar' ? 'العيلة' : 'Family'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(locale == 'ar' ? 'شجرة' : 'Tree'));
         await tester.pumpAndSettle();
         await expectLater(
           find.byType(MaterialApp),

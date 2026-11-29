@@ -87,3 +87,6 @@ firebase/functions/venv/
 # Golden test diffs are regenerable artifacts
 test/golden/failures/
 test/screenshot/failures/
+
+# Claude Code builder worktrees
+.claude/worktrees/
