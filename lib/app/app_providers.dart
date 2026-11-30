@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:family_stories/core/backend/backend.dart';
+import 'package:family_stories/core/device/screen_awake.dart';
 import 'package:family_stories/core/di/dependencies.dart';
 import 'package:family_stories/features/family/data/demo_family_repository.dart';
 import 'package:family_stories/features/family/data/family_repository.dart';
@@ -21,6 +22,7 @@ import 'package:family_stories/features/stories/data/demo_story_repository.dart'
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/data/supabase_story_repository.dart';
 import 'package:family_stories/l10n/l10n.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -59,8 +61,15 @@ final recorderServiceProvider = Provider<RecorderService>((ref) {
     draftStore: ref.watch(draftStoreProvider),
     recorder: RecordSegmentRecorder(),
     freeBytes: StorageSpace.freeBytes,
+    screenAwake: const WakelockScreenAwake(),
   );
   ref.onDispose(service.dispose);
+  // Rotation needs the foreground (iOS cannot restart capture from the
+  // background); see SegmentedRecorderService.setForeground.
+  final lifecycle = AppLifecycleListener(
+    onStateChange: (s) => service.setForeground(s == AppLifecycleState.resumed),
+  );
+  ref.onDispose(lifecycle.dispose);
   final binder = RecordingBackgroundBinder(
     recorder: service,
     background: createRecordingBackground(),
