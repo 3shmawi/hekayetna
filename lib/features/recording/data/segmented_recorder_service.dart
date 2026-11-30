@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:family_stories/core/device/screen_awake.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
@@ -27,6 +28,7 @@ class SegmentedRecorderService implements RecorderService {
     this.freeBytes,
     this.minFreeBytes = 50 * 1024 * 1024,
     this.storageCheckInterval = const Duration(seconds: 30),
+    this._screenAwake,
   }) : _now = now ?? DateTime.now {
     _stops = _recorder.unexpectedStops.listen(_onUnexpectedStop);
   }
@@ -34,6 +36,7 @@ class SegmentedRecorderService implements RecorderService {
   final DraftStore _draftStore;
   final SegmentRecorder _recorder;
   final DateTime Function() _now;
+  final ScreenAwake? _screenAwake;
   final Duration rotationInterval;
   final Duration flushInterval;
 
@@ -72,9 +75,24 @@ class SegmentedRecorderService implements RecorderService {
   String? _topic;
   String? _promptId;
 
+  /// False while the app is in the background (screen locked). iOS cannot
+  /// re-activate the audio session from the background, so a rotation would
+  /// fail and end the take; the open segment just keeps growing instead.
+  bool _foreground = true;
+  bool _awake = false;
+
+  /// Called from the app lifecycle: rotation only happens in the foreground.
+  // ignore: avoid_positional_boolean_parameters, use_setters_to_change_properties
+  void setForeground(bool value) => _foreground = value;
+
   void _emit(RecorderState next) {
     _state = next;
     _controller.add(next);
+    final wantAwake = next.status == RecorderStatus.recording;
+    if (wantAwake != _awake) {
+      _awake = wantAwake;
+      unawaited(_screenAwake?.set(enabled: wantAwake));
+    }
   }
 
   @override
@@ -317,11 +335,14 @@ class SegmentedRecorderService implements RecorderService {
     try {
       final closed = await _closeOpenSegment();
       if (cancelled()) return;
+      // The closed durations are real: put them in state first, so a failure
+      // below keeps them (the new segment is not in state yet).
+      _emit(_state.copyWith(segments: closed, elapsed: _totalDuration(closed)));
       final draftId = _state.draftId!;
       final path = await _draftStore.newSegmentPath(draftId);
       if (cancelled()) return;
       final segments = [...closed, DraftSegment(path: path, durationMs: 0)];
-      _segmentStartedAt = _now();
+      _segmentStartedAt = _now(); // the new segment's own start
       _lastFlush = _segmentStartedAt;
       await _recorder.start(path);
       if (cancelled()) {
@@ -349,6 +370,7 @@ class SegmentedRecorderService implements RecorderService {
     await _bestEffortStop();
     final segments = [..._state.segments];
     if (segments.isNotEmpty && !segments.last.closed) {
+      // Only a segment still open in state is measured, from its own start.
       final started = _segmentStartedAt;
       segments[segments.length - 1] = segments.last.copyWith(
         durationMs: started == null
@@ -391,7 +413,7 @@ class SegmentedRecorderService implements RecorderService {
         unawaited(_pauseIfStorageLow());
       }
       final openAge = now.difference(_segmentStartedAt!);
-      if (openAge >= rotationInterval) {
+      if (_foreground && openAge >= rotationInterval) {
         unawaited(_rotate());
         return;
       }
@@ -439,6 +461,10 @@ class SegmentedRecorderService implements RecorderService {
   @override
   Future<void> dispose() async {
     _ticker?.cancel();
+    if (_awake) {
+      _awake = false;
+      unawaited(_screenAwake?.set(enabled: false));
+    }
     unawaited(_stopLevels());
     await _stops?.cancel();
     await _recorder.dispose();

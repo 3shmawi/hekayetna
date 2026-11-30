@@ -51,6 +51,28 @@ a locked screen never loses recorded audio.
   `store/play_app_content.json`, which does not exist in this repository; see
   the PR "Deviations".
 
+## Locked screen and background (fixed 2026-11-30)
+- Bug: locking the phone stopped the take and the save page showed 0:00.
+  Rotation (every 30 s) stops and restarts the `record` capture; on iOS the
+  restart re-activates the audio session (`record_darwin` 2.0.0
+  `IosAudioEnvironment.configure` -> `setActive(true)`), which fails in the
+  background, so the take went to paused. `_rotate` also left the closed
+  segment's duration out of state, so the failure path measured it from the
+  new segment's start (about 0 ms).
+- Fix: `SegmentedRecorderService.setForeground` (driven by an
+  `AppLifecycleListener` in `recorderServiceProvider`): not `resumed` means no
+  rotation, the open segment keeps growing (WAV repair and recovery already
+  cope); rotation resumes on the next tick in the foreground. The closed
+  durations are emitted before the new segment starts.
+- The screen is kept awake while recording through `ScreenAwake`
+  (`lib/core/device/screen_awake.dart`, `wakelock_plus` 1.8.2, checked on
+  pub.dev 2026-11-30): on while `recording`, off on pause, stop, failure and
+  discard.
+- iOS: `UIBackgroundModes` = `audio` confirmed. `IosRecordConfig` only has
+  `categoryOptions` and `allowHapticsAndSystemSoundsDuringRecording`;
+  `manageAudioSession(false)` would leave the session to the app, which does
+  not help here, so no config change.
+
 ## Analytics events (planned, not wired yet)
 `recording_started`, `recording_paused` {reason: user|interruption|storage},
 `recording_resumed`, `recording_recovered` {segments, minutes_bucket},
