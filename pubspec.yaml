@@ -9,7 +9,7 @@ environment:
 dependencies:
   image_picker: ^1.2.4
   just_audio: ^0.10.6
-  file_picker: 13.3.3
+  file_picker: 13.4.1
   path_provider: ^2.1.6
   record: ^7.2.0
   # Android foreground service so recording survives the screen locking
