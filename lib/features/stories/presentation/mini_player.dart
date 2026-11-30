@@ -20,11 +20,13 @@ class MiniPlayer extends StatelessWidget {
     required this.progress,
     required this.onToggle,
     required this.onOpen,
+    this.isLoading = false,
     super.key,
   });
 
   final String title;
   final bool isPlaying;
+  final bool isLoading;
 
   /// 0 to 1.
   final double progress;
@@ -63,13 +65,15 @@ class MiniPlayer extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: isPlaying ? s.storyPause : s.storyPlay,
+                    tooltip: isLoading
+                        ? s.loading
+                        : (isPlaying ? s.storyPause : s.storyPlay),
                     constraints: BoxConstraints.tightFor(
                       width: AppDimens.targetMin,
                       height: AppDimens.targetMin,
                     ),
                     onPressed: onToggle,
-                    icon: PlayPauseIcon(playing: isPlaying),
+                    icon: PlayPauseIcon(playing: isPlaying, loading: isLoading),
                   ),
                 ],
               ),

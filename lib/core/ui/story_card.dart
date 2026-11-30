@@ -22,6 +22,7 @@ class StoryCard extends StatelessWidget {
     this.topicLabel,
     this.isSample = false,
     this.isPlaying = false,
+    this.isLoading = false,
     super.key,
   });
 
@@ -38,6 +39,9 @@ class StoryCard extends StatelessWidget {
 
   /// This story is the one playing now: the play button shows pause.
   final bool isPlaying;
+
+  /// The audio of this story is loading: the button shows a spinner.
+  final bool isLoading;
   final VoidCallback onOpen;
   final VoidCallback onPlay;
 
@@ -135,7 +139,10 @@ class StoryCard extends StatelessWidget {
             _PlayButton(
               onPressed: onPlay,
               playing: isPlaying,
-              tooltip: isPlaying ? s.storyPause : s.storyPlay,
+              loading: isLoading,
+              tooltip: isLoading
+                  ? s.loading
+                  : (isPlaying ? s.storyPause : s.storyPlay),
             ),
           ],
         ),
@@ -150,11 +157,13 @@ class _PlayButton extends StatelessWidget {
   const _PlayButton({
     required this.onPressed,
     required this.playing,
+    required this.loading,
     required this.tooltip,
   });
 
   final VoidCallback onPressed;
   final bool playing;
+  final bool loading;
   final String tooltip;
 
   @override
@@ -170,6 +179,7 @@ class _PlayButton extends StatelessWidget {
           dimension: AppDimens.targetMin,
           child: PlayPauseIcon(
             playing: playing,
+            loading: loading,
             color: scheme.primary,
             size: AppDimens.iconMd,
           ),

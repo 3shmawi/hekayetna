@@ -103,6 +103,11 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
           (p) => p.isPlaying ? p.storyId : null,
         ),
       ),
+      loadingStoryId: ref.watch(
+        audioPlayerControllerProvider.select(
+          (p) => p.status == PlayerStatus.loading ? p.storyId : null,
+        ),
+      ),
       onSelectionChanged: (next) {
         setState(() => _selection = next);
         unawaited(

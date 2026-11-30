@@ -200,6 +200,7 @@ class HomeShell extends ConsumerWidget {
             MiniPlayer(
               title: player.title ?? '',
               isPlaying: player.isPlaying,
+              isLoading: player.status == PlayerStatus.loading,
               progress: player.progress,
               onToggle: () => unawaited(
                 ref.read(audioPlayerControllerProvider.notifier).toggle(),

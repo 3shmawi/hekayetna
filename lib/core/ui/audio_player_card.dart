@@ -22,6 +22,7 @@ class AudioPlayerCard extends StatelessWidget {
     this.eyebrow,
     this.name,
     this.nameDirection,
+    this.isLoading = false,
     super.key,
   });
 
@@ -44,6 +45,9 @@ class AudioPlayerCard extends StatelessWidget {
   /// Already formatted ("2:34").
   final String duration;
   final bool isPlaying;
+
+  /// The audio is loading: the button shows a spinner.
+  final bool isLoading;
 
   /// Already formatted ("1×").
   final String speed;
@@ -106,13 +110,15 @@ class AudioPlayerCard extends StatelessWidget {
               children: [
                 IconButton.filled(
                   onPressed: onToggle,
-                  tooltip: isPlaying ? s.storyPause : s.storyPlay,
+                  tooltip: isLoading
+                      ? s.loading
+                      : (isPlaying ? s.storyPause : s.storyPlay),
                   iconSize: AppDimens.playButton / 2,
                   constraints: BoxConstraints.tightFor(
                     width: AppDimens.playButton,
                     height: AppDimens.playButton,
                   ),
-                  icon: PlayPauseIcon(playing: isPlaying),
+                  icon: PlayPauseIcon(playing: isPlaying, loading: isLoading),
                 ),
                 SizedBox(width: AppDimens.lg),
                 Expanded(
@@ -182,13 +188,15 @@ extension on AudioPlayerCard {
               children: [
                 IconButton.filled(
                   onPressed: onToggle,
-                  tooltip: isPlaying ? s.storyPause : s.storyPlay,
+                  tooltip: isLoading
+                      ? s.loading
+                      : (isPlaying ? s.storyPause : s.storyPlay),
                   iconSize: AppDimens.playButton / 2,
                   constraints: BoxConstraints.tightFor(
                     width: AppDimens.playButton,
                     height: AppDimens.playButton,
                   ),
-                  icon: PlayPauseIcon(playing: isPlaying),
+                  icon: PlayPauseIcon(playing: isPlaying, loading: isLoading),
                 ),
                 SizedBox(width: AppDimens.lg),
                 Expanded(

@@ -140,7 +140,41 @@ void main() {
     });
   });
 
+  group('PlayPauseIcon loading', () {
+    testWidgets('shows a progress indicator and no glyph', (t) async {
+      late BuildContext ctx;
+      await t.pumpApp(
+        Builder(
+          builder: (context) {
+            ctx = context;
+            return const Center(
+              child: PlayPauseIcon(playing: false, loading: true),
+            );
+          },
+        ),
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byIcon(AdaptiveIcons.play(ctx)), findsNothing);
+      expect(find.byIcon(AdaptiveIcons.pause(ctx)), findsNothing);
+    });
+  });
+
   group('StoryCard', () {
+    testWidgets('isLoading shows the spinner and a loading tooltip', (t) async {
+      await t.pumpApp(
+        StoryCard(
+          title: 'T',
+          narratorName: 'Amina',
+          duration: '1:00',
+          isLoading: true,
+          onOpen: () {},
+          onPlay: () {},
+        ),
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byTooltip(l10nEn.loading), findsOneWidget);
+    });
+
     Widget card({required bool playing}) => StoryCard(
       title: 'T',
       narratorName: 'Amina',

@@ -1,4 +1,5 @@
 import 'package:family_stories/core/network/app_failure.dart';
+import 'package:family_stories/core/ui/story_card.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
@@ -49,7 +50,9 @@ Widget _view(
   VoidCallback? onRetry,
   VoidCallback? onRecord,
   VoidCallback? onAccount,
+  String? loadingStoryId,
 }) => StoryFeedView(
+  loadingStoryId: loadingStoryId,
   stories: value,
   options: FeedFilterOptions.from(_stories, _persons),
   selection: selection,
@@ -92,6 +95,18 @@ void main() {
   });
 
   group('StoryFeedView', () {
+    testWidgets('only the loading story card shows the spinner', (t) async {
+      await t.pumpApp(_view(AsyncData(_stories), loadingStoryId: '2'));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(StoryCard, 'Story 2'),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('lists cards with the "Recently added" label', (t) async {
       await t.pumpApp(_view(AsyncData(_stories)));
       expect(find.text('Story 1'), findsOneWidget);
