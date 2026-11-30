@@ -143,6 +143,7 @@ class StoryView extends StatelessWidget {
             position: formatClock(position),
             duration: formatClock(total),
             isPlaying: _mine && player.isPlaying,
+            isLoading: _mine && player.status == PlayerStatus.loading,
             speed: formatSpeed(player.speed),
             onToggle: onToggle,
             onSeek: (fraction) => onSeek(

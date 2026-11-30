@@ -27,6 +27,7 @@ class StoryFeedView extends StatelessWidget {
     required this.onRecord,
     this.isDemo = false,
     this.playingStoryId,
+    this.loadingStoryId,
     this.onAccount,
     this.onRetry,
     this.questionSlot,
@@ -49,6 +50,7 @@ class StoryFeedView extends StatelessWidget {
 
   /// The story the player is playing right now (its card shows pause).
   final String? playingStoryId;
+  final String? loadingStoryId;
   final VoidCallback? onAccount;
   final VoidCallback? onRetry;
 
@@ -140,6 +142,7 @@ class StoryFeedView extends StatelessWidget {
                     : topicLabel(s, story.topic!),
                 isSample: isDemo,
                 isPlaying: story.id == playingStoryId,
+                isLoading: story.id == loadingStoryId,
                 onOpen: () => onOpen(story),
                 onPlay: () => onPlay(story),
               ),

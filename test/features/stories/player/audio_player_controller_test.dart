@@ -27,10 +27,29 @@ class FakeEngine implements AudioEngine {
     this.position = position;
   }
 
+  /// Like just_audio: the future completes only when playback is paused or
+  /// stopped, not when it starts.
+  Completer<void>? _playing;
+
   @override
-  Future<void> play() async => log.add('play');
+  Future<void> play() {
+    log.add('play');
+    final c = _playing = Completer<void>();
+    return c.future;
+  }
+
+  void _endPlay() {
+    final c = _playing;
+    _playing = null;
+    if (c != null && !c.isCompleted) c.complete();
+  }
+
   @override
-  Future<void> pause() async => log.add('pause');
+  Future<void> pause() async {
+    log.add('pause');
+    _endPlay();
+  }
+
   @override
   Future<void> seek(Duration p) async {
     log.add('seek ${p.inSeconds}');
@@ -44,7 +63,11 @@ class FakeEngine implements AudioEngine {
   }
 
   @override
-  Future<void> stop() async => log.add('stop');
+  Future<void> stop() async {
+    log.add('stop');
+    _endPlay();
+  }
+
   @override
   Future<void> dispose() async {}
   @override
@@ -108,6 +131,15 @@ void main() {
 
   PlayerState state() => c.read(audioPlayerControllerProvider);
   AudioPlayerController ctl() => c.read(audioPlayerControllerProvider.notifier);
+
+  test('is playing while engine play() is still pending', () async {
+    await ctl().playStory(_story('a'));
+    expect(state().status, PlayerStatus.playing);
+    await ctl().toggle();
+    expect(state().status, PlayerStatus.paused);
+    await ctl().toggle();
+    expect(state().status, PlayerStatus.playing);
+  });
 
   test('play, pause and resume', () async {
     await ctl().playStory(_story('a'));

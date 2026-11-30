@@ -139,8 +139,8 @@ class AudioPlayerController extends Notifier<PlayerState> {
     final loaded = await _load(Duration.zero);
     if (!loaded || state.storyId != story.id) return;
     await _engine.setSpeed(state.speed);
-    await _engine.play();
     state = state.copyWith(status: PlayerStatus.playing);
+    _startPlayback(story.id);
     unawaited(Analytics.capture('story_played'));
   }
 
@@ -228,11 +228,26 @@ class AudioPlayerController extends Notifier<PlayerState> {
     } else if (state.status == PlayerStatus.completed) {
       await _engine.seek(Duration.zero);
     }
-    await _engine.play();
     state = state.copyWith(
       status: PlayerStatus.playing,
       position: position,
       failure: () => null,
+    );
+    _startPlayback(state.storyId);
+  }
+
+  /// Starts playback without awaiting it: just_audio's `play()` completes
+  /// only when playback pauses, stops or ends, so the state is already
+  /// `playing` when this is called.
+  void _startPlayback(String? storyId) {
+    unawaited(
+      _engine.play().catchError((Object error) {
+        if (state.storyId != storyId) return;
+        state = state.copyWith(
+          status: PlayerStatus.error,
+          failure: () => AppFailure.from(error),
+        );
+      }),
     );
   }
 
@@ -285,11 +300,11 @@ class AudioPlayerController extends Notifier<PlayerState> {
       if (!ok) return;
       await _engine.setSpeed(state.speed);
       if (wasPlaying) {
-        await _engine.play();
         state = state.copyWith(
           status: PlayerStatus.playing,
           position: position,
         );
+        _startPlayback(state.storyId);
       } else {
         state = state.copyWith(status: PlayerStatus.paused, position: position);
       }
