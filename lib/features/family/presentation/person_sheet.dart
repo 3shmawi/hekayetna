@@ -5,7 +5,10 @@ import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/features/family/data/models.dart'
+    show PersonGender;
 import 'package:family_stories/features/family/domain/family_graph.dart';
 import 'package:family_stories/features/family/domain/kinship.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
@@ -83,21 +86,33 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
     final minutes = (mine.fold<int>(0, (a, s) => a + s.durationSeconds) / 60)
         .round();
     final player = ref.read(audioPlayerControllerProvider.notifier);
+    // Artboard: "Record her / him / yourself"; the name when gender is not set.
+    final recordLabel = me == person.id
+        ? l10n.personRecordSelf
+        : switch (person.gender) {
+            PersonGender.female => l10n.personRecordHer,
+            PersonGender.male => l10n.personRecordHim,
+            null => l10n.personRecordWith(person.fullName),
+          };
 
     return ListView(
       shrinkWrap: true,
       padding: EdgeInsetsDirectional.fromSTEB(
-        AppDimens.lg,
+        AppDimens.section,
         0,
-        AppDimens.lg,
-        AppDimens.lg,
+        AppDimens.section,
+        AppDimens.xxl,
       ),
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Artboard PersonSheet: an 88px portrait with the initial.
-            PersonAvatar(name: person.fullName, size: AppDimens.avatarLarge),
+            PersonAvatar(
+              name: person.fullName,
+              size: AppDimens.avatarLarge,
+              cornerRadius: AppDimens.radiusAvatarLarge,
+            ),
             SizedBox(width: AppDimens.lg),
             Expanded(
               child: Column(
@@ -142,42 +157,31 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             ),
           ],
         ),
-        SizedBox(height: AppDimens.md),
-        if (mine.isEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: AppDimens.md),
-            child: Text(l10n.personNoStories),
-          ),
-        if (mine.isEmpty &&
-            (ref.watch(interviewPromptsEnabledProvider).value ?? false))
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppButton.text(
-              onPressed: () {
-                final router = GoRouter.of(context);
-                Navigator.of(context).maybePop();
-                unawaited(router.push(AppRoutes.promptsFrom('person')));
-              },
-              label: l10n.promptsTitle,
-            ),
-          ),
+        SizedBox(height: AppDimens.lg),
+        // Artboard: two equal buttons; with no voices the first one is a
+        // disabled "No voices yet".
         _ActionButtons(
-          recordLabel: l10n.personRecordWith(person.fullName),
-          playAllLabel: l10n.personPlayAll,
-          playAll: mine.isEmpty
-              ? null
-              : AppButton.primary(
-                  label: l10n.personPlayAll,
-                  icon: AdaptiveIcons.play(context),
-                  onPressed: () {
+          recordLabel: recordLabel,
+          playAllLabel: mine.isEmpty
+              ? l10n.personNoVoicesYet
+              : l10n.personPlayAll,
+          playAll: AppButton.primary(
+            horizontalPadding: AppDimens.lg,
+            label: mine.isEmpty ? l10n.personNoVoicesYet : l10n.personPlayAll,
+            icon: mine.isEmpty ? null : AdaptiveIcons.play(context),
+            onPressed: mine.isEmpty
+                ? null
+                : () {
                     unawaited(Analytics.capture('person_play_all'));
                     unawaited(player.playQueue(mine));
                     Navigator.of(context).pop();
                   },
-                ),
+          ),
           record: AppButton.secondary(
-            label: l10n.personRecordWith(person.fullName),
+            horizontalPadding: AppDimens.lg,
+            label: recordLabel,
             icon: AdaptiveIcons.record(context),
+            color: context.hk.record,
             onPressed: () => Navigator.of(context).pop(PersonAction.record),
           ),
         ),
@@ -187,10 +191,12 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
           SizedBox(height: AppDimens.sm),
           Wrap(
             spacing: AppDimens.sm,
-            runSpacing: AppDimens.sm,
+            // The 40-high chips keep a 48 tap area, so the 8px gap between
+            // rows is already there.
             children: [
               for (final e in topics.entries)
                 AppChip(
+                  style: AppChipStyle.topic,
                   label: topicLabel(l10n, e.key),
                   trailing: Text(
                     '${e.value}',
@@ -205,21 +211,46 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             ],
           ),
         ],
-        if (shown.isNotEmpty) ...[
-          SizedBox(height: AppDimens.lg),
-          AppSectionLabel(l10n.personVoices),
-          for (final s in shown.take(3))
-            _VoiceRow(
-              title: s.title,
-              meta: s.topic == null ? null : topicLabel(l10n, s.topic!),
-              duration: _mmss(s.durationSeconds),
-              playLabel: l10n.storyPlay,
-              onPlay: () => unawaited(player.playStory(s)),
+        SizedBox(height: AppDimens.lg),
+        Row(
+          children: [
+            Expanded(child: AppSectionLabel(l10n.personVoices)),
+            if (shown.length > 3)
+              AppButton.text(
+                onPressed: () => Navigator.of(context).pop(PersonAction.seeAll),
+                label: l10n.personSeeAll(shown.length),
+              ),
+          ],
+        ),
+        for (final s in shown.take(3))
+          _VoiceRow(
+            title: s.title,
+            meta: s.topic == null ? null : topicLabel(l10n, s.topic!),
+            duration: _mmss(s.durationSeconds),
+            playLabel: l10n.storyPlay,
+            onPlay: () => unawaited(player.playStory(s)),
+          ),
+        if (mine.isEmpty) ...[
+          Padding(
+            padding: EdgeInsetsDirectional.only(top: AppDimens.sm),
+            child: Text(
+              l10n.personNoStories,
+              style: AppTextStyles.body.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-          if (shown.length > 3)
-            AppButton.text(
-              onPressed: () => Navigator.of(context).pop(PersonAction.seeAll),
-              label: l10n.personSeeAll(shown.length),
+          ),
+          if (ref.watch(interviewPromptsEnabledProvider).value ?? false)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton.text(
+                onPressed: () {
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).maybePop();
+                  unawaited(router.push(AppRoutes.promptsFrom('person')));
+                },
+                label: l10n.promptsTitle,
+              ),
             ),
         ],
         SizedBox(height: AppDimens.lg),
@@ -390,7 +421,7 @@ class _ActionButtons extends StatelessWidget {
     required this.playAllLabel,
   });
 
-  final Widget? playAll;
+  final Widget playAll;
   final Widget record;
   final String recordLabel;
   final String playAllLabel;
@@ -399,7 +430,11 @@ class _ActionButtons extends StatelessWidget {
   /// and padding (the same numbers AppButton uses).
   double _needed(BuildContext context, String label) {
     final painter = TextPainter(
-      text: TextSpan(text: label, style: AppTextStyles.label),
+      text: TextSpan(
+        text: label,
+        // As AppButton paints it: the surrounding default style, then label.
+        style: DefaultTextStyle.of(context).style.merge(AppTextStyles.label),
+      ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -407,31 +442,30 @@ class _ActionButtons extends StatelessWidget {
     return painter.width +
         AppDimens.iconMd +
         AppDimens.sm +
-        2 * AppDimens.xl +
+        2 * AppDimens.lg +
         2;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (playAll == null) return record;
     return LayoutBuilder(
       builder: (context, box) {
-        final half = (box.maxWidth - AppDimens.sm) / 2;
+        final half = (box.maxWidth - AppDimens.gap10) / 2;
         final fits =
             _needed(context, recordLabel) <= half &&
             _needed(context, playAllLabel) <= half;
         if (fits) {
           return Row(
             children: [
-              Expanded(child: playAll!),
-              SizedBox(width: AppDimens.sm),
+              Expanded(child: playAll),
+              SizedBox(width: AppDimens.gap10),
               Expanded(child: record),
             ],
           );
         }
         return Column(
           children: [
-            playAll!,
+            playAll,
             SizedBox(height: AppDimens.sm),
             record,
           ],

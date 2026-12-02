@@ -85,4 +85,37 @@ abstract final class AppTextStyles {
   /// Count badges (story counts), the named 13sp exception.
   static TextStyle get countBadge =>
       TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700);
+
+  // Family tree (artboard Family). The tree is drawn art, zoomed by the
+  // user, so its labels follow the artboard sizes (the named exceptions to
+  // the 15sp floor are the 13 and 14 pt pills and legend).
+
+  /// `.node .ph`: the initial inside a node, 700 24/24.
+  static TextStyle get nodeInitial => TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: const [AppFonts.arabic],
+    fontSize: 24.sp,
+    fontWeight: FontWeight.w700,
+    height: 1,
+  );
+
+  /// `.node .nm`: a node's name, 600 15/20.
+  static TextStyle get nodeName =>
+      TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600, height: 20 / 15);
+
+  /// `.node .rl`: a node's relation, 400 15/20.
+  static TextStyle get nodeRelation =>
+      TextStyle(fontSize: 15.sp, height: 20 / 15);
+
+  /// `.pill`: the label on a rope, 600 14/23.
+  static TextStyle get ropePill =>
+      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, height: 23 / 14);
+
+  /// `.zoom`: the zoom percentage chip, 600 14/30.
+  static TextStyle get zoomChip =>
+      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, height: 30 / 14);
+
+  /// `.legend`: 500 13/18.
+  static TextStyle get treeLegend =>
+      TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500, height: 18 / 13);
 }
