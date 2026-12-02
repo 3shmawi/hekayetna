@@ -656,5 +656,41 @@
   "micPermissionBody": "Family Stories needs the microphone to record. Allow it in Settings, then try again.",
   "openSettings": "Open Settings",
   "unsavedStory": "Not saved yet",
-  "errorRecordingStopped": "Recording stopped unexpectedly. What you recorded so far is kept."
+  "errorRecordingStopped": "Recording stopped unexpectedly. What you recorded so far is kept.",
+  "storyPosition": "Position",
+  "storyPositionValue": "{position} of {total}",
+  "@storyPositionValue": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "durationSpoken": "{minutes, plural, =0{} =1{1 minute } other{{minutes} minutes }}{seconds, plural, =1{1 second} other{{seconds} seconds}}",
+  "@durationSpoken": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recordTapToContinue": "Tap to continue",
+  "recordTopicNamed": "Topic: {topic}",
+  "@recordTopicNamed": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "saveStoryWhoCanListen": "Who can listen?",
+  "visibilityOnlyMeDescription": "Private until you share it.",
+  "visibilitySelectedPeopleDescription": "Choose who in the family can listen.",
+  "visibilityWholeFamilyDescription": "Everyone in the family now. People who join later won't."
 }

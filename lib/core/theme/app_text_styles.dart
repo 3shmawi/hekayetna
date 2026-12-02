@@ -73,6 +73,11 @@ abstract final class AppTextStyles {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
+  /// The playback speed pill (`.hk-speed`): 600 14/20 in the design, 15 here
+  /// (nothing below 15sp, see above).
+  static TextStyle get speed =>
+      TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600, height: 20 / 15);
+
   /// Tab bar labels, the named 12sp exception.
   static TextStyle get tabLabel =>
       TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, height: 16 / 12);

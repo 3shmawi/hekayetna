@@ -212,13 +212,15 @@ void main() {
       final seeks = <double>[];
       await tester.pumpWidgetOnScaffold(card(onSeek: seeks.add));
       final handle = tester.ensureSemantics();
-      // position 1:12 of 2:34 = 47%.
+      // position 1:12 of 2:34.
       final sliderFinder = find.byWidgetPredicate(
         (w) => w is Semantics && (w.properties.slider ?? false),
       );
       expect(sliderFinder, findsOneWidget);
       final node = tester.getSemantics(sliderFinder);
-      expect(node.value, '47%');
+      // The artboard's aria-valuetext.
+      expect(node.label, contains('Position'));
+      expect(node.value, '1 minute 12 seconds of 2 minutes 34 seconds');
       expect(node.increasedValue, isNotEmpty);
       expect(node.decreasedValue, isNotEmpty);
       handle.dispose();

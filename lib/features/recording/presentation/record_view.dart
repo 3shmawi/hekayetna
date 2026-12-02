@@ -81,117 +81,150 @@ class RecordView extends StatelessWidget {
         tooltip: s.recordClose,
         onPressed: onClose,
       ),
-      bottom: Row(
-        children: [
-          Expanded(
-            child: AppButton.secondary(
-              label: s.recordTopic,
-              onPressed: onPickTopic,
+      actions: [
+        if (draftSaved)
+          ConstrainedBox(
+            // Never reaches the close button, even in a bigger font.
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.6,
             ),
-          ),
-          SizedBox(width: AppDimens.md),
-          Expanded(
-            child: AppButton.primary(
-              label: s.done,
-              onPressed: canFinish ? onDone : null,
-            ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          AppDimens.lg,
-          0,
-          AppDimens.lg,
-          AppDimens.lg,
-        ),
-        children: [
-          if (draftSaved)
-            Center(
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(end: AppDimens.sm),
               child: Text(
                 s.recordDraftSaved,
-                style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                // The iOS bar's slot has its own text style; keep the app font.
+                style: AppTextStyles.caption.copyWith(
+                  fontFamily: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.fontFamily,
+                  fontFamilyFallback: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.fontFamilyFallback,
+                  fontWeight: FontWeight.w500,
+                  color: hk.inkSoft,
+                ),
               ),
             ),
-          SizedBox(height: AppDimens.lg),
-          Wrap(
-            spacing: AppDimens.sm,
-            runSpacing: AppDimens.sm,
-            children: [
-              AppChip(
-                label:
-                    '${s.recordSpeaking}: ${narratorName ?? s.recordAddPerson}',
-                // Artboard Record: the narrator chip shows who is speaking.
-                selected: narratorName != null,
-                leading: narratorName == null
-                    ? null
-                    : PersonAvatar(name: narratorName!, size: AppDimens.xxl),
-                onTap: onPickNarrator,
-              ),
-              if (topicLabel != null)
-                AppChip(label: topicLabel!, selected: true, onTap: onPickTopic),
-            ],
           ),
-          if (promptText != null) ...[
-            SizedBox(height: AppDimens.lg),
-            _PromptCard(
-              text: promptText!,
-              followUp: promptFollowUp,
-              onDifferent: onDifferentQuestion,
-              onMore: buttonState == RecordButtonState.idle
-                  ? onMoreQuestions
-                  : null,
+      ],
+      // Two equal buttons, 40px from the bottom edge.
+      bottom: Padding(
+        padding: EdgeInsetsDirectional.only(bottom: AppDimens.recordBottom),
+        child: Row(
+          children: [
+            Expanded(
+              child: AppButton.secondary(
+                label: topicLabel == null
+                    ? s.recordTopic
+                    : s.recordTopicNamed(topicLabel!),
+                onPressed: onPickTopic,
+              ),
+            ),
+            SizedBox(width: AppDimens.md),
+            Expanded(
+              child: AppButton.primary(
+                label: s.done,
+                onPressed: canFinish ? onDone : null,
+              ),
             ),
           ],
-          SizedBox(height: AppDimens.xl),
-          Center(
-            child: Text(
-              _format(elapsed),
-              style: AppTextStyles.timer,
-              textDirection: TextDirection.ltr,
-            ),
-          ),
-          SizedBox(height: AppDimens.sm),
-          Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (recording)
-                  Container(
-                    width: AppDimens.md,
-                    height: AppDimens.md,
-                    margin: EdgeInsetsDirectional.only(end: AppDimens.sm),
-                    decoration: BoxDecoration(
-                      color: hk.record,
-                      shape: BoxShape.circle,
+        ),
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                AppDimens.lg,
+                AppDimens.sm,
+                AppDimens.lg,
+                AppDimens.lg,
+              ),
+              child: Column(
+                children: [
+                  AppChip(
+                    label:
+                        '${s.recordSpeaking}: '
+                        '${narratorName ?? s.recordAddPerson}',
+                    // Artboard Record: the narrator chip shows who is
+                    // speaking.
+                    selected: narratorName != null,
+                    leading: narratorName == null
+                        ? null
+                        : PersonAvatar(
+                            name: narratorName!,
+                            size: AppDimens.avatarChip,
+                          ),
+                    onTap: onPickNarrator,
+                  ),
+                  if (promptText != null) ...[
+                    SizedBox(height: AppDimens.xl),
+                    _PromptCard(
+                      text: promptText!,
+                      followUp: promptFollowUp,
+                      onDifferent: onDifferentQuestion,
+                      onMore: buttonState == RecordButtonState.idle
+                          ? onMoreQuestions
+                          : null,
+                    ),
+                  ],
+                  // `.hk-record`: the timer, status, meter and button sit in
+                  // the middle of what is left.
+                  Expanded(
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _format(elapsed),
+                            style: AppTextStyles.timer.copyWith(
+                              letterSpacing: 0.88,
+                            ),
+                            textDirection: TextDirection.ltr,
+                          ),
+                          SizedBox(height: AppDimens.lg),
+                          _Status(state: buttonState),
+                          if (note != null) ...[
+                            SizedBox(height: AppDimens.sm),
+                            Text(
+                              note!,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.caption.copyWith(
+                                color: hk.inkSoft,
+                              ),
+                            ),
+                          ],
+                          if (buttonState != RecordButtonState.paused) ...[
+                            SizedBox(height: AppDimens.lg),
+                            _LevelMeter(levels: levels, active: recording),
+                          ],
+                          SizedBox(height: AppDimens.lg),
+                          RecordButton(state: buttonState, onPressed: onToggle),
+                          if (buttonState == RecordButtonState.paused) ...[
+                            SizedBox(height: AppDimens.lg),
+                            Text(
+                              s.recordTapToContinue,
+                              style: AppTextStyles.caption.copyWith(
+                                color: hk.inkSoft,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
-                Text(switch (buttonState) {
-                  RecordButtonState.idle => s.tapToStart,
-                  RecordButtonState.recording => s.recordingStatus,
-                  RecordButtonState.paused => s.recordingPausedStatus,
-                }, style: AppTextStyles.label.copyWith(color: hk.inkSoft)),
-              ],
+                  if (onUpload != null &&
+                      buttonState == RecordButtonState.idle) ...[
+                    SizedBox(height: AppDimens.lg),
+                    _UploadRow(onUpload: onUpload!, uploading: uploading),
+                  ],
+                ],
+              ),
             ),
           ),
-          if (note != null) ...[
-            SizedBox(height: AppDimens.sm),
-            Text(
-              note!,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
-            ),
-          ],
-          SizedBox(height: AppDimens.lg),
-          _LevelMeter(levels: levels, active: recording),
-          SizedBox(height: AppDimens.lg),
-          Center(
-            child: RecordButton(state: buttonState, onPressed: onToggle),
-          ),
-          if (onUpload != null && buttonState == RecordButtonState.idle) ...[
-            SizedBox(height: AppDimens.xl),
-            _UploadRow(onUpload: onUpload!, uploading: uploading),
-          ],
         ],
       ),
     );
@@ -201,6 +234,40 @@ class RecordView extends StatelessWidget {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return d.inHours > 0 ? '${d.inHours}:$m:$sec' : '$m:$sec';
+  }
+}
+
+/// `.hk-status`: a dot and the state, in terracotta while recording and in
+/// the paused style otherwise.
+class _Status extends StatelessWidget {
+  const _Status({required this.state});
+
+  final RecordButtonState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    final hk = context.hk;
+    final recording = state == RecordButtonState.recording;
+    final idle = state == RecordButtonState.idle;
+    final color = recording ? hk.record : hk.inkSoft;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!idle)
+          Container(
+            width: AppDimens.statusDot,
+            height: AppDimens.statusDot,
+            margin: EdgeInsetsDirectional.only(end: AppDimens.sm),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+        Text(switch (state) {
+          RecordButtonState.idle => s.tapToStart,
+          RecordButtonState.recording => s.recordingStatus,
+          RecordButtonState.paused => s.recordingPausedStatus,
+        }, style: AppTextStyles.label.copyWith(color: color)),
+      ],
+    );
   }
 }
 
@@ -257,46 +324,49 @@ class _PromptCard extends StatelessWidget {
     final hk = context.hk;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        color: Theme.of(context).colorScheme.surface,
         border: Border.all(color: hk.line),
         borderRadius: BorderRadius.circular(AppDimens.radiusLg),
       ),
-      child: Padding(
-        padding: EdgeInsets.all(AppDimens.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              s.recordAskLabel,
-              style: AppTextStyles.label.copyWith(color: hk.inkSoft),
-            ),
-            SizedBox(height: AppDimens.xs),
-            Text(text, style: AppTextStyles.bodyLarge),
-            if (followUp != null) ...[
-              SizedBox(height: AppDimens.xs),
-              Text(
-                s.recordThen(followUp!),
-                style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
-              ),
+      child: SizedBox(
+        width: double.infinity,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDimens.xl - AppDimens.xs,
+            vertical: AppDimens.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppSectionLabel(s.recordAskLabel),
+              SizedBox(height: AppDimens.xs * 1.5),
+              Text(text, style: AppTextStyles.title),
+              if (followUp != null) ...[
+                SizedBox(height: AppDimens.xs * 1.5),
+                Text(
+                  s.recordThen(followUp!),
+                  style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
+                ),
+              ],
+              if (onDifferent != null || onMore != null)
+                _CardLinks(
+                  more: onMore == null
+                      ? null
+                      : AppButton.text(
+                          label: s.promptsTitle,
+                          wrap: true,
+                          onPressed: onMore,
+                        ),
+                  different: onDifferent == null
+                      ? null
+                      : AppButton.text(
+                          label: s.recordDifferentQuestion,
+                          wrap: true,
+                          onPressed: onDifferent,
+                        ),
+                ),
             ],
-            if (onDifferent != null || onMore != null)
-              _CardLinks(
-                more: onMore == null
-                    ? null
-                    : AppButton.text(
-                        label: s.promptsTitle,
-                        wrap: true,
-                        onPressed: onMore,
-                      ),
-                different: onDifferent == null
-                    ? null
-                    : AppButton.text(
-                        label: s.recordDifferentQuestion,
-                        wrap: true,
-                        onPressed: onDifferent,
-                      ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -320,27 +390,31 @@ class _LevelMeter extends StatelessWidget {
         levels.length > kLevelBars ? levels.length - kLevelBars : 0,
       ),
     ];
-    final maxHeight = AppDimens.xxxl;
+    // `.hk-wave` at 260x48: pill bars, 3px apart.
+    final maxHeight = AppDimens.meterHeight;
     final minHeight = AppDimens.xs;
+    final gap = AppDimens.xs * 0.75;
+    final barWidth = (AppDimens.meterWidth - 2 * gap * kLevelBars) / kLevelBars;
     return Semantics(
       label: context.l10n.recordMeterLabel,
       child: ExcludeSemantics(
         child: SizedBox(
           height: maxHeight,
+          width: AppDimens.meterWidth,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (final v in padded)
                 Container(
-                  width: AppDimens.sm,
+                  width: barWidth,
                   height:
                       minHeight + (maxHeight - minHeight) * v.clamp(0.0, 1.0),
-                  margin: EdgeInsets.symmetric(horizontal: AppDimens.xs / 2),
+                  margin: EdgeInsets.symmetric(horizontal: gap),
                   decoration: BoxDecoration(
                     color: active
                         ? Theme.of(context).colorScheme.primary
                         : hk.line,
-                    borderRadius: BorderRadius.circular(AppDimens.radiusSm),
+                    borderRadius: BorderRadius.circular(AppDimens.radiusPill),
                   ),
                 ),
             ],

@@ -1,6 +1,8 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/play_pause_icon.dart';
+import 'package:family_stories/core/ui/wave_bars.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -23,6 +25,7 @@ class AudioPlayerCard extends StatelessWidget {
     this.name,
     this.nameDirection,
     this.isLoading = false,
+    this.seed = '',
     super.key,
   });
 
@@ -57,8 +60,11 @@ class AudioPlayerCard extends StatelessWidget {
   final ValueChanged<double> onSeek;
   final VoidCallback onSpeed;
 
-  /// Bar heights, 0..1.
+  /// Bar heights, 0..1. Empty draws a steady pattern from [seed].
   final List<double> waveform;
+
+  /// Picks the pattern for a story with no waveform (its id).
+  final String seed;
 
   double get _progress {
     final p = _parse(position) / _parse(duration);
@@ -124,6 +130,9 @@ class AudioPlayerCard extends StatelessWidget {
                 Expanded(
                   child: _WaveformScrubber(
                     waveform: waveform,
+                    seed: seed,
+                    position: position,
+                    duration: duration,
                     progress: progress,
                     onSeek: onSeek,
                   ),
@@ -226,37 +235,26 @@ extension on AudioPlayerCard {
             SizedBox(height: AppDimens.lg),
             _WaveformScrubber(
               waveform: waveform,
+              seed: seed,
+              position: position,
+              duration: duration,
               progress: progress,
               onSeek: onSeek,
-              // Bars need the room; the plain track does not.
-              height: waveform.isEmpty ? AppDimens.targetMin : null,
+              height: AppDimens.xxxl * 40 / 48,
             ),
-            SizedBox(height: AppDimens.xs),
+            SizedBox(height: AppDimens.lg - _speedInset),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  position,
-                  style: AppTextStyles.caption.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                Padding(
+                  padding: EdgeInsets.only(top: _speedInset),
+                  child: Text(position, style: _timeStyle(context)),
                 ),
-                Expanded(
-                  child: Center(
-                    child: TextButton(
-                      onPressed: onSpeed,
-                      child: Text(
-                        speed,
-                        textDirection: TextDirection.ltr,
-                        style: AppTextStyles.label,
-                      ),
-                    ),
-                  ),
-                ),
-                Text(
-                  duration,
-                  style: AppTextStyles.caption.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                _SpeedPill(speed: speed, onSpeed: onSpeed),
+                Padding(
+                  padding: EdgeInsets.only(top: _speedInset),
+                  child: Text(duration, style: _timeStyle(context)),
                 ),
               ],
             ),
@@ -267,15 +265,78 @@ extension on AudioPlayerCard {
   }
 }
 
+/// Half the gap between the speed pill (36) and its 48px tap target.
+double get _speedInset => AppDimens.xs * 1.5;
+
+TextStyle _timeStyle(BuildContext context) => AppTextStyles.caption.copyWith(
+  color: context.hk.inkSoft,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
+
+/// The Design System `.hk-speed` pill: 36px high, bordered, 48px to tap.
+class _SpeedPill extends StatelessWidget {
+  const _SpeedPill({required this.speed, required this.onSpeed});
+
+  final String speed;
+  final VoidCallback onSpeed;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    return Semantics(
+      button: true,
+      label: '${s.storySpeedLabel} $speed',
+      child: InkWell(
+        onTap: onSpeed,
+        borderRadius: BorderRadius.circular(AppDimens.radiusPill),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: AppDimens.targetMin,
+            minWidth: AppDimens.targetMin,
+          ),
+          child: Center(
+            child: Container(
+              constraints: BoxConstraints(
+                minHeight: AppDimens.targetMin * 0.75,
+              ),
+              padding: EdgeInsets.symmetric(horizontal: AppDimens.md),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppDimens.radiusPill),
+                border: Border.all(color: context.hk.line),
+              ),
+              child: ExcludeSemantics(
+                child: Text(
+                  speed,
+                  textDirection: TextDirection.ltr,
+                  style: AppTextStyles.speed,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _WaveformScrubber extends StatelessWidget {
   const _WaveformScrubber({
     required this.waveform,
+    required this.seed,
+    required this.position,
+    required this.duration,
     required this.progress,
     required this.onSeek,
     this.height,
   });
 
   final List<double> waveform;
+  final String seed;
+
+  /// Already formatted ("1:12"), for the spoken value.
+  final String position;
+  final String duration;
   final double progress;
   final ValueChanged<double> onSeek;
 
@@ -290,104 +351,57 @@ class _WaveformScrubber extends StatelessWidget {
     onSeek(dx.clamp(0.0, 1.0));
   }
 
+  /// "1 minute 12 seconds", as the artboard's `aria-valuetext` says it.
+  static String _spoken(AppLocalizations s, String mmss) {
+    final parts = mmss.split(':');
+    if (parts.length != 2) return mmss;
+    return s.durationSpoken(
+      int.tryParse(parts[0]) ?? 0,
+      int.tryParse(parts[1]) ?? 0,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final s = context.l10n;
     return Semantics(
       slider: true,
-      value: '${(progress * 100).round()}%',
+      label: s.storyPosition,
+      value: s.storyPositionValue(_spoken(s, position), _spoken(s, duration)),
       increasedValue: '${(((progress + 0.05).clamp(0.0, 1.0)) * 100).round()}%',
       decreasedValue: '${(((progress - 0.05).clamp(0.0, 1.0)) * 100).round()}%',
       onIncrease: () => onSeek((progress + 0.05).clamp(0.0, 1.0)),
       onDecrease: () => onSeek((progress - 0.05).clamp(0.0, 1.0)),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final direction = Directionality.of(context);
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (d) =>
-                _seekAt(d.localPosition, constraints.maxWidth, direction),
-            onHorizontalDragUpdate: (d) =>
-                _seekAt(d.localPosition, constraints.maxWidth, direction),
-            child: SizedBox(
-              height: height ?? AppDimens.playButton,
-              child: CustomPaint(
-                key: const Key('waveform-scrubber'),
-                size: Size(
-                  constraints.maxWidth,
-                  height ?? AppDimens.playButton,
-                ),
-                painter: _WaveformPainter(
-                  waveform: waveform,
-                  progress: progress,
-                  played: scheme.primary,
-                  rest: scheme.outlineVariant,
-                  direction: Directionality.of(context),
+      child: ExcludeSemantics(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final direction = Directionality.of(context);
+            final h = height ?? AppDimens.playButton;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) =>
+                  _seekAt(d.localPosition, constraints.maxWidth, direction),
+              onHorizontalDragUpdate: (d) =>
+                  _seekAt(d.localPosition, constraints.maxWidth, direction),
+              child: SizedBox(
+                height: h,
+                child: CustomPaint(
+                  key: const Key('waveform-scrubber'),
+                  size: Size(constraints.maxWidth, h),
+                  painter: WaveBars(
+                    heights: waveform.isEmpty ? pseudoWaveform(seed) : waveform,
+                    progress: progress,
+                    played: scheme.primary,
+                    rest: scheme.outlineVariant,
+                    direction: direction,
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
-}
-
-class _WaveformPainter extends CustomPainter {
-  _WaveformPainter({
-    required this.waveform,
-    required this.progress,
-    required this.played,
-    required this.rest,
-    required this.direction,
-  });
-
-  final List<double> waveform;
-  final double progress;
-  final Color played;
-  final Color rest;
-  final TextDirection direction;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (waveform.isEmpty) {
-      // No waveform data yet: a plain progress track of the same height.
-      final track = Paint()
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = size.height / 8;
-      final y = size.height / 2;
-      final rtl = direction == TextDirection.rtl;
-      final startX = rtl ? size.width : 0.0;
-      final endX = rtl ? 0.0 : size.width;
-      canvas
-        ..drawLine(Offset(startX, y), Offset(endX, y), track..color = rest)
-        ..drawLine(
-          Offset(startX, y),
-          Offset(startX + (endX - startX) * progress, y),
-          track..color = played,
-        );
-      return;
-    }
-    final count = waveform.length;
-    final barWidth = size.width / (count * 1.5);
-    final paint = Paint()..strokeCap = StrokeCap.round;
-    for (var i = 0; i < count; i++) {
-      final t = count == 1 ? 0.0 : i / (count - 1);
-      // Reading direction: the story starts at the start edge, so in RTL
-      // the first bar is on the right.
-      final logicalT = direction == TextDirection.rtl ? 1 - t : t;
-      final x = logicalT * (size.width - barWidth) + barWidth / 2;
-      final h = (waveform[i].clamp(0.08, 1.0)) * size.height;
-      paint.color = t <= progress ? played : rest;
-      canvas.drawLine(
-        Offset(x, (size.height - h) / 2),
-        Offset(x, (size.height + h) / 2),
-        paint..strokeWidth = barWidth,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WaveformPainter old) =>
-      old.progress != progress || old.waveform != waveform;
 }

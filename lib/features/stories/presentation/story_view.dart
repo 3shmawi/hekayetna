@@ -2,7 +2,6 @@ import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
-import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
@@ -94,29 +93,17 @@ class StoryView extends StatelessWidget {
         ],
       ],
       body: ListView(
-        padding: EdgeInsets.all(AppDimens.lg),
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppDimens.lg,
+          0,
+          AppDimens.lg,
+          AppDimens.lg,
+        ),
         children: [
           if (story.topic != null)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: context.hk.line),
-                  borderRadius: BorderRadius.circular(AppDimens.radiusPill),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppDimens.md,
-                    vertical: AppDimens.xs,
-                  ),
-                  child: Text(
-                    topicLabel(s, story.topic!),
-                    style: AppTextStyles.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
+              child: AppTag(topicLabel(s, story.topic!)),
             ),
           SizedBox(height: AppDimens.sm),
           Text(
@@ -129,13 +116,14 @@ class StoryView extends StatelessWidget {
             Text(
               meta,
               textDirection: contentDirection(meta),
-              style: AppTextStyles.caption.copyWith(
+              style: AppTextStyles.body.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
           ],
-          SizedBox(height: AppDimens.lg),
+          SizedBox(height: AppDimens.section),
           AudioPlayerCard(
+            seed: story.id,
             subtitle: s.storyTold(narratorName),
             eyebrow: s.storyToldLabel,
             name: narratorName,
@@ -150,7 +138,7 @@ class StoryView extends StatelessWidget {
               Duration(milliseconds: (total.inMilliseconds * fraction).round()),
             ),
             onSpeed: onSpeed,
-            // Older stories have no waveform: the card draws a plain track.
+            // Older stories have no waveform: the card draws a steady pattern.
             waveform: [
               for (final v in story.waveform ?? const <int>[]) v / 100,
             ],
@@ -163,7 +151,7 @@ class StoryView extends StatelessWidget {
             ),
           ],
           if (story.description != null && story.description!.isNotEmpty) ...[
-            SizedBox(height: AppDimens.lg),
+            SizedBox(height: AppDimens.section),
             Text(
               story.description!,
               textDirection: contentDirection(story.description!),
@@ -171,20 +159,23 @@ class StoryView extends StatelessWidget {
             ),
           ],
           if (people.isNotEmpty) ...[
-            SizedBox(height: AppDimens.lg),
+            SizedBox(height: AppDimens.section),
             AppSectionLabel(s.storyInThisStory),
-            SizedBox(height: AppDimens.sm),
+            SizedBox(height: AppDimens.md - AppDimens.xs / 2),
             Wrap(
               spacing: AppDimens.sm,
               runSpacing: AppDimens.sm,
               children: [
-                for (final p in people)
+                for (final (i, p) in people.indexed)
                   AppChip(
                     label: p.fullName,
                     selected: false,
                     leading: PersonAvatar(
                       name: p.fullName,
-                      size: AppDimens.iconMd,
+                      size: AppDimens.avatarChip,
+                      tone: i.isOdd
+                          ? PersonAvatarTone.terracotta
+                          : PersonAvatarTone.olive,
                     ),
                     onTap: () => onPersonTap?.call(p),
                   ),
@@ -192,39 +183,13 @@ class StoryView extends StatelessWidget {
             ),
           ],
           if (photos != null) ...[
-            SizedBox(height: AppDimens.lg),
+            SizedBox(height: AppDimens.section),
             AppSectionLabel(s.photos),
             SizedBox(height: AppDimens.sm),
             photos!,
           ],
-          SizedBox(height: AppDimens.lg),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(AppDimens.radiusMd),
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(AppDimens.md),
-              child: Row(
-                children: [
-                  Icon(
-                    AdaptiveIcons.lock(context),
-                    size: AppDimens.iconMd,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                  SizedBox(width: AppDimens.sm),
-                  Expanded(
-                    child: Text(
-                      visibilityNote,
-                      style: AppTextStyles.caption.copyWith(
-                        color: scheme.onPrimaryContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          SizedBox(height: AppDimens.section),
+          ConsequenceBox(text: visibilityNote),
         ],
       ),
     );

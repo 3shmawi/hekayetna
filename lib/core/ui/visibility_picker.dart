@@ -1,18 +1,20 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/consequence_box.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// Who can listen (Design System card): three large options and, under the
-/// choice, one plain sentence that says exactly who will hear it. Sharing
-/// is explicit snapshots, never dynamic whole-family access.
+/// Who can listen (Design System `.hk-vis`): three option cards, each with a
+/// radio, a name and one line of explanation, and under them one plain
+/// sentence that says exactly who will hear it. Sharing is explicit
+/// snapshots, never dynamic whole-family access.
 class VisibilityPicker extends StatelessWidget {
   const VisibilityPicker({
     required this.value,
     required this.onChanged,
     required this.consequenceText,
-    this.filled,
+    this.selectedPeople,
     super.key,
   });
 
@@ -22,40 +24,51 @@ class VisibilityPicker extends StatelessWidget {
   /// e.g. "3 people can hear this: Mama, Omar, Nour."
   final String consequenceText;
 
-  /// Optional filled-selection look (auth/SaveStory theme): colors for the
-  /// selected card and the card text. Null keeps the app-wide look.
-  final VisibilityFill? filled;
+  /// Shown right under the "Selected people" card while it is chosen: the
+  /// chips to pick the people from.
+  final Widget? selectedPeople;
 
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    final hk = context.hk;
-    final options = <(StoryVisibility, String)>[
-      (StoryVisibility.onlyMe, s.visibilityOnlyMe),
-      (StoryVisibility.selectedPeople, s.visibilitySelectedPeople),
-      (StoryVisibility.wholeFamily, s.visibilityWholeFamily),
+    final options = <(StoryVisibility, String, String)>[
+      (
+        StoryVisibility.onlyMe,
+        s.visibilityOnlyMe,
+        s.visibilityOnlyMeDescription,
+      ),
+      (
+        StoryVisibility.selectedPeople,
+        s.visibilitySelectedPeople,
+        s.visibilitySelectedPeopleDescription,
+      ),
+      (
+        StoryVisibility.wholeFamily,
+        s.visibilityWholeFamily,
+        s.visibilityWholeFamilyDescription,
+      ),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (option, label) in options) ...[
-          _VisibilityOption(
+        for (final (option, label, description) in options) ...[
+          VisibilityOptionCard(
             label: label,
+            description: description,
             selected: value == option,
-            fill: filled,
-            detail: value == option ? consequenceText : null,
+            hint: value == option ? consequenceText : null,
             onTap: () => onChanged(option),
           ),
-          SizedBox(height: AppDimens.sm),
+          if (option == StoryVisibility.selectedPeople &&
+              value == option &&
+              selectedPeople != null) ...[
+            SizedBox(height: AppDimens.md),
+            selectedPeople!,
+          ],
+          SizedBox(height: AppDimens.md),
         ],
-        if (filled == null) ...[
-          SizedBox(height: AppDimens.sm),
-          Text(
-            consequenceText,
-            style: AppTextStyles.body.copyWith(color: hk.inkSoft),
-          ),
-        ],
+        ConsequenceBox(text: consequenceText),
       ],
     );
   }
@@ -63,121 +76,111 @@ class VisibilityPicker extends StatelessWidget {
 
 enum StoryVisibility { onlyMe, selectedPeople, wholeFamily }
 
-/// Colors for the filled selected card.
-class VisibilityFill {
-  const VisibilityFill({
-    required this.selected,
-    required this.onSelected,
-    required this.idle,
-    required this.onIdle,
-    required this.serif,
-  });
-  final Color selected;
-  final Color onSelected;
-  final Color idle;
-  final Color onIdle;
-  final String serif;
-}
-
-class _VisibilityOption extends StatelessWidget {
-  const _VisibilityOption({
+/// One `.hk-vis__opt` card: a radio, the name and its description.
+class VisibilityOptionCard extends StatelessWidget {
+  const VisibilityOptionCard({
     required this.label,
+    required this.description,
     required this.selected,
     required this.onTap,
-    this.fill,
-    this.detail,
+    this.hint,
+    super.key,
   });
 
-  final VisibilityFill? fill;
-
-  /// Filled look only: the real consequence sentence, inside the selected card.
-  final String? detail;
   final String label;
+  final String description;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Read after the name when this option is the chosen one.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final hk = context.hk;
+    final radius = BorderRadius.circular(AppDimens.radiusLg);
     return Semantics(
       button: true,
       selected: selected,
+      inMutuallyExclusiveGroup: true,
       label: label,
-      hint: selected ? detail : null,
+      hint: hint ?? description,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+          borderRadius: radius,
           child: Container(
             constraints: BoxConstraints(minHeight: AppDimens.targetMin),
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDimens.lg,
-              vertical: AppDimens.md,
-            ),
+            padding: EdgeInsets.all(AppDimens.lg),
             decoration: BoxDecoration(
-              color: fill != null
-                  ? (selected ? fill!.selected : fill!.idle)
-                  : (selected ? scheme.primaryContainer : scheme.surface),
-              border: fill != null
-                  ? null
-                  : Border.all(
-                      color: selected ? scheme.primary : scheme.outlineVariant,
-                      width: selected ? 2 : 1,
-                    ),
-              borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+              color: selected ? scheme.primaryContainer : scheme.surface,
+              border: Border.all(
+                color: selected ? scheme.primary : hk.line,
+                width: 1.5,
+              ),
+              borderRadius: radius,
             ),
-            alignment: AlignmentDirectional.centerStart,
             child: ExcludeSemantics(
-              child: fill == null
-                  ? Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.label,
-                    )
-                  : Row(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(top: AppDimens.xs / 2),
+                    child: _Radio(selected: selected),
+                  ),
+                  SizedBox(width: AppDimens.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                label,
-                                style: AppTextStyles.label.copyWith(
-                                  color: selected
-                                      ? fill!.onSelected
-                                      : fill!.onIdle,
-                                  fontFamily: selected ? fill!.serif : null,
-                                  fontFamilyFallback: const ['Cairo'],
-                                  fontWeight: selected ? FontWeight.w600 : null,
-                                ),
-                              ),
-                              if (selected && detail != null) ...[
-                                SizedBox(height: AppDimens.xs),
-                                Text(
-                                  detail!,
-                                  style: AppTextStyles.caption.copyWith(
-                                    color: fill!.onSelected,
-                                  ),
-                                ),
-                              ],
-                            ],
+                        Text(
+                          label,
+                          style: AppTextStyles.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            height: 24 / 17,
                           ),
                         ),
-                        SizedBox(width: AppDimens.sm),
-                        Icon(
-                          selected
-                              ? Icons.check_circle
-                              : Icons.radio_button_unchecked,
-                          size: AppDimens.iconMd,
-                          color: selected ? fill!.onSelected : fill!.onIdle,
+                        SizedBox(height: AppDimens.xs),
+                        Text(
+                          description,
+                          style: AppTextStyles.caption.copyWith(
+                            color: hk.inkSoft,
+                          ),
                         ),
                       ],
                     ),
+                  ),
+                ],
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `.hk-vis__radio`: a 22px ring; the chosen one has a thick olive ring.
+class _Radio extends StatelessWidget {
+  const _Radio({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = AppDimens.iconMd - AppDimens.xs / 2;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected
+              ? Theme.of(context).colorScheme.primary
+              : context.hk.inkSoft,
+          width: selected ? size / 3 : 2,
         ),
       ),
     );

@@ -38,7 +38,7 @@ import 'real_font_screens_test.dart' show loadRealFonts;
 /// bar, so a story someone else recorded had no back button.
 
 /// Cupertino icons from the package, so iOS shots show real glyphs.
-Future<void> _loadCupertinoIcons() async {
+Future<void> loadCupertinoIcons() async {
   final config =
       jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
           as Map<String, dynamic>;
@@ -104,7 +104,7 @@ Future<void> _pump(
 void main() {
   setUp(() async {
     await loadRealFonts();
-    await _loadCupertinoIcons();
+    await loadCupertinoIcons();
     demoModeSignedInOverride = true;
     Auth.user.value = null;
   });

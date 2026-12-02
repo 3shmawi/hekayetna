@@ -39,7 +39,15 @@ abstract final class AppDimens {
   static double get recordButton => 96.r;
 
   /// The record button's breathing halo.
-  static double get recordHalo => 140.r;
+  static double get recordHalo => 150.r;
+
+  /// The live level meter (`.hk-wave` 260x48) and the status dot.
+  static double get meterWidth => 260.w;
+  static double get meterHeight => 48.h;
+  static double get statusDot => 10.r;
+
+  /// Space under the recording screen's two buttons.
+  static double get recordBottom => 40.w;
 
   /// Tab bar (`.tabs`): 96 in all, 8 above, at least 28 below; 26px icons;
   /// the record button is 64 (4px border), 28px icon, raised by 28.
@@ -59,6 +67,15 @@ abstract final class AppDimens {
 
   /// The story card's play glyph (`.hk-card__play svg`).
   static double get playIcon => 22.r;
+
+  /// The consequence box's lock (`.hk-consequence`).
+  static double get iconSm => 20.r;
+
+  /// The avatar inside a person chip (`.hk-chip .hk-avatar`).
+  static double get avatarChip => 38.r;
+
+  /// Between the blocks of a story page and the save screen's sections.
+  static double get section => 20.w;
 
   /// Bottom sheets (`showAppSheet`): the grab handle, the blur behind
   /// glass, and the most of the screen height they take.

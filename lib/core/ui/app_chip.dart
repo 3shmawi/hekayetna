@@ -66,9 +66,12 @@ class AppChip extends StatelessWidget {
             constraints: BoxConstraints(
               minHeight: filter ? AppDimens.chipHeight : AppDimens.targetMin,
             ),
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDimens.lg,
-              vertical: filter ? 0 : AppDimens.xs,
+            // `.hk-chip`: with an avatar the pill hugs it (4px at its side).
+            padding: EdgeInsetsDirectional.fromSTEB(
+              leading == null ? AppDimens.lg : AppDimens.xs,
+              filter ? 0 : AppDimens.xs,
+              AppDimens.lg,
+              filter ? 0 : AppDimens.xs,
             ),
             decoration: BoxDecoration(
               color: background,

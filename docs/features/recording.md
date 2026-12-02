@@ -162,3 +162,19 @@ WhatsApp audio saved to Files, an old cassette transfer).
 - On save, a take (joined recording or imported file) over 100 MB (`AudioFormat.maxBytes`) fails as "too large" before any upload; the draft is kept. A failed attempt deletes only the joined temp copy, never segments or an imported file.
 - The audio upload is tried once with a size-aware timeout (at least 2 minutes, 32 KB/s, at most 15 minutes), so a slow upload is never doubled by a retry. Size checks and deletes retry once with a 30 s timeout. Storage errors map by status (413 too large, 409 conflict, 400/401/403 unauthorized, 404 not found, 5xx server).
 - While a save runs, Delete, Record again and Back are disabled (Back shows "Wait until the story is saved").
+
+## Look (design parity)
+- **Record screen** (artboards `Record`, `RecordArDark`): close X at the start
+  and "Draft saved on this phone" at the end of the header; the "Speaking"
+  chip centred; the question card (surface, 1px line, eyebrow, 21/28 question,
+  follow-up); the timer, status (red dot while recording), a 260x48 level
+  meter and the 150px halo centred in the space that is left; paused shows the
+  mic button and "Tap to continue" instead of the meter. Topic and Done are
+  two equal buttons 40px from the bottom; the topic name is in the Topic
+  button's label ("Topic: Childhood"), not a second chip.
+- **Save screen** (artboard `WhoCanListen`): the take card, the Title field,
+  tags for narrator, topic and length, "Who can listen?" with the `.hk-vis`
+  option cards (name + description; the people chips appear under "Selected
+  people"), the `ConsequenceBox`, then the optional details (description,
+  date, year, topic, narrators, people mentioned, photos). The theme is the
+  app's own (no separate auth palette).
