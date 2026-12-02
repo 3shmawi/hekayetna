@@ -76,20 +76,21 @@ class _AppTextFieldState extends State<AppTextField> {
         ? scheme.primary
         : hk.line;
     final multiline = widget.maxLines != 1;
-    final textStyle = AppTextStyles.bodyLarge.copyWith(color: scheme.onSurface);
+    final textStyle = AppTextStyles.body.copyWith(color: scheme.onSurface);
     const none = InputBorder.none;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: AppDimens.xs,
-            bottom: AppDimens.sm,
-          ),
+          padding: EdgeInsetsDirectional.only(bottom: AppDimens.xs * 1.5),
           child: ExcludeSemantics(
             child: Text(
               widget.label,
-              style: AppTextStyles.label.copyWith(color: hk.inkSoft),
+              // 600 15/21 in ink, as the artboard's label.
+              style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
             ),
           ),
         ),
@@ -100,9 +101,10 @@ class _AppTextFieldState extends State<AppTextField> {
           child: AnimatedContainer(
             duration: AppMotion.of(context, AppMotion.fast),
             curve: AppMotion.standard,
-            constraints: BoxConstraints(minHeight: AppDimens.targetMin),
+            constraints: BoxConstraints(minHeight: AppDimens.buttonHeight),
             decoration: BoxDecoration(
-              color: scheme.surface,
+              // surface-raised
+              color: scheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(AppDimens.radiusMd),
               border: Border.all(
                 color: borderColor,

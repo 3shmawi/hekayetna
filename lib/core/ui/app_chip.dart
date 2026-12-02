@@ -63,9 +63,12 @@ class AppChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppDimens.radiusPill),
           child: Container(
             constraints: BoxConstraints(minHeight: AppDimens.targetMin),
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDimens.lg,
-              vertical: AppDimens.xs,
+            // `.hk-chip`: with an avatar the pill hugs it (4px at its side).
+            padding: EdgeInsetsDirectional.fromSTEB(
+              leading == null ? AppDimens.lg : AppDimens.xs,
+              AppDimens.xs,
+              AppDimens.lg,
+              AppDimens.xs,
             ),
             decoration: BoxDecoration(
               color: background,

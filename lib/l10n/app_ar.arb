@@ -470,5 +470,41 @@
   "micPermissionBody": "التطبيق محتاج الميكروفون عشان يسجّل. اسمح بيه من الإعدادات وجرّب تاني.",
   "openSettings": "افتح الإعدادات",
   "unsavedStory": "لسه ماتحفظتش",
-  "errorRecordingStopped": "التسجيل وقف فجأة. اللي سجّلته لحد دلوقتي محفوظ."
+  "errorRecordingStopped": "التسجيل وقف فجأة. اللي سجّلته لحد دلوقتي محفوظ.",
+  "storyPosition": "مكان التشغيل",
+  "storyPositionValue": "{position} من {total}",
+  "@storyPositionValue": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "durationSpoken": "{minutes, plural, =0{} =1{دقيقة } =2{دقيقتين } few{{minutes} دقايق } other{{minutes} دقيقة }}{seconds, plural, =1{ثانية} =2{ثانيتين} few{{seconds} ثواني} other{{seconds} ثانية}}",
+  "@durationSpoken": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recordTapToContinue": "دوس عشان تكمّل",
+  "recordTopicNamed": "الموضوع: {topic}",
+  "@recordTopicNamed": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "saveStoryWhoCanListen": "مين يقدر يسمع؟",
+  "visibilityOnlyMeDescription": "خاصة بيك لحد ما تشاركها.",
+  "visibilitySelectedPeopleDescription": "اختار مين من العيلة يقدر يسمع.",
+  "visibilityWholeFamilyDescription": "كل اللي في العيلة دلوقتي. اللي هيدخلوا بعد كده لأ."
 }

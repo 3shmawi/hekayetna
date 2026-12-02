@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+/// Bar heights for a story that has no waveform yet (older stories): a
+/// steady pseudo-random pattern from the story id, so the same story always
+/// draws the same bars. Values are 0.3..0.95.
+List<double> pseudoWaveform(String seed, {int count = 28}) {
+  var h = 2166136261;
+  for (final unit in seed.codeUnits) {
+    h = ((h ^ unit) * 16777619) & 0xFFFFFFFF;
+  }
+  final out = <double>[];
+  for (var i = 0; i < count; i++) {
+    h = (h * 1664525 + 1013904223) & 0xFFFFFFFF;
+    out.add(0.3 + 0.65 * ((h >> 8) & 0xFFFF) / 0xFFFF);
+  }
+  return out;
+}
+
+/// The Design System `.hk-wave`: pill bars with a 3px gap, centred on the
+/// middle line. Bars up to [progress] are drawn in [played], the rest in
+/// [rest]. [progress] null paints every bar [played] (the live meter).
+///
+/// With [barCount] null, the number of bars follows the width (about 8.5px
+/// bars) and [heights] is averaged down or stretched to fit. Bars start at
+/// the reading start edge, so they mirror in RTL.
+class WaveBars extends CustomPainter {
+  WaveBars({
+    required this.heights,
+    required this.played,
+    required this.rest,
+    required this.direction,
+    this.progress,
+    this.barCount,
+    this.gap = 3,
+  });
+
+  final List<double> heights;
+  final Color played;
+  final Color rest;
+  final TextDirection direction;
+  final double? progress;
+  final int? barCount;
+  final double gap;
+
+  /// The bar width the design draws at the card width (308px, 27 bars).
+  static double get _slot => 8.5.w + 3.w;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (heights.isEmpty || size.width <= 0) return;
+    final gap = this.gap.w;
+    final count =
+        barCount ?? ((size.width + gap) / _slot).floor().clamp(8, 200);
+    final barW = (size.width - gap * (count - 1)) / count;
+    final paint = Paint();
+    for (var i = 0; i < count; i++) {
+      final from = (i * heights.length / count).floor();
+      final to = ((i + 1) * heights.length / count).ceil().clamp(
+        from + 1,
+        heights.length,
+      );
+      var sum = 0.0;
+      for (var j = from; j < to; j++) {
+        sum += heights[j];
+      }
+      final v = (sum / (to - from)).clamp(0.08, 1.0);
+      final h = v * size.height;
+      final x = direction == TextDirection.rtl
+          ? size.width - (i + 1) * barW - i * gap
+          : i * (barW + gap);
+      final on = progress == null || (i + 0.5) / count <= progress!;
+      paint.color = on ? played : rest;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, (size.height - h) / 2, barW, h),
+          Radius.circular(barW / 2),
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(WaveBars old) =>
+      old.progress != progress ||
+      old.heights != heights ||
+      old.played != played ||
+      old.rest != rest ||
+      old.direction != direction ||
+      old.barCount != barCount;
+}
