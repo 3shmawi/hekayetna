@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:family_stories/core/device/screen_awake.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segment_recorder.dart';
+import 'package:family_stories/features/recording/data/wav_repair.dart';
 import 'package:family_stories/features/recording/domain/waveform_builder.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 
@@ -152,7 +154,10 @@ class SegmentedRecorderService implements RecorderService {
       await _saveDraft(draftId, DraftStatus.recording, [segment]);
       _segmentStartedAt = _now();
       _lastFlush = _segmentStartedAt;
-      await _recorder.start(path);
+      // A brand-new draft: speech quality from its first segment on.
+      _formatDraftId = draftId;
+      _format = SegmentFormat.speech;
+      await _recorder.start(path, format: SegmentFormat.speech);
       _startLevels();
       _emit(next.copyWith(segments: [segment]));
       _startTicker();
@@ -165,6 +170,34 @@ class SegmentedRecorderService implements RecorderService {
     } finally {
       _starting = false;
     }
+  }
+
+  String? _formatDraftId;
+  SegmentFormat? _format;
+
+  /// The format new segments of [draftId] must use: the one the draft's first
+  /// audio segment already has (an older draft may be 44.1 kHz; the joiner
+  /// refuses mixed formats), or speech quality when there is none yet.
+  Future<SegmentFormat> _formatFor(
+    String draftId,
+    List<DraftSegment> existing,
+  ) async {
+    final cached = _format;
+    if (cached != null && _formatDraftId == draftId) return cached;
+    var format = SegmentFormat.speech;
+    for (final s in existing) {
+      final layout = await WavRepair.layout(File(s.path));
+      if (layout != null) {
+        format = SegmentFormat(
+          sampleRate: layout.sampleRate,
+          channels: layout.channels,
+        );
+        break;
+      }
+    }
+    _formatDraftId = draftId;
+    _format = format;
+    return format;
   }
 
   Future<void> _bestEffortStop() async {
@@ -212,7 +245,9 @@ class SegmentedRecorderService implements RecorderService {
       await _saveDraft(draftId, DraftStatus.recording, segments);
       _segmentStartedAt = _now();
       _lastFlush = _segmentStartedAt;
-      await _recorder.start(path);
+      _formatDraftId = null; // read the draft's own format, never assume
+      final format = await _formatFor(draftId, kept);
+      await _recorder.start(path, format: format);
       _startLevels();
       _emit(next.copyWith(segments: segments, elapsed: _totalDuration(kept)));
       _startTicker();
@@ -269,7 +304,8 @@ class SegmentedRecorderService implements RecorderService {
       ];
       _segmentStartedAt = _now();
       _lastFlush = _segmentStartedAt;
-      await _recorder.start(path);
+      final format = await _formatFor(draftId, _state.segments);
+      await _recorder.start(path, format: format);
       _startLevels();
       await _saveDraft(draftId, DraftStatus.recording, segments);
       _emit(next.copyWith(segments: segments));
@@ -344,7 +380,8 @@ class SegmentedRecorderService implements RecorderService {
       final segments = [...closed, DraftSegment(path: path, durationMs: 0)];
       _segmentStartedAt = _now(); // the new segment's own start
       _lastFlush = _segmentStartedAt;
-      await _recorder.start(path);
+      final format = await _formatFor(draftId, closed);
+      await _recorder.start(path, format: format);
       if (cancelled()) {
         await _bestEffortStop(); // stop landed during start: close the mic
         return;

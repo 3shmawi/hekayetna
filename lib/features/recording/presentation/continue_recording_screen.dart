@@ -13,6 +13,7 @@ import 'package:family_stories/features/recording/presentation/continue_recordin
 import 'package:family_stories/features/recording/presentation/mic_permission.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
+import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -248,6 +249,8 @@ class _ContinueRecordingScreenState
     );
     if (sure != true || !mounted) return;
     await _stopAudio();
+    // An early upload for this take goes with it (unless a story uses it).
+    unawaited(ref.read(storySaverProvider).discardPrepared(item.id));
     await ref.read(draftStoreProvider).delete(item.id);
     await _load();
   }

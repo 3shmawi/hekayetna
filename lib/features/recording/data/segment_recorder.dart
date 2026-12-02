@@ -16,6 +16,17 @@ enum SegmentStopReason {
   error,
 }
 
+/// PCM format of a segment: sample rate and channel count (16-bit always).
+class SegmentFormat {
+  const SegmentFormat({required this.sampleRate, required this.channels});
+
+  /// Speech quality for new takes: 16 kHz mono, about 32 KB/s.
+  static const speech = SegmentFormat(sampleRate: 16000, channels: 1);
+
+  final int sampleRate;
+  final int channels;
+}
+
 abstract class SegmentRecorder {
   /// Capture ended on its own. Stops the app asked for never appear here.
   Stream<SegmentStopReason> get unexpectedStops;
@@ -23,7 +34,11 @@ abstract class SegmentRecorder {
   /// Loudness 0..1 about every 100 ms while capturing.
   Stream<double> get levels;
   Future<bool> hasPermission();
-  Future<void> start(String path);
+
+  /// Starts capture into [path]. [format] defaults to [SegmentFormat.speech];
+  /// a draft that already has segments passes its own format so the joiner
+  /// never sees mixed rates.
+  Future<void> start(String path, {SegmentFormat? format});
 
   /// Closes the current segment file and returns its path (null when the
   /// platform produced nothing).
@@ -38,12 +53,18 @@ class RecordSegmentRecorder implements SegmentRecorder {
 
   final AudioRecorder _recorder;
 
-  /// WAV PCM; 44.1 kHz and mono are the RecordConfig defaults: the spec's
-  /// fallback, because record 7.2.0 has no ADTS encoder on either platform
-  /// (verified in the pinned record_platform_interface 2.2.0). The plugin's
-  /// interruption and audio-route defaults are both `pause` (verified in the
-  /// same source), which is what the spec wants.
-  static const config = RecordConfig(encoder: AudioEncoder.wav);
+  /// WAV PCM 16-bit. `record` 7.2.0 (record_platform_interface 2.2.0)
+  /// defaults to 44.1 kHz and 2 channels; `sampleRate` and `numChannels` are
+  /// honoured by the Android WAV encoder and the iOS capture session
+  /// (verified in record_android 2.3.0 and record_darwin 2.0.0), so new takes
+  /// use [SegmentFormat.speech]. The record plugin has no ADTS encoder on
+  /// either platform, hence WAV. Its interruption and audio-route defaults are
+  /// both `pause`, which is what the spec wants.
+  static RecordConfig configFor(SegmentFormat format) => RecordConfig(
+    encoder: AudioEncoder.wav,
+    sampleRate: format.sampleRate,
+    numChannels: format.channels,
+  );
 
   @override
   Stream<SegmentStopReason> get unexpectedStops => _recorder
@@ -67,7 +88,8 @@ class RecordSegmentRecorder implements SegmentRecorder {
   Future<bool> hasPermission() => _recorder.hasPermission();
 
   @override
-  Future<void> start(String path) => _recorder.start(config, path: path);
+  Future<void> start(String path, {SegmentFormat? format}) =>
+      _recorder.start(configFor(format ?? SegmentFormat.speech), path: path);
 
   @override
   Future<String?> stop() => _recorder.stop();

@@ -35,6 +35,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 
+/// State of the early upload shown under the take card.
+enum _EarlyUpload { idle, running, ready }
+
 /// "Save the story": listen back, describe the story, choose who can listen
 /// and save. The recording stays on the phone until the story exists.
 class SaveStoryPage extends ConsumerStatefulWidget {
@@ -65,6 +68,10 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
   SavePhase? _phase;
   SavePhase? _failedPhase;
   AppFailure? _failure;
+
+  /// The early upload (StorySaver.prepare): quiet status under the take card.
+  _EarlyUpload _early = _EarlyUpload.idle;
+  bool _prepareStarted = false;
 
   AudioPlayer? _player;
 
@@ -110,6 +117,59 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       _topic = draft.topic;
       if (narrator != null) _narrators.add(narrator);
     });
+    _maybePrepare();
+  }
+
+  /// Starts the upload while the user fills in the form, once, when the
+  /// draft is loaded and the device is known to be online. A failure shows
+  /// nothing: Save runs the upload again with its usual messages.
+  void _maybePrepare() {
+    final draft = _draft;
+    if (draft == null || _prepareStarted || !mounted) return;
+    if (ref.read(onlineProvider).value != true) return;
+    _prepareStarted = true;
+    unawaited(_prepare(draft));
+  }
+
+  Future<void> _prepare(m.StoryDraft draft) async {
+    setState(() => _early = _EarlyUpload.running);
+    final watch = Stopwatch()..start();
+    Result<PreparedUpload> result;
+    try {
+      result = await ref.read(storySaverProvider).prepare(draft);
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+      result = Failed(AppFailure.from(e));
+    }
+    // The take changed or the page is gone: this result is no longer ours.
+    if (!mounted || _draft?.id != draft.id) return;
+    switch (result) {
+      case Success(:final value):
+        unawaited(
+          Analytics.capture('story_upload_prepared', {
+            'bytes_bucket': _bytesBucket(value.bytes),
+            'ms_bucket': _msBucket(watch.elapsedMilliseconds),
+          }),
+        );
+        setState(() => _early = _EarlyUpload.ready);
+      case Failed():
+        setState(() => _early = _EarlyUpload.idle);
+    }
+  }
+
+  static String _bytesBucket(int bytes) {
+    final mb = bytes / (1024 * 1024);
+    if (mb < 1) return '<1MB';
+    if (mb < 5) return '1-5MB';
+    if (mb < 20) return '5-20MB';
+    return '20MB+';
+  }
+
+  static String _msBucket(int ms) {
+    if (ms < 2000) return '<2s';
+    if (ms < 10000) return '2-10s';
+    if (ms < 30000) return '10-30s';
+    return '30s+';
   }
 
   StoryFormInput get _input => StoryFormInput(
@@ -241,6 +301,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           );
     if (!ok || !mounted) return;
     await _player?.stop();
+    // The take is going away, and its early upload with it (unless a story
+    // uses it).
+    unawaited(ref.read(storySaverProvider).discardPrepared(draft.id));
     await ref.read(recorderServiceProvider).discard();
     await ref.read(draftStoreProvider).delete(draft.id);
     unawaited(Analytics.capture('recording_take_discarded'));
@@ -263,6 +326,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       topic: old.topic,
     );
     if (next == null || !mounted) return;
+    unawaited(ref.read(storySaverProvider).discardPrepared(old.id));
     await ref.read(draftStoreProvider).delete(old.id);
     if (!mounted) return;
     context.pushReplacement(AppRoutes.recordNewStory(next.id));
@@ -334,6 +398,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
   Widget build(BuildContext context) {
     final s = context.l10n;
     final online = ref.watch(onlineProvider).value ?? true;
+    ref.listen(onlineProvider, (_, next) {
+      if (next.value ?? false) _maybePrepare();
+    });
     final space = ref.watch(currentSpaceProvider).value;
     final persons = space == null
         ? const <Person>[]
@@ -439,6 +506,20 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
                         : () => _discardTake(recordAgain: false),
                     fileName: _draft!.sourceFileName,
                   ),
+                  if (!_busy && _early != _EarlyUpload.idle)
+                    Padding(
+                      padding: EdgeInsets.only(top: AppDimens.sm),
+                      child: Text(
+                        _early == _EarlyUpload.ready
+                            ? s.saveStoryEarlyReady
+                            : s.saveStoryEarlyPreparing,
+                        key: const Key('save-early-status'),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.caption.copyWith(
+                          color: hk.inkSoft,
+                        ),
+                      ),
+                    ),
                   SizedBox(height: AppDimens.lg),
                   AuthField(
                     label: s.storyTitle,
