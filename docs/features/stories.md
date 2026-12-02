@@ -20,10 +20,11 @@
 
 ## Analytics events (no titles, names or ids are sent)
 `story_feed_filtered`, `story_opened`, `story_played`,
-`story_speed_changed`, `story_deleted`, `story_edited`.
+`story_speed_changed`, `story_deleted`, `story_edited`,
+`stories_searched` (counts only).
 
 ## Known gaps
-Search, person-chip tap (spec 05), "selected people" visibility (spec 04),
+Search is built ([search.md](search.md)). Person-chip tap (spec 05), "selected people" visibility (spec 04),
 dedicated goldens, and the demo integration test. See the PR checklist.
 
 ## Look (design parity)

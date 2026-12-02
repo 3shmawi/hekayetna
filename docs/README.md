@@ -20,3 +20,4 @@ Start with [`../CLAUDE.md`](../CLAUDE.md) (rules + stack), then:
 - [Sign-in and account](features/auth.md)
 - [Onboarding](features/onboarding.md)
 - [Recording that survives anything](features/recording.md)
+- [Search stories](features/search.md)

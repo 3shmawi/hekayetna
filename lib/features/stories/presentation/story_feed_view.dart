@@ -29,6 +29,7 @@ class StoryFeedView extends StatelessWidget {
     this.playingStoryId,
     this.loadingStoryId,
     this.onAccount,
+    this.onSearch,
     this.onRetry,
     this.questionSlot,
     super.key,
@@ -52,6 +53,7 @@ class StoryFeedView extends StatelessWidget {
   final String? playingStoryId;
   final String? loadingStoryId;
   final VoidCallback? onAccount;
+  final VoidCallback? onSearch;
   final VoidCallback? onRetry;
 
   /// Spec 07 fills this with the question-of-the-week card.
@@ -63,6 +65,13 @@ class StoryFeedView extends StatelessWidget {
     return AppScaffold(
       title: s.stories,
       actions: [
+        if (onSearch != null)
+          AppIconButton(
+            key: const Key('home_search_button'),
+            icon: AdaptiveIcons.search(context),
+            tooltip: s.searchStoriesHint,
+            onPressed: onSearch!,
+          ),
         if (onAccount != null)
           AppIconButton(
             // The integration tests open Settings through this key.

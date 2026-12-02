@@ -13,6 +13,7 @@ also a deep link.
 | `/welcome` | First-launch welcome (shown once instead of `/`) |
 | `/join/<code>` | Confirm joining a family (7-character short code or old UUID code); signed-in only |
 | `/family/invite` | Invite page: code, QR, share (signed-in only) |
+| `/stories/search` | Search stories (signed-in only). Opens over the tab bar; takes no parameters, any `?query` is ignored. Registered before `/stories/<id>` |
 | `/family/manage` | People & members: the directory list, add a person, remove members (signed-in only) |
 
 ## Custom scheme (works now)
