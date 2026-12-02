@@ -164,10 +164,7 @@ void main() {
     await frames(t);
     expect(find.byType(RecordPage), findsOneWidget);
     expect(find.text(p.en.question), findsOneWidget);
-    expect(
-      find.text(l10nEn.recordTopicNamed(l10nEn.topic_funny_memories)),
-      findsOneWidget,
-    );
+    expect(find.text(l10nEn.topicShort_funny_memories), findsOneWidget);
     // The follow-ups show under the question (Record artboard).
     expect(
       find.text(l10nEn.recordThen(p.en.followUps.join(' '))),
@@ -185,10 +182,7 @@ void main() {
     await frames(t);
     expect(find.byType(RecordPage), findsOneWidget);
     expect(find.text(p.en.question), findsNothing);
-    expect(
-      find.text(l10nEn.recordTopicNamed(l10nEn.topic_funny_memories)),
-      findsNothing,
-    );
+    expect(find.text(l10nEn.topicShort_funny_memories), findsNothing);
     t.widget<RecordButton>(find.byType(RecordButton)).onPressed();
     await frames(t);
     expect(recorder.started, [(topic: null, promptId: null)]);

@@ -67,6 +67,8 @@ final appRouter = GoRouter(
                 GoRoute(
                   path: ':id',
                   name: 'story_detail',
+                  // Full screen, no tab bar (StoryDetail artboard).
+                  parentNavigatorKey: rootNavigatorKey,
                   builder: (context, state) =>
                       StoryPage(storyId: state.pathParameters['id']!),
                 ),

@@ -115,7 +115,10 @@ void main() {
                               narratorName: 'Sitto Amina',
                               draftSaved: false,
                               canFinish: false,
-                              topicLabel: 'Childhood & first home',
+                              topicLabel:
+                                  context.l10n.topicShort_childhood_first_home,
+                              topicFullLabel:
+                                  context.l10n.topic_childhood_first_home,
                               promptText: q.question,
                               promptFollowUp: q.followUps.join(' '),
                               onDifferentQuestion: () {},

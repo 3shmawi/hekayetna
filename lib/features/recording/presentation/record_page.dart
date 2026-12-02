@@ -340,7 +340,8 @@ class _RecordPageState extends ConsumerState<RecordPage> {
           narratorName: narrator?.fullName,
           draftSaved: state.draftId != null,
           canFinish: state.canStop || state.hasTake,
-          topicLabel: _topic == null ? null : topicLabel(s, _topic!),
+          topicLabel: _topic == null ? null : topicShortLabel(s, _topic!),
+          topicFullLabel: _topic == null ? null : topicLabel(s, _topic!),
           promptText: settings.showPrompts
               ? (chosen?.text(lang).question ??
                     prompts[_promptIndex % prompts.length])

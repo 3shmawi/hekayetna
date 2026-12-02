@@ -298,6 +298,14 @@
   "topic_parents_grandparents": "الوالدين والجدود",
   "topic_ramadan_eid_traditions": "رمضان والعيد والعادات",
   "topic_weddings_beginnings": "الأفراح وبدايات العيلة",
+  "topicShort_childhood_first_home": "الطفولة",
+  "topicShort_parents_grandparents": "الوالدين",
+  "topicShort_how_parents_met": "اللقاء",
+  "topicShort_weddings_beginnings": "الأفراح",
+  "topicShort_ramadan_eid_traditions": "رمضان",
+  "topicShort_life_events": "أحداث",
+  "topicShort_funny_memories": "مضحكة",
+  "topicShort_lessons_for_future": "الدروس",
   "visFamily": "العيلة كلها",
   "visFamilyDesc": "كل الموجودين في العيلة دلوقتي. اللي هيدخل بعد كده مش هياخدها لوحده.",
   "visPhotoFamilyDesc": "كل الموجودين في العيلة دلوقتي. اللي هيدخل بعد كده مش هياخدها لوحده.",
@@ -458,9 +466,7 @@
   "promptsAllAnswered": "كل أسئلة الموضوع ده اتجاوبت.",
   "promptsEmpty": "مفيش أسئلة هنا لسه.",
   "promptsWeekTitle": "سؤال الأسبوع",
-  "promptsWeekRecord": "سجّل إجابة {name}",
-  "promptsMore": "أسئلة تانية",
-  "promptsDismiss": "اخفيه لحد الأسبوع الجاي",
+  "promptsWeekRecord": "سجّل الإجابة",
   "promptsSubtitle": "اختار سؤال، دوس سجّل، واسمع.",
   "promptsThenAsk": "وبعدين اسأل: {followUps}",
   "promptsAnsweredTitle": "اتجاوب · {title}",
@@ -495,14 +501,6 @@
     }
   },
   "recordTapToContinue": "دوس عشان تكمّل",
-  "recordTopicNamed": "الموضوع: {topic}",
-  "@recordTopicNamed": {
-    "placeholders": {
-      "topic": {
-        "type": "String"
-      }
-    }
-  },
   "saveStoryWhoCanListen": "مين يقدر يسمع؟",
   "visibilityOnlyMeDescription": "خاصة بيك لحد ما تشاركها.",
   "visibilitySelectedPeopleDescription": "اختار مين من العيلة يقدر يسمع.",

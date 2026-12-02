@@ -25,6 +25,7 @@ class RecordView extends StatelessWidget {
     required this.onPickTopic,
     required this.onDone,
     this.topicLabel,
+    this.topicFullLabel,
     this.promptText,
     this.promptFollowUp,
     this.onDifferentQuestion,
@@ -43,7 +44,12 @@ class RecordView extends StatelessWidget {
   final String? narratorName;
   final bool draftSaved;
   final bool canFinish;
+
+  /// Short name of the chosen topic (button text); null when none.
   final String? topicLabel;
+
+  /// Full name of the chosen topic (tooltip and semantics).
+  final String? topicFullLabel;
 
   /// The question card; null hides it (prompts turned off).
   final String? promptText;
@@ -115,11 +121,12 @@ class RecordView extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: AppButton.secondary(
-                label: topicLabel == null
-                    ? s.recordTopic
-                    : s.recordTopicNamed(topicLabel!),
-                onPressed: onPickTopic,
+              child: Tooltip(
+                message: topicFullLabel ?? topicLabel ?? s.recordTopic,
+                child: AppButton.secondary(
+                  label: topicLabel ?? s.recordTopic,
+                  onPressed: onPickTopic,
+                ),
               ),
             ),
             SizedBox(width: AppDimens.md),

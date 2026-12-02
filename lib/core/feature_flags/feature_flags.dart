@@ -6,9 +6,21 @@ import 'package:posthog_flutter/posthog_flutter.dart';
 ///
 /// Keep flag names in [Flags] so they're easy to find and remove later.
 abstract final class FeatureFlags {
-  static Future<bool> isEnabled(String flag) async {
-    if (!Analytics.isEnabled) return false;
-    return await Posthog().isFeatureEnabled(flag);
+  /// [defaultValue] applies when PostHog is off (demo, offline, no key) or
+  /// has no value for [flag]; a remote `false` still turns it off.
+  static Future<bool> isEnabled(
+    String flag, {
+    bool defaultValue = false,
+  }) async {
+    if (!Analytics.isEnabled) return defaultValue;
+    try {
+      final value = await Posthog().getFeatureFlag(flag);
+      if (value == null) return defaultValue;
+      if (value is bool) return value;
+      return true; // a multivariate variant key means the flag is on
+    } on Object {
+      return defaultValue;
+    }
   }
 
   static Future<void> reload() async {
@@ -30,6 +42,7 @@ abstract final class Flags {
   static const familyTreeGraph = 'family_tree_graph';
 
   /// Questions to ask, the question of the week and the prompt card
-  /// (spec 07). Off everywhere until the owner turns it on in PostHog.
+  /// (spec 07). On for everyone; the owner can switch it off from PostHog
+  /// (kill switch) by setting the flag to false.
   static const interviewPrompts = 'interview_prompts';
 }

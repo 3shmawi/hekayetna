@@ -53,3 +53,5 @@ Config read, not device-tested: the Android manifest has a VIEW intent filter
 for scheme `familystories` (any host and path) and `Info.plist` has the
 `familystories` URL type. Opening a link from the OS on a device or simulator
 has not been run yet.
+
+`/stories/<id>` (story page) opens on the root navigator, full screen without the tab bar. Back returns to the feed; the deep link works the same.

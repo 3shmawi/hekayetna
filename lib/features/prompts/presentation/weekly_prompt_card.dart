@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
@@ -20,8 +19,8 @@ import 'package:go_router/go_router.dart';
 
 /// The feed's question of the week (spec 07, section 4). Same question for
 /// everyone in the same ISO week, for the relative who has told the most
-/// stories. Renders nothing with the flag off, after a dismiss this week,
-/// or when there is nobody or nothing to ask.
+/// stories. Renders nothing with the flag off or when there is nobody or
+/// nothing to ask.
 class WeeklyPromptCard extends ConsumerStatefulWidget {
   const WeeklyPromptCard({super.key});
 
@@ -30,22 +29,18 @@ class WeeklyPromptCard extends ConsumerStatefulWidget {
 }
 
 class _WeeklyPromptCardState extends ConsumerState<WeeklyPromptCard> {
-  bool _hidden = false;
   bool _shownReported = false;
 
   @override
   Widget build(BuildContext context) {
     final enabled = ref.watch(interviewPromptsEnabledProvider).value ?? false;
-    if (!enabled || _hidden) return const SizedBox.shrink();
+    if (!enabled) return const SizedBox.shrink();
     final lib = ref.watch(promptLibraryProvider).value;
-    final store = ref.watch(savedPromptsStoreProvider).value;
     final space = ref.watch(currentSpaceProvider).value;
-    if (lib == null || store == null || space == null) {
+    if (lib == null || space == null) {
       return const SizedBox.shrink();
     }
     final today = ref.watch(promptsClockProvider)();
-    final week = weekKey(today);
-    if (store.isWeekDismissed(week)) return const SizedBox.shrink();
 
     final persons = ref.watch(personsProvider(space.id)).value ?? const [];
     final stories =
@@ -91,87 +86,46 @@ class _WeeklyPromptCardState extends ConsumerState<WeeklyPromptCard> {
         color: scheme.primary,
         borderRadius: BorderRadius.circular(AppDimens.radiusLg),
       ),
-      child: Stack(
-        children: [
-          Padding(
-            padding: EdgeInsets.all(AppDimens.promptPadding),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  // Room for the dismiss button at the end.
-                  padding: EdgeInsetsDirectional.only(end: AppDimens.xl),
-                  child: Text(
-                    s.promptsWeekTitle,
-                    style: AppTextStyles.caption.copyWith(
-                      color: onOlive.withValues(alpha: 0.85),
-                    ),
-                  ),
-                ),
-                SizedBox(height: AppDimens.md),
-                Text(
-                  s.promptsWeekAsk(who.name, q1),
-                  style: AppTextStyles.title.copyWith(color: onOlive),
-                ),
-                SizedBox(height: AppDimens.md),
-                Wrap(
-                  spacing: AppDimens.sm,
-                  runSpacing: AppDimens.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _PromptPill(
-                      label: s.promptsWeekRecord(who.name),
-                      onPressed: () {
-                        ref
-                            .read(settingsControllerProvider.notifier)
-                            .setLastNarrator(who.id);
-                        unawaited(
-                          ref.read(promptEventsProvider)(
-                            'weekly_prompt_recorded',
-                          ),
-                        );
-                        context.go(
-                          Uri(
-                            path: AppRoutes.record,
-                            queryParameters: {
-                              'topic': prompt.topic,
-                              'prompt': prompt.id,
-                            },
-                          ).toString(),
-                        );
-                      },
-                    ),
-                    AppButton.text(
-                      label: s.promptsMore,
-                      wrap: true,
-                      color: onOlive,
-                      onPressed: () => unawaited(
-                        context.push(AppRoutes.promptsFrom('feed')),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+      child: Padding(
+        padding: EdgeInsets.all(AppDimens.promptPadding),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.promptsWeekTitle,
+              style: AppTextStyles.caption.copyWith(
+                color: onOlive.withValues(alpha: 0.85),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            top: AppDimens.sm,
-            end: AppDimens.sm,
-            child: AppIconButton(
-              icon: AdaptiveIcons.close(context),
-              tooltip: s.promptsDismiss,
-              color: onOlive,
+            SizedBox(height: AppDimens.md),
+            Text(
+              s.promptsWeekAsk(who.name, q1),
+              style: AppTextStyles.title.copyWith(color: onOlive),
+            ),
+            SizedBox(height: AppDimens.md),
+            _PromptPill(
+              label: s.promptsWeekRecord,
               onPressed: () {
-                setState(() => _hidden = true);
-                unawaited(store.dismissWeek(week));
+                ref
+                    .read(settingsControllerProvider.notifier)
+                    .setLastNarrator(who.id);
                 unawaited(
-                  ref.read(promptEventsProvider)('weekly_prompt_dismissed'),
+                  ref.read(promptEventsProvider)('weekly_prompt_recorded'),
+                );
+                context.go(
+                  Uri(
+                    path: AppRoutes.record,
+                    queryParameters: {
+                      'topic': prompt.topic,
+                      'prompt': prompt.id,
+                    },
+                  ).toString(),
                 );
               },
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

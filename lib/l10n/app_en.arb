@@ -347,6 +347,14 @@
   "topic_parents_grandparents": "Parents & grandparents",
   "topic_ramadan_eid_traditions": "Ramadan, Eid & traditions",
   "topic_weddings_beginnings": "Weddings & family beginnings",
+  "topicShort_childhood_first_home": "Childhood",
+  "topicShort_parents_grandparents": "Parents",
+  "topicShort_how_parents_met": "Parents met",
+  "topicShort_weddings_beginnings": "Weddings",
+  "topicShort_ramadan_eid_traditions": "Ramadan",
+  "topicShort_life_events": "Life events",
+  "topicShort_funny_memories": "Funny",
+  "topicShort_lessons_for_future": "Lessons",
   "visFamily": "The whole family",
   "visFamilyDesc": "Everyone in the family right now. People who join later will not get it automatically.",
   "visPhotoFamilyDesc": "Everyone in the family right now. People who join later will not get it automatically.",
@@ -618,14 +626,7 @@
   "promptsAllAnswered": "Every question in this topic is answered.",
   "promptsEmpty": "No questions here yet.",
   "promptsWeekTitle": "Question of the week",
-  "promptsWeekRecord": "Record {name}'s answer",
-  "@promptsWeekRecord": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
-  "promptsMore": "More questions",
-  "promptsDismiss": "Hide until next week",
+  "promptsWeekRecord": "Record the answer",
   "promptsSubtitle": "Pick one, press record, and listen.",
   "promptsThenAsk": "Then ask: {followUps}",
   "@promptsThenAsk": {
@@ -681,14 +682,6 @@
     }
   },
   "recordTapToContinue": "Tap to continue",
-  "recordTopicNamed": "Topic: {topic}",
-  "@recordTopicNamed": {
-    "placeholders": {
-      "topic": {
-        "type": "String"
-      }
-    }
-  },
   "saveStoryWhoCanListen": "Who can listen?",
   "visibilityOnlyMeDescription": "Private until you share it.",
   "visibilitySelectedPeopleDescription": "Choose who in the family can listen.",
