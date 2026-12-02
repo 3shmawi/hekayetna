@@ -504,5 +504,11 @@
   "saveStoryWhoCanListen": "مين يقدر يسمع؟",
   "visibilityOnlyMeDescription": "خاصة بيك لحد ما تشاركها.",
   "visibilitySelectedPeopleDescription": "اختار مين من العيلة يقدر يسمع.",
-  "visibilityWholeFamilyDescription": "كل اللي في العيلة دلوقتي. اللي هيدخلوا بعد كده لأ."
+  "visibilityWholeFamilyDescription": "كل اللي في العيلة دلوقتي. اللي هيدخلوا بعد كده لأ.",
+  "searchStoriesHint": "دوّر في الحكايات",
+  "searchFieldLabel": "بحث",
+  "searchClear": "امسح البحث",
+  "searchHelper": "دوّر بالعنوان، أو مين بيحكي، أو الموضوع",
+  "searchNoResultsTitle": "مفيش حكايات",
+  "searchNoResults": "مفيش حاجة مطابقة لـ «{query}». جرّب اسم أو موضوع أو كلمة من العنوان."
 }

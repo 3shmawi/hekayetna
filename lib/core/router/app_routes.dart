@@ -6,6 +6,7 @@ abstract final class AppRoutes {
   /// The app's default destination: the stories feed.
   static const String home = stories;
   static const stories = '/stories';
+  static const search = '/stories/search';
   static const record = '/record';
   static const family = '/family';
   static const settings = '/settings';

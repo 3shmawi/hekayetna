@@ -10,6 +10,8 @@ import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
+import 'package:family_stories/features/stories/presentation/story_page.dart';
+import 'package:family_stories/features/stories/presentation/story_search_page.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,11 +90,36 @@ void main() {
         '/new-password',
         '/family/manage',
         '/family/manage/../../account',
+        '/stories/search',
+        '/stories/search?q=%3Cscript%3E&from=https://evil.example.com',
       ]) {
         appRouter.go(path);
         await tester.pumpAndSettle();
         expect(find.byType(SignInPage), findsOneWidget, reason: path);
         expect(find.byType(AccountPage), findsNothing, reason: path);
+      }
+    });
+
+    testWidgets('search opens signed in; crafted queries are ignored', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'user-1');
+      await pumpRouter(tester);
+
+      for (final path in [
+        '/stories/search',
+        '/stories/search?q=%3Cscript%3Ealert(1)%3C/script%3E',
+        '/stories/search?q=${'a' * 5000}',
+        '/stories/search?q=.*[(&redirect=https://evil.example.com',
+        '/stories/search?from=//evil.example.com&from=/sign-in',
+        '/stories/search/',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(StorySearchPage), findsOneWidget, reason: path);
+        expect(find.byType(StoryPage), findsNothing, reason: path);
+        expect(find.byType(NotFoundPage), findsNothing, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
       }
     });
 

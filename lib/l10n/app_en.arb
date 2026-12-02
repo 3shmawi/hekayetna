@@ -685,5 +685,18 @@
   "saveStoryWhoCanListen": "Who can listen?",
   "visibilityOnlyMeDescription": "Private until you share it.",
   "visibilitySelectedPeopleDescription": "Choose who in the family can listen.",
-  "visibilityWholeFamilyDescription": "Everyone in the family now. People who join later won't."
+  "visibilityWholeFamilyDescription": "Everyone in the family now. People who join later won't.",
+  "searchStoriesHint": "Search stories",
+  "searchFieldLabel": "Search",
+  "searchClear": "Clear search",
+  "searchHelper": "Search by title, who's telling it, or topic",
+  "searchNoResultsTitle": "No stories found",
+  "searchNoResults": "Nothing matches \u201c{query}\u201d. Try a name, a topic or a word from the title.",
+  "@searchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  }
 }
