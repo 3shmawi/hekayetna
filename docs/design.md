@@ -7,7 +7,8 @@ built to match. Code never invents its own look.
 |---|---|
 | Design System (tokens, components, guidelines) | [Hekayetna Design System](https://claude.ai/artifact/3DTUAPe6vLSCwpSGRNhCv1) |
 | Screens (Design canvas) | [Hekayetna App Screens](https://claude.ai/artifact/B5gEE7QpXmeEE4EPiUDuw1): feed, story, recording, who can listen, family, welcome; Arabic + dark |
-| App icon / store screenshots | <!-- claude.ai/artifact/… --> |
+| App icon | [docs/brand/app_icon.md](brand/app_icon.md) · [review page](https://claude.ai/artifact/XHwNGDtYoB33cfYjAEkQC8): concept, construction, variants, previews; source `tool/brand/build_icons.py` |
+| Store screenshots | <!-- claude.ai/artifact/… --> |
 
 ## Tokens → code
 | Design System token | Code |
@@ -58,16 +59,20 @@ automatically. To change fonts: run
 update the `fonts:` section in pubspec.yaml and the two constants.
 
 ## App icon & splash
-`assets/branding/` holds a placeholder generated in the primary color.
-Export the real icon from Claude Design and overwrite (same names/sizes):
-`icon.png` (1024, no transparency), `icon_foreground.png` (1024, transparent,
-mark inside the middle 66%), `icon_dev.png` / `icon_staging.png` (flavors),
-`splash.png` (768, transparent). Then:
+The icon is "ح بتحكي": the rationale, rules and minimum sizes are in
+[brand/app_icon.md](brand/app_icon.md). Every icon and splash file is
+generated from `tool/brand/build_icons.py`: the iOS single-size asset
+catalogs (light, dark, tinted; dev/staging with a corner band), the Android
+adaptive icons (vector foreground, background and monochrome layers, plus
+legacy PNGs per flavour), the `assets/branding/` sources, the Play/App Store
+icons and the Icon Composer layers. To change the icon:
 ```bash
-dart run flutter_native_splash:create
-dart run flutter_launcher_icons            # single-flavor projects
-dart run flutter_flavorizr -p android:icons,ios:icons   # projects with flavors
+python3 tool/brand/build_icons.py        # needs skia-python, fonttools, Pillow, Node + Playwright
+python3 tool/brand/build_previews.py     # previews in docs/brand/icon/previews/
+dart run flutter_native_splash:create    # native splash (sand / #171512)
 ```
+Don't run `flutter_flavorizr -p android:icons,ios:icons`: it would replace
+the adaptive and dark/tinted icons with flat PNGs.
 
 ## Screen checklist (each screen in the design → code)
 - Matches the design at 375×812, and still works on a small phone (320 wide),

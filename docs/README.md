@@ -3,6 +3,7 @@
 Start with [`../CLAUDE.md`](../CLAUDE.md) (rules + stack), then:
 
 - [Design](design.md) — Claude Design links, tokens → code, screen checklist
+- [App icon](brand/app_icon.md) — the "ح بتحكي" icon: concept, construction, variants, rules
 - [Getting started](getting_started.md) — run the app, env files
 - [Backend](backend.md) — Supabase: setup, credentials, deploys, rules
 - [Release & CI/CD](release.md) — how merging to `main` ships to the stores
