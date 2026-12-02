@@ -128,6 +128,10 @@ abstract final class AdaptiveIcons {
       ? CupertinoIcons.person_crop_circle
       : Icons.account_circle_outlined;
 
+  /// A plain person: the header's account button.
+  static IconData profile(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.person : Icons.person_outline;
+
   static IconData signOut(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.square_arrow_right : Icons.logout;
 

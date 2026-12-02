@@ -83,77 +83,131 @@ class _WeeklyPromptCardState extends ConsumerState<WeeklyPromptCard> {
     final q1 = lang == 'en' && q.length > 1 && q[1] == q[1].toLowerCase()
         ? q[0].toLowerCase() + q.substring(1)
         : q;
-    return AppSurface(
+    // `.prompt`: olive card, radius-lg, 20px padding, 12px between rows.
+    final onOlive = scheme.onPrimary;
+    return DecoratedBox(
       key: const ValueKey('weekly-prompt'),
-      padding: EdgeInsets.all(AppDimens.lg),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(AppDimens.radiusLg),
+      ),
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  s.promptsWeekTitle,
-                  style: AppTextStyles.caption.copyWith(
-                    color: scheme.onSurfaceVariant,
+          Padding(
+            padding: EdgeInsets.all(AppDimens.promptPadding),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  // Room for the dismiss button at the end.
+                  padding: EdgeInsetsDirectional.only(end: AppDimens.xl),
+                  child: Text(
+                    s.promptsWeekTitle,
+                    style: AppTextStyles.caption.copyWith(
+                      color: onOlive.withValues(alpha: 0.85),
+                    ),
                   ),
                 ),
-              ),
-              AppIconButton(
-                icon: AdaptiveIcons.close(context),
-                tooltip: s.promptsDismiss,
-                onPressed: () {
-                  setState(() => _hidden = true);
-                  unawaited(store.dismissWeek(week));
-                  unawaited(
-                    ref.read(promptEventsProvider)('weekly_prompt_dismissed'),
-                  );
-                },
-              ),
-            ],
-          ),
-          Text(
-            s.promptsWeekAsk(who.name, q1),
-            style: AppTextStyles.title.copyWith(color: scheme.onSurface),
-          ),
-          SizedBox(height: AppDimens.md),
-          Wrap(
-            spacing: AppDimens.sm,
-            runSpacing: AppDimens.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              AppButton.primary(
-                label: s.promptsWeekRecord(who.name),
-                expand: false,
-                wrap: true,
-                onPressed: () {
-                  ref
-                      .read(settingsControllerProvider.notifier)
-                      .setLastNarrator(who.id);
-                  unawaited(
-                    ref.read(promptEventsProvider)('weekly_prompt_recorded'),
-                  );
-                  context.go(
-                    Uri(
-                      path: AppRoutes.record,
-                      queryParameters: {
-                        'topic': prompt.topic,
-                        'prompt': prompt.id,
+                SizedBox(height: AppDimens.md),
+                Text(
+                  s.promptsWeekAsk(who.name, q1),
+                  style: AppTextStyles.title.copyWith(color: onOlive),
+                ),
+                SizedBox(height: AppDimens.md),
+                Wrap(
+                  spacing: AppDimens.sm,
+                  runSpacing: AppDimens.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _PromptPill(
+                      label: s.promptsWeekRecord(who.name),
+                      onPressed: () {
+                        ref
+                            .read(settingsControllerProvider.notifier)
+                            .setLastNarrator(who.id);
+                        unawaited(
+                          ref.read(promptEventsProvider)(
+                            'weekly_prompt_recorded',
+                          ),
+                        );
+                        context.go(
+                          Uri(
+                            path: AppRoutes.record,
+                            queryParameters: {
+                              'topic': prompt.topic,
+                              'prompt': prompt.id,
+                            },
+                          ).toString(),
+                        );
                       },
-                    ).toString(),
-                  );
-                },
-              ),
-              AppButton.text(
-                label: s.promptsMore,
-                wrap: true,
-                onPressed: () =>
-                    unawaited(context.push(AppRoutes.promptsFrom('feed'))),
-              ),
-            ],
+                    ),
+                    AppButton.text(
+                      label: s.promptsMore,
+                      wrap: true,
+                      color: onOlive,
+                      onPressed: () => unawaited(
+                        context.push(AppRoutes.promptsFrom('feed')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          PositionedDirectional(
+            top: AppDimens.sm,
+            end: AppDimens.sm,
+            child: AppIconButton(
+              icon: AdaptiveIcons.close(context),
+              tooltip: s.promptsDismiss,
+              color: onOlive,
+              onPressed: () {
+                setState(() => _hidden = true);
+                unawaited(store.dismissWeek(week));
+                unawaited(
+                  ref.read(promptEventsProvider)('weekly_prompt_dismissed'),
+                );
+              },
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The card's pill button (`.prompt a`): `on-olive` fill, olive text,
+/// 600 15/20, at least 48 high (a long name wraps and the pill grows).
+class _PromptPill extends StatelessWidget {
+  const _PromptPill({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppPressable(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(AppDimens.radiusPill),
+      color: scheme.onPrimary,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: AppDimens.targetMin),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDimens.xl - AppDimens.xs,
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.pillButton.copyWith(color: scheme.primary),
+            ),
+          ),
+        ),
       ),
     );
   }

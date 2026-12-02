@@ -36,7 +36,8 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final filled = selected && style == AppChipStyle.filter;
+    final filter = style == AppChipStyle.filter;
+    final filled = selected && filter;
     final background = !selected
         ? scheme.surface
         : filled
@@ -48,7 +49,7 @@ class AppChip extends StatelessWidget {
         ? scheme.onSurface
         : scheme.primary;
     final foreground = !selected
-        ? scheme.onSurfaceVariant
+        ? (filter ? scheme.onSurface : scheme.onSurfaceVariant)
         : filled
         ? Theme.of(context).scaffoldBackgroundColor
         : scheme.onSurface;
@@ -62,10 +63,12 @@ class AppChip extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppDimens.radiusPill),
           child: Container(
-            constraints: BoxConstraints(minHeight: AppDimens.targetMin),
+            constraints: BoxConstraints(
+              minHeight: filter ? AppDimens.chipHeight : AppDimens.targetMin,
+            ),
             padding: EdgeInsets.symmetric(
               horizontal: AppDimens.lg,
-              vertical: AppDimens.xs,
+              vertical: filter ? 0 : AppDimens.xs,
             ),
             decoration: BoxDecoration(
               color: background,
@@ -85,7 +88,8 @@ class AppChip extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.label.copyWith(color: foreground),
+                      style: (filter ? AppTextStyles.chip : AppTextStyles.label)
+                          .copyWith(color: foreground),
                     ),
                   ),
                 ),

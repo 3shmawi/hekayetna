@@ -20,6 +20,7 @@ class AppButton extends StatelessWidget {
     this.wrap = false,
     super.key,
   }) : destructive = false,
+       color = null,
        _kind = _Kind.primary;
 
   const AppButton.secondary({
@@ -31,6 +32,7 @@ class AppButton extends StatelessWidget {
     this.wrap = false,
     super.key,
   }) : destructive = false,
+       color = null,
        _kind = _Kind.secondary;
 
   const AppButton.destructive({
@@ -42,6 +44,7 @@ class AppButton extends StatelessWidget {
     this.wrap = false,
     super.key,
   }) : destructive = false,
+       color = null,
        _kind = _Kind.destructive;
 
   /// Terracotta: the recording flow only.
@@ -54,6 +57,7 @@ class AppButton extends StatelessWidget {
     this.wrap = false,
     super.key,
   }) : destructive = false,
+       color = null,
        _kind = _Kind.record;
 
   /// Low-emphasis action: no fill, no border, just a label (and optional
@@ -68,6 +72,7 @@ class AppButton extends StatelessWidget {
     this.busy = false,
     this.wrap = false,
     this.destructive = false,
+    this.color,
     super.key,
   }) : _kind = _Kind.text;
 
@@ -84,6 +89,9 @@ class AppButton extends StatelessWidget {
 
   /// Only for [AppButton.text]: paint the label in the error colour.
   final bool destructive;
+
+  /// Only for [AppButton.text]: the label colour on a coloured surface.
+  final Color? color;
   final _Kind _kind;
 
   @override
@@ -171,7 +179,7 @@ class AppButton extends StatelessWidget {
 
   Widget _buildText(BuildContext context, ColorScheme scheme) {
     final enabled = !busy && onPressed != null;
-    final base = destructive ? scheme.error : scheme.primary;
+    final base = color ?? (destructive ? scheme.error : scheme.primary);
     final ink = onPressed == null && !busy
         ? scheme.onSurface.withValues(alpha: 0.38)
         : base;

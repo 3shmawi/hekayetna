@@ -61,57 +61,42 @@ class StoryCard extends StatelessWidget {
       shadows: AppTheme.cardShadow(scheme.brightness),
       child: Padding(
         padding: EdgeInsets.all(AppDimens.lg),
-        child: Row(
+        // `.hk-card`: avatar, title and one-line meta, play button; the tags
+        // sit below, under the title column.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            PersonAvatar(name: narratorName),
-            SizedBox(width: AppDimens.lg),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.title.copyWith(
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  SizedBox(height: AppDimens.xs),
-                  Text(
-                    narratorName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  // The date may be cut short; the duration never is.
-                  Row(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PersonAvatar(name: narratorName),
+                SizedBox(width: AppDimens.lg),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (dateLabel case final date?) ...[
-                        Flexible(
-                          child: Text(
-                            date,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          ' · ',
-                          style: AppTextStyles.caption.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
                       Text(
-                        duration,
-                        textDirection: TextDirection.ltr,
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.title.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      SizedBox(height: AppDimens.xs),
+                      // "Narrator · date · duration", one run of text. The
+                      // duration is isolated left-to-right so "2:34" keeps
+                      // its digits in order in Arabic.
+                      Text(
+                        [
+                          narratorName,
+                          ?dateLabel,
+                          '\u2066$duration\u2069',
+                        ].join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -119,31 +104,35 @@ class StoryCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (topicLabel != null || isSample) ...[
-                    SizedBox(height: AppDimens.md),
-                    Wrap(
-                      spacing: AppDimens.sm,
-                      runSpacing: AppDimens.sm,
-                      children: [
-                        if (topicLabel case final topic?)
-                          StoryTag(label: topic),
-                        if (isSample)
-                          StoryTag(label: s.storySampleTag, sample: true),
-                      ],
-                    ),
+                ),
+                SizedBox(width: AppDimens.lg),
+                _PlayButton(
+                  onPressed: onPlay,
+                  playing: isPlaying,
+                  loading: isLoading,
+                  tooltip: isLoading
+                      ? s.loading
+                      : (isPlaying ? s.storyPause : s.storyPlay),
+                ),
+              ],
+            ),
+            if (topicLabel != null || isSample) ...[
+              SizedBox(height: AppDimens.md),
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: AppDimens.avatar + AppDimens.lg,
+                ),
+                child: Wrap(
+                  spacing: AppDimens.sm,
+                  runSpacing: AppDimens.sm,
+                  children: [
+                    if (topicLabel case final topic?) StoryTag(label: topic),
+                    if (isSample)
+                      StoryTag(label: s.storySampleTag, sample: true),
                   ],
-                ],
+                ),
               ),
-            ),
-            SizedBox(width: AppDimens.md),
-            _PlayButton(
-              onPressed: onPlay,
-              playing: isPlaying,
-              loading: isLoading,
-              tooltip: isLoading
-                  ? s.loading
-                  : (isPlaying ? s.storyPause : s.storyPlay),
-            ),
+            ],
           ],
         ),
       ),
@@ -181,7 +170,7 @@ class _PlayButton extends StatelessWidget {
             playing: playing,
             loading: loading,
             color: scheme.primary,
-            size: AppDimens.iconMd,
+            size: AppDimens.playIcon,
           ),
         ),
       ),
@@ -216,9 +205,8 @@ class StoryTag extends StatelessWidget {
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.caption.copyWith(
-          color: sample ? hk.onGold : scheme.onSurfaceVariant,
-          fontWeight: FontWeight.w500,
+        style: AppTextStyles.tag.copyWith(
+          color: sample ? scheme.onSurface : scheme.onSurfaceVariant,
         ),
       ),
     );

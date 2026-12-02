@@ -22,6 +22,15 @@ abstract final class AppTextStyles {
     fontWeight: FontWeight.w700,
     height: 34 / 26,
   );
+
+  /// Pushed-screen header title (`.top` with a back button): 700 21/28.
+  static TextStyle get headerTitle => TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: const [AppFonts.arabic],
+    fontSize: 21.sp,
+    fontWeight: FontWeight.w700,
+    height: 28 / 21,
+  );
   static TextStyle get title => TextStyle(
     fontFamily: AppFonts.display,
     fontFamilyFallback: const [AppFonts.arabic],
@@ -34,6 +43,27 @@ abstract final class AppTextStyles {
   static TextStyle get label =>
       TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, height: 22 / 16);
   static TextStyle get caption => TextStyle(fontSize: 15.sp, height: 21 / 15);
+
+  /// Filter chips (`.fchip`): 500 15/20.
+  static TextStyle get chip =>
+      TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w500, height: 20 / 15);
+
+  /// Small pill buttons (`.prompt a`): 600 15/20.
+  static TextStyle get pillButton =>
+      TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600, height: 20 / 15);
+
+  /// Story tags (`.hk-tag`): 500 14/20, the named 14sp exception.
+  static TextStyle get tag =>
+      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, height: 20 / 14);
+
+  /// Section eyebrow (`.eyebrow`): 600 13/18, tracked, the named 13sp
+  /// exception. Arabic uses [caption] at 15.
+  static TextStyle get eyebrow => TextStyle(
+    fontSize: 13.sp,
+    fontWeight: FontWeight.w600,
+    height: 18 / 13,
+    letterSpacing: 13.sp * 0.06,
+  );
 
   /// The recording timer: big, tabular figures so it doesn't jiggle.
   static TextStyle get timer => TextStyle(

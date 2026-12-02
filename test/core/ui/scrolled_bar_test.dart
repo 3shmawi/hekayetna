@@ -52,21 +52,22 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pumpAndSettle();
 
+      // One header on both platforms: opaque sand, no elevation, and a
+      // title in the theme's on-surface colour (readable in dark).
       final sand = HekayetnaColors.dark.sand;
-      if (platform == TargetPlatform.iOS) {
-        final bar = tester.widget<CupertinoNavigationBar>(
-          find.byType(CupertinoNavigationBar),
-        );
-        expect(bar.backgroundColor, sand);
-        expect(bar.backgroundColor!.a, 1);
-      } else {
-        final bar = tester.widget<AppBar>(find.byType(AppBar));
-        expect(bar.backgroundColor, isNull); // from the theme
-        final theme = Theme.of(tester.element(find.byType(AppBar)));
-        expect(theme.appBarTheme.backgroundColor, sand);
-        expect(theme.appBarTheme.scrolledUnderElevation, 0);
-        expect(theme.appBarTheme.surfaceTintColor, Colors.transparent);
-      }
+      final header = find.byType(AppHeader);
+      expect(header, findsOneWidget);
+      final fill = tester.widget<ColoredBox>(
+        find.descendant(of: header, matching: find.byType(ColoredBox)).first,
+      );
+      expect(fill.color, sand);
+      expect(fill.color.a, 1);
+      final title = tester.widget<Text>(
+        find.descendant(of: header, matching: find.text('Save story')),
+      );
+      expect(title.style?.color, AppTheme.dark.colorScheme.onSurface);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byType(CupertinoNavigationBar), findsNothing);
     });
   }
 }

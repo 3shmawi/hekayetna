@@ -3,13 +3,14 @@ import 'dart:ui' show ImageFilter;
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_header.dart';
 import 'package:family_stories/core/ui/app_pressable.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 export 'package:family_stories/core/theme/app_motion.dart';
 export 'package:family_stories/core/ui/app_button.dart';
 export 'package:family_stories/core/ui/app_chip.dart';
+export 'package:family_stories/core/ui/app_header.dart';
 export 'package:family_stories/core/ui/app_list.dart';
 export 'package:family_stories/core/ui/app_pressable.dart';
 export 'package:family_stories/core/ui/app_section_label.dart';
@@ -63,95 +64,54 @@ class AppScaffold extends StatelessWidget {
   /// Defaults to the sand scaffold background.
   final Color? background;
 
-  /// Material only: keep [bottom] above the on-screen keyboard instead of
-  /// letting the keyboard cover it (Cupertino already resizes).
+  /// [bottom] now always stays above the on-screen keyboard on both
+  /// platforms; kept so existing call sites compile.
   final bool liftBottomOverKeyboard;
 
   @override
   Widget build(BuildContext context) {
     final background = this.background ?? context.hk.sand;
-    if (context.isCupertino) {
-      return CupertinoPageScaffold(
-        backgroundColor: background,
-        // A pushed screen with no title, leading or actions still gets the bar
-        // so the back button is there (the edge swipe is not the only way).
-        navigationBar:
-            title == null &&
-                leading == null &&
-                actions.isEmpty &&
-                !(ModalRoute.of(context)?.canPop ?? false)
-            ? null
-            : CupertinoNavigationBar(
-                // Explicit, opaque colors: the default bar is a translucent
-                // light grey that turned white under scrolled content in the
-                // dark theme (title and back chevron became unreadable).
-                backgroundColor: background,
-                border: Border(
-                  bottom: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                    width: 0.5,
-                  ),
-                ),
-                middle: title == null
-                    ? null
-                    : Text(
-                        title!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: Theme.of(
-                            context,
-                          ).appBarTheme.titleTextStyle?.fontFamily,
-                          fontFamilyFallback: Theme.of(
-                            context,
-                          ).appBarTheme.titleTextStyle?.fontFamilyFallback,
-                        ),
-                      ),
-                leading: leading,
-                trailing: actions.isEmpty
-                    ? null
-                    : Row(mainAxisSize: MainAxisSize.min, children: actions),
-              ),
-        // Cupertino's scaffold has no Material ancestor, and text fields,
-        // list tiles and ink wells inside the body need one (without it the
-        // sign-in screen threw "No Material widget found" on iOS).
-        child: Material(
-          type: MaterialType.transparency,
-          child: SafeArea(
-            child: Column(
-              children: [
-                Expanded(child: body),
-                if (bottom != null)
-                  Padding(padding: EdgeInsets.all(AppDimens.lg), child: bottom),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    final route = ModalRoute.of(context);
+    // A page pushed on a stack gets the back button; a sheet or dialog that
+    // hosts a scaffold does not.
+    final pushed = route is PageRoute && route.canPop;
+    final hasHeader =
+        title != null || leading != null || actions.isNotEmpty || pushed;
+    // One header on both platforms (Design System `.top`). The iOS edge
+    // swipe comes from the page route, not from the bar.
     return Scaffold(
       backgroundColor: background,
-      appBar: AppBar(
-        title: title == null ? null : Text(title!),
-        leading: leading,
-        actions: actions,
-      ),
-      body: body,
-      bottomNavigationBar: bottom == null
-          ? null
-          : Padding(
-              padding: EdgeInsets.only(
-                bottom: liftBottomOverKeyboard
-                    ? MediaQuery.viewInsetsOf(context).bottom
-                    : 0,
-              ),
-              child: SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.all(AppDimens.lg),
-                  child: bottom,
-                ),
+      // Keeps the body above the keyboard on both platforms. The Scaffold is
+      // also the Material ancestor that text fields, list tiles and ink
+      // wells need (without it sign-in threw "No Material widget found").
+      resizeToAvoidBottomInset: true,
+      body: Column(
+        children: [
+          if (hasHeader)
+            AppHeader(
+              pushed: pushed,
+              title: title,
+              leading: leading,
+              actions: actions,
+              background: background,
+            ),
+          Expanded(
+            child: SafeArea(
+              top: !hasHeader,
+              child: Column(
+                children: [
+                  Expanded(child: body),
+                  if (bottom != null)
+                    Padding(
+                      padding: EdgeInsets.all(AppDimens.lg),
+                      child: bottom,
+                    ),
+                ],
               ),
             ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -184,9 +144,12 @@ class AppIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.color,
     super.key,
   });
 
+  /// Defaults to the Design System `ink`.
+  final Color? color;
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
@@ -196,10 +159,12 @@ class AppIconButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       icon: Icon(icon),
+      color: color ?? Theme.of(context).colorScheme.onSurface,
       onPressed: onPressed,
-      style: context.isCupertino
-          ? IconButton.styleFrom(splashFactory: NoSplash.splashFactory)
-          : null,
+      style: IconButton.styleFrom(
+        fixedSize: Size.square(AppDimens.targetMin),
+        splashFactory: context.isCupertino ? NoSplash.splashFactory : null,
+      ),
     );
   }
 }

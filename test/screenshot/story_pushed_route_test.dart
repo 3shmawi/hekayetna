@@ -20,7 +20,6 @@ import 'package:family_stories/features/stories/presentation/story_feed_page.dar
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -135,7 +134,7 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('shots/story_pushed_iOS_story.png'),
     );
-    await tester.tap(find.byType(CupertinoNavigationBarBackButton));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(StoryFeedPage), findsOneWidget);
   });
@@ -144,12 +143,12 @@ void main() {
     'iOS, story someone else recorded: back button present and works',
     (tester) async {
       await _pump(tester, platform: TargetPlatform.iOS, userId: 'someone-else');
-      expect(find.byType(CupertinoNavigationBarBackButton), findsOneWidget);
+      expect(find.byTooltip('Back'), findsOneWidget);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('shots/story_pushed_iOS_not_creator.png'),
       );
-      await tester.tap(find.byType(CupertinoNavigationBarBackButton));
+      await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.byType(StoryPage), findsNothing);
       expect(find.byType(StoryFeedPage), findsOneWidget);

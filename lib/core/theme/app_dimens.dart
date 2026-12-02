@@ -27,6 +27,9 @@ abstract final class AppDimens {
   /// Minimum tap target (WCAG): every interactive element is at least this.
   static double get targetMin => 48.r;
 
+  /// Feed filter chips (`.fchip`).
+  static double get chipHeight => 44.h;
+
   static double get buttonHeight => 56.h;
   static double get avatar => 44.r;
 
@@ -38,7 +41,24 @@ abstract final class AppDimens {
   /// The record button's breathing halo.
   static double get recordHalo => 140.r;
 
+  /// Tab bar (`.tabs`): 96 in all, 8 above, at least 28 below; 26px icons;
+  /// the record button is 64 (4px border), 28px icon, raised by 28.
+  static double get tabBarHeight => 96.h;
+  static double get tabBarTop => 8.h;
+  static double get tabBarBottom => 28.h;
+  static double get tabMinWidth => 64.w;
+  static double get tabIcon => 26.r;
+  static double get tabRecord => 64.r;
+  static double get recordIcon => 28.r;
+  static double get recordRaise => 28.h;
+
+  /// The feed's question card (`.prompt`) padding.
+  static double get promptPadding => 20.w;
+
   static double get iconMd => 24.r;
+
+  /// The story card's play glyph (`.hk-card__play svg`).
+  static double get playIcon => 22.r;
 
   /// Bottom sheets (`showAppSheet`): the grab handle, the blur behind
   /// glass, and the most of the screen height they take.
