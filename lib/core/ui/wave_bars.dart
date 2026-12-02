@@ -69,15 +69,30 @@ class WaveBars extends CustomPainter {
       final x = direction == TextDirection.rtl
           ? size.width - (i + 1) * barW - i * gap
           : i * (barW + gap);
-      final on = progress == null || (i + 0.5) / count <= progress!;
-      paint.color = on ? played : rest;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, (size.height - h) / 2, barW, h),
-          Radius.circular(barW / 2),
-        ),
-        paint,
+      final bar = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, (size.height - h) / 2, barW, h),
+        Radius.circular(barW / 2),
       );
+      // How much of this bar is played (0..1): the edge moves through the
+      // bar itself, so playback glides instead of jumping a bar at a time.
+      final fill = progress == null
+          ? 1.0
+          : (progress! * count - i).clamp(0.0, 1.0);
+      if (fill >= 1) {
+        canvas.drawRRect(bar, paint..color = played);
+        continue;
+      }
+      canvas.drawRRect(bar, paint..color = rest);
+      if (fill <= 0) continue;
+      final w = barW * fill;
+      final clip = direction == TextDirection.rtl
+          ? Rect.fromLTWH(x + barW - w, 0, w, size.height)
+          : Rect.fromLTWH(x, 0, w, size.height);
+      canvas
+        ..save()
+        ..clipRect(clip)
+        ..drawRRect(bar, paint..color = played)
+        ..restore();
     }
   }
 
