@@ -872,6 +872,205 @@ void main() {
       expect(phases.last, SavePhase.creating);
     });
   });
+
+  group('prepare (upload while the form is filled in)', () {
+    const req = StorySaveRequest(
+      title: 't',
+      visibility: StoryVisibility.private,
+    );
+
+    Story row(String id, String path) => Story(
+      id: id,
+      spaceId: 'sp1',
+      title: 'x',
+      visibility: StoryVisibility.private,
+      audioPath: path,
+      durationSeconds: 95,
+      createdBy: 'u1',
+      createdAt: DateTime(2026),
+    );
+
+    test('prepare uploads once; save then does not upload again', () async {
+      final s = saver();
+      final prepared = await s.prepare(draft);
+      expect(prepared, isA<Success<PreparedUpload>>());
+      final up = (prepared as Success<PreparedUpload>).value;
+      expect(up.storagePath, 'sp1/u1/story-1/a.wav');
+      expect(up.bytes, 4);
+      verifyNever(() => stories.createStory(any()));
+      verifyNever(() => stories.getStory(any()));
+
+      final r = await s.save(draft, req, onPhase: phases.add);
+      expect(r, isA<Success<Story>>());
+      verify(() => stories.uploadAudio(any(), any())).called(1);
+      expect(phases, [SavePhase.preparing, SavePhase.creating]);
+      expect(await drafts.get('d1'), isNull);
+    });
+
+    test('a second prepare call reuses the first', () async {
+      final s = saver();
+      final a = s.prepare(draft);
+      final b = s.prepare(draft);
+      expect(identical(a, b), isTrue);
+      await a;
+      verify(() => stories.uploadAudio(any(), any())).called(1);
+    });
+
+    test('an object that is already there is not uploaded again', () async {
+      when(
+        () => stories.audioSize('sp1/u1/story-1/a.wav'),
+      ).thenAnswer((_) async => const Success(4));
+      final r = await saver().prepare(draft);
+      expect(r, isA<Success<PreparedUpload>>());
+      verifyNever(() => stories.uploadAudio(any(), any()));
+    });
+
+    test('save during an in-flight prepare waits for it: one upload', () async {
+      final gate = Completer<void>();
+      when(() => stories.uploadAudio(any(), any())).thenAnswer((i) async {
+        await gate.future;
+        return Success(i.positionalArguments[1] as String);
+      });
+      final s = saver();
+      final prepared = s.prepare(draft);
+      final saved = s.save(draft, req, onPhase: phases.add);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      verifyNever(() => stories.createStory(any()));
+      expect(phases.last, SavePhase.uploading);
+      gate.complete();
+      expect(await saved, isA<Success<Story>>());
+      await prepared;
+      verify(() => stories.uploadAudio(any(), any())).called(1);
+      verify(() => stories.createStory(any())).called(1);
+    });
+
+    // The joined file is the segment itself, so a failure never deletes the
+    // test's file (the real joiner writes a separate story.wav).
+    StoryDraft ownSegment() => StoryDraft(
+      id: 'd1',
+      filePath: take.path,
+      durationSeconds: 95,
+      updatedAt: DateTime(2026),
+    );
+
+    test('a failed prepare lets save run the full flow and succeed', () async {
+      var calls = 0;
+      when(() => stories.uploadAudio(any(), any())).thenAnswer((i) async {
+        calls++;
+        return calls == 1
+            ? const Failed<String>(NetworkFailure())
+            : Success(i.positionalArguments[1] as String);
+      });
+      final s = saver();
+      final local = ownSegment();
+      expect(await s.prepare(local), isA<Failed<PreparedUpload>>());
+      final r = await s.save(local, req, onPhase: phases.add);
+      expect(r, isA<Success<Story>>());
+      expect(calls, 2);
+      expect(phases, [
+        SavePhase.preparing,
+        SavePhase.uploading,
+        SavePhase.creating,
+      ]);
+    });
+
+    test('a failed prepare and a failed save keep the error', () async {
+      when(
+        () => stories.uploadAudio(any(), any()),
+      ).thenAnswer((_) async => const Failed<String>(NetworkFailure()));
+      final s = saver();
+      final local = ownSegment();
+      await s.prepare(local);
+      final r = await s.save(local, req);
+      expect(r, isA<Failed<Story>>());
+      expect((r as Failed<Story>).failure, isA<NetworkFailure>());
+      verifyNever(() => stories.createStory(any()));
+    });
+
+    test(
+      'a changed take ignores the old prepare and removes its object',
+      () async {
+        final other = File('${tmp.path}/other.wav')
+          ..writeAsBytesSync([9, 9, 9, 9, 9]);
+        StorySaver unfixed() => StorySaver(
+          stories: stories,
+          family: family,
+          drafts: drafts,
+          userId: 'u1',
+          joinTake: (d) async =>
+              d.segments.first.path == 'one' ? take.path : other.path,
+        );
+        StoryDraft withSeg(String path) => StoryDraft(
+          id: 'd1',
+          updatedAt: DateTime(2026),
+          segments: [DraftSegment(path: path, durationMs: 95000, closed: true)],
+          status: DraftStatus.finished,
+        );
+        final s = unfixed();
+        final first =
+            await s.prepare(withSeg('one')) as Success<PreparedUpload>;
+        final second =
+            await s.prepare(withSeg('two')) as Success<PreparedUpload>;
+        expect(second.value.storagePath, isNot(first.value.storagePath));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        verify(() => stories.deleteAudio(first.value.storagePath)).called(1);
+        verifyNever(() => stories.deleteAudio(second.value.storagePath));
+        // Save uses the matching one only.
+        final r = await s.save(withSeg('two'), req) as Success<Story>;
+        expect(r.value.audioPath, second.value.storagePath);
+        verify(() => stories.uploadAudio(any(), any())).called(2);
+      },
+    );
+
+    test(
+      'discardPrepared deletes the object only when no row exists',
+      () async {
+        final s = saver();
+        await s.prepare(draft);
+        await s.discardPrepared('d1');
+        verify(() => stories.deleteAudio('sp1/u1/story-1/a.wav')).called(1);
+
+        clearInteractions(stories);
+        when(() => stories.getStory(any())).thenAnswer(
+          (_) async => Success(row('story-1', 'sp1/u1/story-1/a.wav')),
+        );
+        await s.prepare(draft);
+        await s.discardPrepared('d1');
+        verifyNever(() => stories.deleteAudio(any()));
+      },
+    );
+
+    test('an unknown answer from the row lookup keeps the object', () async {
+      final s = saver();
+      await s.prepare(draft);
+      when(
+        () => stories.getStory(any()),
+      ).thenAnswer((_) async => const Failed(NetworkFailure()));
+      await s.discardPrepared('d1');
+      verifyNever(() => stories.deleteAudio(any()));
+    });
+
+    test('after a definite create failure the retry uploads again', () async {
+      final s = saver();
+      await s.prepare(draft);
+      when(
+        () => stories.createStory(any()),
+      ).thenAnswer((_) async => const Failed(ServerFailure()));
+      expect(await s.save(draft, req), isA<Failed<Story>>());
+      verify(() => stories.deleteAudio('sp1/u1/story-1/a.wav')).called(1);
+      when(
+        () => stories.createStory(any()),
+      ).thenAnswer((i) async => Success(i.positionalArguments[0] as Story));
+      expect(await s.save(draft, req), isA<Success<Story>>());
+      verify(() => stories.uploadAudio(any(), any())).called(2);
+    });
+
+    test('no session: prepare fails before reading anything', () async {
+      final r = await saver(userId: null).prepare(draft);
+      expect(r, isA<Failed<PreparedUpload>>());
+      verifyNever(() => family.getMySpace());
+    });
+  });
 }
 
 class _ThrowingDrafts extends MemoryDraftStore {

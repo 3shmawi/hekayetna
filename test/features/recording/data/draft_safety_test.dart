@@ -13,6 +13,8 @@ import 'package:family_stories/features/recording/data/segmented_recorder_servic
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/wav_bytes.dart';
+
 Map<String, dynamic> _json(String id) => StoryDraft(
   id: id,
   filePath: '/x/$id.wav',
@@ -20,10 +22,7 @@ Map<String, dynamic> _json(String id) => StoryDraft(
   updatedAt: DateTime(2026, 11, 23),
 ).toJson();
 
-Uint8List _wav(int ms) {
-  final pcm = 44100 * 2 * ms ~/ 1000;
-  return ByteData(44 + pcm).buffer.asUint8List();
-}
+Uint8List _wav(int ms) => wavBytes(ms);
 
 class _FakeRecorder implements SegmentRecorder {
   final startedPaths = <String>[];
@@ -37,7 +36,7 @@ class _FakeRecorder implements SegmentRecorder {
   @override
   Future<bool> hasPermission() async => true;
   @override
-  Future<void> start(String path) async {
+  Future<void> start(String path, {SegmentFormat? format}) async {
     startedPaths.add(path);
     if (failStartAt == startedPaths.length) throw StateError('mic busy');
   }

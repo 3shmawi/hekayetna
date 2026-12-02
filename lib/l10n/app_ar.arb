@@ -380,6 +380,8 @@
   "saveStoryOffline": "مفيش إنترنت. حكايتك في أمان على التليفون ده؛ احفظها لما ترجع أونلاين.",
   "saveStoryPreparing": "بنجهّز تسجيلك",
   "saveStoryUploading": "بنرفع حكايتك",
+  "saveStoryEarlyPreparing": "بنجهّز التسجيل…",
+  "saveStoryEarlyReady": "جاهز للحفظ ✓",
   "saveStoryCreating": "بنحفظ الحكاية",
   "saveStorySaved": "الحكاية اتحفظت",
   "saveStoryFailedPrepare": "مقدرناش نجهّز التسجيل للإرسال.",

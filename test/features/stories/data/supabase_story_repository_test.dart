@@ -310,6 +310,76 @@ void main() {
       ]);
     });
 
+    Story full() => Story(
+      id: 's9',
+      spaceId: 'sp',
+      title: 'T',
+      visibility: StoryVisibility.selected,
+      audioPath: 'sp/u1/s9/a.m4a',
+      durationSeconds: 9,
+      createdBy: 'u1',
+      createdAt: DateTime(2026),
+      narratorIds: const ['p1', 'p2'],
+      peopleIds: const ['p3'],
+      photoIds: const ['ph1'],
+      recipientUserIds: const ['u2'],
+    );
+
+    test('all four join tables are written, once each, with the same rows '
+        'as before', () async {
+      world.responses['stories.insert'] = {'id': 's9'};
+      world.responses['stories.select'] = [_bare(visibility: 'selected')];
+      for (final t in [
+        'story_narrators',
+        'story_people',
+        'story_photos',
+        'story_recipients',
+      ]) {
+        world.responses['$t.insert'] = null;
+      }
+      final r = await repo.createStory(full());
+      expect(r, isA<Success<Story>>());
+      List<Object?> rows(String t) =>
+          world.on(t, 'insert').single.args.single! as List<Object?>;
+      expect(rows('story_narrators'), [
+        {'story_id': 's9', 'person_id': 'p1', 'position': 0},
+        {'story_id': 's9', 'person_id': 'p2', 'position': 1},
+      ]);
+      expect(rows('story_people'), [
+        {'story_id': 's9', 'person_id': 'p3'},
+      ]);
+      expect(rows('story_photos'), [
+        {'story_id': 's9', 'photo_id': 'ph1'},
+      ]);
+      expect(rows('story_recipients'), [
+        {'story_id': 's9', 'grantee_user_id': 'u2', 'granted_by': 'u1'},
+      ]);
+      // The story row goes in before any join row.
+      final firstJoin = world.calls.indexWhere(
+        (c) => c.table.startsWith('story_') && c.op == 'insert',
+      );
+      expect(
+        world.calls.indexWhere((c) => c.table == 'stories'),
+        lessThan(firstJoin),
+      );
+    });
+
+    test(
+      'a failing join table is reported and the others still finish',
+      () async {
+        world.responses['stories.insert'] = {'id': 's9'};
+        world.responses['stories.select'] = [_bare(visibility: 'selected')];
+        world.responses['story_narrators.insert'] = null;
+        world.responses['story_people.insert'] = _boom;
+        world.responses['story_photos.insert'] = null;
+        world.responses['story_recipients.insert'] = null;
+        final r = await repo.createStory(full());
+        expect(r, isA<Failed<Story>>());
+        expect(world.on('story_photos', 'insert'), hasLength(1));
+        expect(world.on('story_recipients', 'insert'), hasLength(1));
+      },
+    );
+
     test(
       'a duplicate id of the same pending story adds only missing joins',
       () async {

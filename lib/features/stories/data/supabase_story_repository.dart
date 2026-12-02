@@ -238,64 +238,74 @@ class SupabaseStoryRepository implements StoryRepository {
 
   /// Adds only what the story does not have yet. Nothing is deleted, so an
   /// interrupted create is completed without touching relations that exist.
-  Future<void> _addMissingJoins(String id, Story want, Story have) async {
+  /// The four tables are independent of each other (each row only needs the
+  /// story row, which exists by now), so they are written in parallel: one
+  /// round-trip of waiting instead of four.
+  Future<void> _addMissingJoins(String id, Story want, Story have) {
     final narrators = [
       for (var i = 0; i < want.narratorIds.length; i++)
         if (!have.narratorIds.contains(want.narratorIds[i]))
           {'story_id': id, 'person_id': want.narratorIds[i], 'position': i},
     ];
-    if (narrators.isNotEmpty) {
-      await _client.from('story_narrators').insert(narrators);
-    }
     final people = [
       for (final p in want.peopleIds)
         if (!have.peopleIds.contains(p)) {'story_id': id, 'person_id': p},
     ];
-    if (people.isNotEmpty) await _client.from('story_people').insert(people);
     final photos = [
       for (final p in want.photoIds)
         if (!have.photoIds.contains(p)) {'story_id': id, 'photo_id': p},
     ];
-    if (photos.isNotEmpty) await _client.from('story_photos').insert(photos);
-    if (want.visibility == StoryVisibility.selected) {
-      final grants = [
+    final grants = [
+      if (want.visibility == StoryVisibility.selected)
         for (final u in want.recipientUserIds)
           if (!have.recipientUserIds.contains(u))
             {'story_id': id, 'grantee_user_id': u, 'granted_by': _uid},
-      ];
-      if (grants.isNotEmpty) {
-        await _client.from('story_recipients').insert(grants);
-      }
-    }
+    ];
+    return _insertAll({
+      'story_narrators': narrators,
+      'story_people': people,
+      'story_photos': photos,
+      'story_recipients': grants,
+    });
   }
 
-  Future<void> _syncJoins(String storyId, Story story) async {
-    if (story.narratorIds.isNotEmpty) {
-      await _client.from('story_narrators').insert([
-        for (var i = 0; i < story.narratorIds.length; i++)
-          {
-            'story_id': storyId,
-            'person_id': story.narratorIds[i],
-            'position': i,
-          },
-      ]);
-    }
-    if (story.peopleIds.isNotEmpty) {
-      await _client.from('story_people').insert([
-        for (final p in story.peopleIds) {'story_id': storyId, 'person_id': p},
-      ]);
-    }
-    if (story.photoIds.isNotEmpty) {
-      await _client.from('story_photos').insert([
-        for (final p in story.photoIds) {'story_id': storyId, 'photo_id': p},
-      ]);
-    }
-    if (story.visibility == StoryVisibility.selected &&
-        story.recipientUserIds.isNotEmpty) {
-      await _client.from('story_recipients').insert([
+  Future<void> _syncJoins(String storyId, Story story) => _insertAll({
+    'story_narrators': [
+      for (var i = 0; i < story.narratorIds.length; i++)
+        {'story_id': storyId, 'person_id': story.narratorIds[i], 'position': i},
+    ],
+    'story_people': [
+      for (final p in story.peopleIds) {'story_id': storyId, 'person_id': p},
+    ],
+    'story_photos': [
+      for (final p in story.photoIds) {'story_id': storyId, 'photo_id': p},
+    ],
+    'story_recipients': [
+      if (story.visibility == StoryVisibility.selected)
         for (final u in story.recipientUserIds)
           {'story_id': storyId, 'grantee_user_id': u, 'granted_by': _uid},
-      ]);
+    ],
+  });
+
+  /// Inserts each non-empty batch into its table, all tables at once. If one
+  /// fails the others still finish (they are independent and idempotent for a
+  /// retry through [_addMissingJoins]); the first error is reported.
+  Future<void> _insertAll(Map<String, List<Map<String, Object?>>> rows) async {
+    final results = await Future.wait([
+      for (final MapEntry(:key, :value) in rows.entries)
+        if (value.isNotEmpty)
+          _client
+              .from(key)
+              .insert(value)
+              .then<Object?>(
+                (_) => null,
+                onError: (Object e, StackTrace st) => (e, st),
+              ),
+    ]);
+    for (final r in results) {
+      if (r case (final Object e, final StackTrace st)) {
+        Error.throwWithStackTrace(e, st);
+      }
     }
   }
 

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
+import 'package:family_stories/features/recording/data/wav_repair.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 
 /// JSON index in the app documents directory. Segment files live in a
@@ -92,8 +93,8 @@ class FileDraftStore implements DraftStore {
   }
 
   /// Rebuilds drafts from `<directory>/<draftId>/seg-NNN-*.wav`. Durations
-  /// come from the WAV size (PCM 16-bit, 44.1 kHz mono); drafts come back
-  /// `interrupted` so the user is offered to continue or save them.
+  /// come from each file's own WAV header (rate, channels, bits); drafts come
+  /// back `interrupted` so the user is offered to continue or save them.
   Future<List<StoryDraft>> _scanDisk() async {
     final root = Directory(directoryPath);
     if (!root.existsSync()) return [];
@@ -113,13 +114,16 @@ class FileDraftStore implements DraftStore {
       var updated = DateTime.fromMillisecondsSinceEpoch(0);
       for (final f in files) {
         final stat = f.statSync();
-        final pcmBytes = stat.size - 44;
-        if (pcmBytes <= 0) continue;
+        final layout = await WavRepair.layout(f);
+        if (layout == null) continue;
+        final bytesPerSecond =
+            layout.sampleRate * layout.channels * layout.bitsPerSample ~/ 8;
+        if (bytesPerSecond <= 0) continue;
         if (stat.modified.isAfter(updated)) updated = stat.modified;
         segments.add(
           DraftSegment(
             path: f.path,
-            durationMs: pcmBytes * 1000 ~/ 88200,
+            durationMs: layout.dataBytes * 1000 ~/ bytesPerSecond,
             closed: true,
           ),
         );

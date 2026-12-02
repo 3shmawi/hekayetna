@@ -430,6 +430,8 @@
   "saveStoryOffline": "You're offline. Your story is safe on this phone; save it when you're back online.",
   "saveStoryPreparing": "Getting your recording ready",
   "saveStoryUploading": "Uploading your story",
+  "saveStoryEarlyPreparing": "Getting the recording ready…",
+  "saveStoryEarlyReady": "Ready to save ✓",
   "saveStoryCreating": "Saving the story",
   "saveStorySaved": "Story saved",
   "saveStoryFailedPrepare": "Couldn't get the recording ready to send.",

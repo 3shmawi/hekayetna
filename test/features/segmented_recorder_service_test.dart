@@ -30,6 +30,7 @@ class FakeSegmentRecorder implements SegmentRecorder {
 
   final Future<void> Function(String path)? onStart;
   final startedPaths = <String>[];
+  final startedFormats = <SegmentFormat?>[];
   int stopCalls = 0;
   String? activePath;
 
@@ -37,8 +38,9 @@ class FakeSegmentRecorder implements SegmentRecorder {
   Future<bool> hasPermission() async => true;
 
   @override
-  Future<void> start(String path) async {
+  Future<void> start(String path, {SegmentFormat? format}) async {
     startedPaths.add(path);
+    startedFormats.add(format);
     activePath = path;
     await onStart?.call(path);
   }

@@ -47,6 +47,31 @@ class StorySaveRequest {
 
 enum SavePhase { preparing, uploading, creating }
 
+/// What [StorySaver.prepare] did ahead of the Save tap: the take is joined,
+/// hashed and uploaded (or was already there). No story row exists yet.
+class PreparedUpload {
+  const PreparedUpload({
+    required this.draftId,
+    required this.spaceId,
+    required this.storyId,
+    required this.storagePath,
+    required this.bytes,
+    required this.digest,
+    required this.joinedPath,
+  });
+
+  final String draftId;
+  final String spaceId;
+  final String storyId;
+  final String storagePath;
+  final int bytes;
+  final String digest;
+
+  /// The file that was uploaded: the joined take, or the source file of an
+  /// upload or a single non-WAV recording.
+  final String joinedPath;
+}
+
 /// Turns a finished take into a story: join the segments, upload the audio,
 /// create the story with its people, photos and recipients. On any failure
 /// the draft stays on the phone and an uploaded orphan is removed; the draft
@@ -75,6 +100,9 @@ class StorySaver {
   final Duration attemptTimeout;
 
   final _inFlight = <String, _Attempt>{};
+
+  /// One early upload per draft (see [prepare]).
+  final _prepares = <String, _Prep>{};
 
   /// Saves the take. One attempt per draft runs at a time: a second call
   /// (a double tap) joins the running attempt. After [attemptTimeout] this
@@ -125,6 +153,145 @@ class StorySaver {
       },
     );
     return result;
+  }
+
+  /// Does the part of a save that does not depend on the form, so the upload
+  /// runs while the user types: space, join, size check, digest, the stable
+  /// story id and path, then the upload (skipped when an object of the same
+  /// size is already there). It never creates the story row; only [save]
+  /// does. Calls for the same take share one run (in flight or finished); a
+  /// changed take starts a new one and the old object is removed when no
+  /// story uses it. A failure is returned, never thrown: [save] then runs
+  /// the full flow as before.
+  Future<Result<PreparedUpload>> prepare(StoryDraft draft) {
+    final signature = _signature(draft);
+    final existing = _prepares[draft.id];
+    if (existing != null && existing.signature == signature) {
+      return existing.future;
+    }
+    final prep = _Prep(signature);
+    prep.future = _prepareNow(draft).then((r) {
+      prep.done = true;
+      if (r is Success<PreparedUpload>) {
+        prep.value = r.value;
+      } else if (identical(_prepares[draft.id], prep)) {
+        _prepares.remove(draft.id); // nothing to reuse; save runs the flow
+      }
+      return r;
+    });
+    _prepares[draft.id] = prep;
+    if (existing != null) unawaited(_dropReplaced(existing, prep));
+    return prep.future;
+  }
+
+  /// Forget the early upload of [draftId] (the take was deleted or replaced)
+  /// and remove its object unless a story row uses it. Best effort: errors
+  /// are ignored, the draft's own files are not touched. After an app restart
+  /// the memory of an early upload is gone, so an object left by an earlier
+  /// run stays until its draft is saved.
+  Future<void> discardPrepared(String draftId) async {
+    final prep = _prepares.remove(draftId);
+    if (prep == null) return;
+    await _removeObjectIfUnused(prep);
+  }
+
+  Future<void> _dropReplaced(_Prep old, _Prep replacement) async {
+    final next = await replacement.future;
+    await _removeObjectIfUnused(
+      old,
+      keepPath: next is Success<PreparedUpload> ? next.value.storagePath : null,
+    );
+  }
+
+  Future<void> _removeObjectIfUnused(_Prep prep, {String? keepPath}) async {
+    try {
+      final r = await prep.future;
+      if (r is! Success<PreparedUpload>) return;
+      final up = r.value;
+      if (up.storagePath == keepPath) return;
+      final row = await stories.getStory(up.storyId);
+      // Only a definite "no row" allows the delete; unknown keeps the object.
+      if (row case Success<Story?>(value: null)) {
+        await stories.deleteAudio(up.storagePath);
+      }
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+    }
+  }
+
+  static String _signature(StoryDraft draft) => [
+    for (final s in draft.segments) '${s.path}:${s.durationMs}:${s.closed}',
+    draft.sourceFileName ?? '',
+  ].join('|');
+
+  /// Never throws: every error becomes a [Failed].
+  Future<Result<PreparedUpload>> _prepareNow(StoryDraft draft) async {
+    String? joined;
+    try {
+      final uid = userId;
+      if (uid == null) return const Failed(UnauthorizedFailure());
+      final FamilySpace? space;
+      switch (await family.getMySpace()) {
+        case Success(:final value):
+          space = value;
+        case Failed(:final failure):
+          return Failed(failure);
+      }
+      if (space == null) return const Failed(NotFoundFailure());
+      try {
+        joined = await joinTake(draft);
+      } on Exception catch (e) {
+        return Failed(AppFailure.from(e));
+      }
+      final file = File(joined);
+      final bytes = await file.length();
+      if (bytes > AudioFormat.maxBytes) {
+        return const Failed(AudioFileFailure(AudioFileFailureReason.tooLarge));
+      }
+      final digest = (await sha256.bind(file.openRead()).first).toString();
+      final storyId = _fixedId?.call() ?? stableStoryId(uid, draft.id, digest);
+      final ext = AudioFormat.ofTake(joined).extension;
+      final storagePath = '${space.id}/$uid/$storyId/a.$ext';
+      if (!await _isStored(storagePath, bytes)) {
+        if (await stories.uploadAudio(joined, storagePath) case Failed(
+          :final failure,
+        )) {
+          // A duplicate of an earlier upload is fine when it is verifiably
+          // this audio; anything else is a real failure.
+          if (!await _isStored(storagePath, bytes)) {
+            await _dropJoined(draft, joined);
+            return Failed(failure);
+          }
+        }
+      }
+      return Success(
+        PreparedUpload(
+          draftId: draft.id,
+          spaceId: space.id,
+          storyId: storyId,
+          storagePath: storagePath,
+          bytes: bytes,
+          digest: digest,
+          joinedPath: joined,
+        ),
+      );
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+      final j = joined;
+      if (j != null) await _dropJoined(draft, j);
+      return Failed(AppFailure.from(e));
+    }
+  }
+
+  Future<bool> _isStored(String storagePath, int bytes) async {
+    final stored = await stories.audioSize(storagePath);
+    return stored is Success<int?> && stored.value == bytes;
+  }
+
+  /// The finished early upload that matches [draft], or null.
+  _Prep? _preparedFor(StoryDraft draft) {
+    final prep = _prepares[draft.id];
+    return prep != null && prep.signature == _signature(draft) ? prep : null;
   }
 
   /// True while an attempt for [draftId] is still running (after a timeout
@@ -212,6 +379,7 @@ class StorySaver {
   /// turn a saved story into a failed save: it is reported and ignored.
   Future<void> _release(StoryDraft draft, _Attempt attempt) async {
     if (attempt.superseded) return;
+    _prepares.remove(draft.id);
     try {
       await drafts.delete(draft.id);
     } on Object catch (e, st) {
@@ -223,6 +391,10 @@ class StorySaver {
   /// created it: never a segment or an imported file.
   Future<void> _dropJoined(StoryDraft draft, String joined) async {
     if (draft.isUpload || draft.segments.any((s) => s.path == joined)) return;
+    await _deleteFile(joined);
+  }
+
+  Future<void> _deleteFile(String joined) async {
     try {
       final f = File(joined);
       if (f.existsSync()) await f.delete();
@@ -269,47 +441,73 @@ class StorySaver {
     final uid = userId;
     if (uid == null) return const Failed(UnauthorizedFailure());
     phase(SavePhase.preparing);
-    final FamilySpace? space;
-    switch (await family.getMySpace()) {
-      case Success(:final value):
-        space = value;
-      case Failed(:final failure):
-        return Failed(failure);
+    // An early upload (prepare) of exactly this take is reused; if it is
+    // still running, wait for it instead of starting a second upload. A
+    // failed one is forgotten and the full flow runs, with today's messages.
+    PreparedUpload? prepared;
+    final prep = _preparedFor(draft);
+    if (prep != null) {
+      if (!prep.done) phase(SavePhase.uploading);
+      final r = await prep.future;
+      if (r is Success<PreparedUpload>) prepared = r.value;
     }
-    if (space == null) return const Failed(NotFoundFailure());
 
+    final String spaceId;
     final String joined;
-    try {
-      joined = await joinTake(draft);
-    } on Exception catch (e) {
-      return Failed(AppFailure.from(e));
-    }
-    attempt.joined = joined;
+    final String storyId;
+    final String storagePath;
     final int bytes;
-    final String digest;
-    try {
-      final file = File(joined);
-      bytes = await file.length();
-      // The bucket refuses more: say so now, before hashing or uploading.
-      if (bytes > AudioFormat.maxBytes) {
-        return const Failed(AudioFileFailure(AudioFileFailureReason.tooLarge));
+    if (prepared != null) {
+      spaceId = prepared.spaceId;
+      joined = prepared.joinedPath;
+      storyId = prepared.storyId;
+      storagePath = prepared.storagePath;
+      bytes = prepared.bytes;
+      attempt.storyId = storyId;
+    } else {
+      final FamilySpace? space;
+      switch (await family.getMySpace()) {
+        case Success(:final value):
+          space = value;
+        case Failed(:final failure):
+          return Failed(failure);
       }
-      digest = (await sha256.bind(file.openRead()).first).toString();
-    } on Exception catch (e) {
-      return Failed(AppFailure.from(e));
-    }
-    final storyId = _fixedId?.call() ?? stableStoryId(uid, draft.id, digest);
-    attempt.storyId = storyId;
+      if (space == null) return const Failed(NotFoundFailure());
+      spaceId = space.id;
 
-    // Recorded takes are WAV or M4A; uploads keep their own format.
-    final ext = AudioFormat.ofTake(joined).extension;
-    // Namespaced by uploader: the storage insert policy rejects any write
-    // outside your own prefix.
-    final storagePath = '${space.id}/$uid/$storyId/a.$ext';
+      try {
+        joined = await joinTake(draft);
+      } on Exception catch (e) {
+        return Failed(AppFailure.from(e));
+      }
+      attempt.joined = joined;
+      final String digest;
+      try {
+        final file = File(joined);
+        bytes = await file.length();
+        // The bucket refuses more: say so now, before hashing or uploading.
+        if (bytes > AudioFormat.maxBytes) {
+          return const Failed(
+            AudioFileFailure(AudioFileFailureReason.tooLarge),
+          );
+        }
+        digest = (await sha256.bind(file.openRead()).first).toString();
+      } on Exception catch (e) {
+        return Failed(AppFailure.from(e));
+      }
+      storyId = _fixedId?.call() ?? stableStoryId(uid, draft.id, digest);
+      attempt.storyId = storyId;
+
+      // Recorded takes are WAV or M4A; uploads keep their own format.
+      final ext = AudioFormat.ofTake(joined).extension;
+      // Namespaced by uploader: the storage insert policy rejects any write
+      // outside your own prefix.
+      storagePath = '$spaceId/$uid/$storyId/a.$ext';
+    }
 
     final story = Story(
       id: storyId,
-      spaceId: space.id,
+      spaceId: spaceId,
       title: request.title.trim(),
       description: request.description.trim().isEmpty
           ? null
@@ -360,18 +558,20 @@ class StorySaver {
       }
     }
 
-    phase(SavePhase.uploading);
-    switch (await stories.uploadAudio(joined, storagePath)) {
-      case Failed(:final failure):
-        // The failure may be a duplicate (an earlier attempt stored it) or a
-        // real error. Reuse an existing object only when it is verifiably
-        // this audio: same content-derived path, same size. Otherwise fail
-        // and bind nothing.
-        final stored = await stories.audioSize(storagePath);
-        final same = stored is Success<int?> && stored.value == bytes;
-        if (!same) return Failed(failure);
-      case Success():
-        break;
+    if (prepared == null) {
+      phase(SavePhase.uploading);
+      switch (await stories.uploadAudio(joined, storagePath)) {
+        case Failed(:final failure):
+          // The failure may be a duplicate (an earlier attempt stored it) or
+          // a real error. Reuse an existing object only when it is verifiably
+          // this audio: same content-derived path, same size. Otherwise fail
+          // and bind nothing.
+          final stored = await stories.audioSize(storagePath);
+          final same = stored is Success<int?> && stored.value == bytes;
+          if (!same) return Failed(failure);
+        case Success():
+          break;
+      }
     }
 
     phase(SavePhase.creating);
@@ -409,6 +609,7 @@ class StorySaver {
           !attempt.superseded &&
           !attempt.supersededOther) {
         await stories.deleteAudio(storagePath);
+        _prepares.remove(draft.id); // the object is gone: upload again
       }
       return created;
     }
@@ -432,6 +633,16 @@ Future<String> _joinTake(StoryDraft draft) {
 }
 
 enum _Reconcile { same, completeJoins, update, conflict }
+
+class _Prep {
+  _Prep(this.signature);
+
+  /// Identifies the take this early upload is for.
+  final String signature;
+  late Future<Result<PreparedUpload>> future;
+  bool done = false;
+  PreparedUpload? value;
+}
 
 class _Attempt {
   late Future<Result<Story>> result;

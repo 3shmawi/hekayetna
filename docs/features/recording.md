@@ -9,7 +9,9 @@ a locked screen never loses recorded audio.
 - A take is a list of **segments**. A new segment starts on start, on every
   resume and every 30 seconds of recording. `record` 7.2.0 has no ADTS
   encoder on either platform, so both iOS and Android use the spec's
-  fallback: **WAV (PCM 16-bit, 44.1 kHz, mono)**. Rotation stops the old file
+  fallback: **WAV (PCM 16-bit, 16 kHz, mono)** for new takes (speech quality,
+  about 32 KB/s; see "Faster saving"). A draft recorded before this keeps its
+  own rate (below). Rotation stops the old file
   then starts the next; the gap is tens of milliseconds (spec allows < 50 ms).
 - The draft index (`drafts.json`) is written **before** the recorder starts,
   on every rotation, pause and resume, and every 5 s while recording. Writes
@@ -178,3 +180,56 @@ WhatsApp audio saved to Files, an old cassette transfer).
   people"), the `ConsequenceBox`, then the optional details (description,
   date, year, topic, narrators, people mentioned, photos). The theme is the
   app's own (no separate auth palette).
+
+## Faster saving
+
+Saving felt slow even for a short take, for two reasons, and both are fixed.
+
+**Smaller files.** New takes are recorded at 16 kHz, mono, 16-bit PCM WAV
+(`RecordSegmentRecorder.configFor(SegmentFormat.speech)`): 32 KB/s, about
+1.9 MB a minute. Before, the plugin defaults were used (`record` 7.2.0:
+44.1 kHz, 2 channels, 176 KB/s, about 10.6 MB a minute). `sampleRate` and
+`numChannels` are honoured on Android (WAV encoder) and on iOS
+(`record_darwin` 2.0.0).
+- **Old drafts never mix rates.** `continueDraft` and `resume` read the first
+  audio segment's WAV header (`WavRepair.layout`) and record the new segment
+  with that draft's sample rate and channels; the joiner refuses mixed
+  formats. Only a brand-new draft uses 16 kHz.
+- **No fixed rates in the code.** The draft index rebuild, `WavRepair` and the
+  joiner all derive duration and sizes from each file's own header.
+- `AudioFormat.maxBytes` stays 100 MB. At 32 KB/s that is about 52 minutes of
+  16 kHz audio (older 44.1 kHz stereo takes hit it after about 10 minutes).
+
+**Upload while the form is filled in.** `StorySaver.prepare(draft)` does the
+part of a save that does not depend on the form: space, join, size check,
+SHA-256, the stable story id and path, then the upload (skipped when an
+object of the same size is already there). `SaveStoryPage` calls it as soon
+as the draft is loaded and the device is online.
+- It never creates the story row; only the user's Save does. The storage path
+  and policies are unchanged: only the uploader can read an object before a
+  story row exists (migration 0005 storage policies, pgTAP tests).
+- Calls for the same take (draft id + take signature, and the digest in the
+  story id) share one run. `save` uses a matching prepared upload; if it is
+  still running, Save waits for it (one upload, the usual busy state). A
+  failed prepare is forgotten and `save` runs the full flow, so messages and
+  retries are exactly as before. After a definite create failure the saver
+  removes the object and forgets the prepare, so a retry uploads again.
+- The Supabase client has no upload progress, so the page shows a quiet
+  "Getting the recording ready..." then "Ready to save" under the take card.
+  A failed prepare shows nothing.
+- A changed take (another file, a re-record, delete) discards the old prepare:
+  the object is deleted only if no story row uses it (`getStory` is empty;
+  an unknown answer keeps it). Deleting a draft on the save page or the resume
+  screen does the same.
+- Leaving the page without saving keeps the object, because the draft is kept
+  and the next Save reuses it. An abandoned draft can leave an object in
+  storage until the draft is deleted; the app forgets the early upload on a
+  restart, so an object from an earlier run stays until its draft is saved.
+- Paths and names are never logged.
+- **Analytics:** `story_upload_prepared` {bytes_bucket, ms_bucket}.
+- `createStory` writes the narrator, people, photo and recipient rows in
+  parallel after the story row exists (they are independent), instead of one
+  table after the other.
+- **Tests:** `speech_quality_test`, `story_saver_test` (prepare group),
+  `save_story_page_test` (early upload group),
+  `supabase_story_repository_test` (parallel joins).

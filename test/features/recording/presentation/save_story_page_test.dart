@@ -211,13 +211,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapSaveWait(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('AC-4: an empty title shows the error and uploads nothing', (
     tester,
   ) async {
     await pump(tester);
     await tapSave(tester);
     expect(find.text('Add a title for the story'), findsOneWidget);
-    verifyNever(() => stories.uploadAudio(any(), any()));
+    // The upload may already be under way (early upload); no story is made.
+    verifyNever(() => stories.createStory(any()));
   });
 
   testWidgets('AC-5: the consequence line is exact for each choice', (
@@ -248,7 +259,7 @@ void main() {
       find.text('Pick at least one person, or choose Only me'),
       findsOneWidget,
     );
-    verifyNever(() => stories.uploadAudio(any(), any()));
+    verifyNever(() => stories.createStory(any()));
   });
 
   testWidgets('AC-6: save creates the story with the recipients and opens it', (
@@ -448,5 +459,121 @@ void main() {
     expect(find.text('Save story'), findsNothing);
     final context = tester.element(find.text('احفظ الحكاية').first);
     expect(Directionality.of(context), TextDirection.rtl);
+  });
+
+  Future<void> letIoRun(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  group('early upload', () {
+    testWidgets('the status goes from preparing to ready', (tester) async {
+      final gate = Completer<void>();
+      when(() => stories.uploadAudio(any(), any())).thenAnswer((i) async {
+        await gate.future;
+        return Success(i.positionalArguments[1] as String);
+      });
+      await pump(tester);
+      await letIoRun(tester);
+      expect(find.text('Getting the recording ready…'), findsOneWidget);
+      expect(find.text('Ready to save ✓'), findsNothing);
+      await tester.expectAccessible();
+
+      gate.complete();
+      await letIoRun(tester);
+      expect(find.text('Getting the recording ready…'), findsNothing);
+      expect(find.text('Ready to save ✓'), findsOneWidget);
+      await tester.expectAccessible();
+      verify(() => stories.uploadAudio(any(), any())).called(1);
+      verifyNever(() => stories.createStory(any()));
+    });
+
+    testWidgets('saving once ready does not upload again', (tester) async {
+      await pump(tester);
+      await letIoRun(tester);
+      expect(find.text('Ready to save ✓'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'A title');
+      await tapSave(tester);
+      expect(created, isNotNull);
+      verify(() => stories.uploadAudio(any(), any())).called(1);
+    });
+
+    testWidgets('tapping Save while preparing shows busy, then one upload', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      when(() => stories.uploadAudio(any(), any())).thenAnswer((i) async {
+        await gate.future;
+        return Success(i.positionalArguments[1] as String);
+      });
+      await pump(tester);
+      await letIoRun(tester);
+      await tester.enterText(find.byType(TextField).first, 'A title');
+      await tester.tap(find.text('Save story'));
+      await letIoRun(tester);
+      final button = tester.widget<AppButton>(find.byType(AppButton).last);
+      expect(button.busy, isTrue);
+      expect(created, isNull);
+
+      gate.complete();
+      await tapSaveWait(tester);
+      expect(created, isNotNull);
+      verify(() => stories.uploadAudio(any(), any())).called(1);
+      expect(find.text('STORY ${created!.id}'), findsOneWidget);
+    });
+
+    testWidgets('a failed early upload shows nothing; Save retries it', (
+      tester,
+    ) async {
+      var calls = 0;
+      when(() => stories.uploadAudio(any(), any())).thenAnswer((i) async {
+        calls++;
+        return calls == 1
+            ? const Failed<String>(NetworkFailure())
+            : Success(i.positionalArguments[1] as String);
+      });
+      // A segment of its own: a failed prepare never touches the take file.
+      await drafts.save(
+        StoryDraft(
+          id: 'd1',
+          filePath: takeFile.path,
+          durationSeconds: 125,
+          updatedAt: DateTime(2026),
+        ),
+      );
+      await pump(tester);
+      await letIoRun(tester);
+      expect(find.text('Getting the recording ready…'), findsNothing);
+      expect(find.text('Ready to save ✓'), findsNothing);
+      expect(find.textContaining("The story wasn't saved"), findsNothing);
+      await tester.enterText(find.byType(TextField).first, 'A title');
+      await tapSave(tester);
+      expect(created, isNotNull);
+      expect(calls, 2);
+    });
+
+    testWidgets('offline: nothing is prepared', (tester) async {
+      await pump(tester, online: false);
+      await letIoRun(tester);
+      verifyNever(() => stories.uploadAudio(any(), any()));
+      expect(find.text('Getting the recording ready…'), findsNothing);
+      expect(find.text('Ready to save ✓'), findsNothing);
+      await tester.expectAccessible();
+    });
+
+    testWidgets('deleting the take removes its early upload', (tester) async {
+      await pump(tester);
+      await letIoRun(tester);
+      expect(find.text('Ready to save ✓'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
+      await letIoRun(tester);
+      verify(() => stories.deleteAudio(any())).called(1);
+    });
   });
 }
