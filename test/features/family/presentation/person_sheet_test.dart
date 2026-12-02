@@ -146,7 +146,7 @@ void main() {
       );
       // The test font (Ahem) is far wider than the app's real one, so
       // shrink the text to the room the labels have on a phone.
-      await t.pumpApp(sheet(scale: 0.5));
+      await t.pumpApp(sheet(scale: 0.4));
       await t.pumpAndSettle();
       final play = t.getTopLeft(find.text('Play all'));
       final record = t.getTopLeft(find.textContaining('Record '));

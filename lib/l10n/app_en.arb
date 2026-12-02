@@ -347,6 +347,14 @@
   "topic_parents_grandparents": "Parents & grandparents",
   "topic_ramadan_eid_traditions": "Ramadan, Eid & traditions",
   "topic_weddings_beginnings": "Weddings & family beginnings",
+  "topicShort_childhood_first_home": "Childhood",
+  "topicShort_parents_grandparents": "Parents",
+  "topicShort_how_parents_met": "Parents met",
+  "topicShort_weddings_beginnings": "Weddings",
+  "topicShort_ramadan_eid_traditions": "Ramadan",
+  "topicShort_life_events": "Life events",
+  "topicShort_funny_memories": "Funny",
+  "topicShort_lessons_for_future": "Lessons",
   "visFamily": "The whole family",
   "visFamilyDesc": "Everyone in the family right now. People who join later will not get it automatically.",
   "visPhotoFamilyDesc": "Everyone in the family right now. People who join later will not get it automatically.",
@@ -534,7 +542,11 @@
       }
     }
   },
-  "personNoStories": "No stories yet. Record the first one.",
+  "personNoStories": "No voices yet. Sit with them and ask about their childhood home; it's the story most people remember first.",
+  "personNoVoicesYet": "No voices yet",
+  "personRecordHer": "Record her",
+  "personRecordHim": "Record him",
+  "personRecordSelf": "Record yourself",
   "personAddRelative": "Add a relative",
   "personPhotos": "Photos",
   "inviteTitle": "Invite family",
@@ -618,14 +630,7 @@
   "promptsAllAnswered": "Every question in this topic is answered.",
   "promptsEmpty": "No questions here yet.",
   "promptsWeekTitle": "Question of the week",
-  "promptsWeekRecord": "Record {name}'s answer",
-  "@promptsWeekRecord": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
-  "promptsMore": "More questions",
-  "promptsDismiss": "Hide until next week",
+  "promptsWeekRecord": "Record the answer",
   "promptsSubtitle": "Pick one, press record, and listen.",
   "promptsThenAsk": "Then ask: {followUps}",
   "@promptsThenAsk": {
@@ -656,5 +661,46 @@
   "micPermissionBody": "Family Stories needs the microphone to record. Allow it in Settings, then try again.",
   "openSettings": "Open Settings",
   "unsavedStory": "Not saved yet",
-  "errorRecordingStopped": "Recording stopped unexpectedly. What you recorded so far is kept."
+  "errorRecordingStopped": "Recording stopped unexpectedly. What you recorded so far is kept.",
+  "storyPosition": "Position",
+  "storyPositionValue": "{position} of {total}",
+  "@storyPositionValue": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "durationSpoken": "{minutes, plural, =0{} =1{1 minute } other{{minutes} minutes }}{seconds, plural, =1{1 second} other{{seconds} seconds}}",
+  "@durationSpoken": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recordTapToContinue": "Tap to continue",
+  "saveStoryWhoCanListen": "Who can listen?",
+  "visibilityOnlyMeDescription": "Private until you share it.",
+  "visibilitySelectedPeopleDescription": "Choose who in the family can listen.",
+  "visibilityWholeFamilyDescription": "Everyone in the family now. People who join later won't.",
+  "searchStoriesHint": "Search stories",
+  "searchFieldLabel": "Search",
+  "searchClear": "Clear search",
+  "searchHelper": "Search by title, who's telling it, or topic",
+  "searchNoResultsTitle": "No stories found",
+  "searchNoResults": "Nothing matches \u201c{query}\u201d. Try a name, a topic or a word from the title.",
+  "@searchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  }
 }

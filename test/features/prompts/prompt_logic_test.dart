@@ -142,14 +142,5 @@ void main() {
       await s.setSaved('a', saved: false);
       expect(s.saved(), {'b'});
     });
-
-    test('a dismissal hides the card for its own week only', () async {
-      final s = SavedPromptsStore(await SharedPreferences.getInstance());
-      final thisWeek = weekKey(DateTime(2026, 11, 24));
-      expect(s.isWeekDismissed(thisWeek), isFalse);
-      await s.dismissWeek(thisWeek);
-      expect(s.isWeekDismissed(weekKey(DateTime(2026, 11, 28))), isTrue);
-      expect(s.isWeekDismissed(weekKey(DateTime(2026, 11, 30))), isFalse);
-    });
   });
 }

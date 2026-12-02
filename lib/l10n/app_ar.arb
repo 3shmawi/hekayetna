@@ -298,6 +298,14 @@
   "topic_parents_grandparents": "الوالدين والجدود",
   "topic_ramadan_eid_traditions": "رمضان والعيد والعادات",
   "topic_weddings_beginnings": "الأفراح وبدايات العيلة",
+  "topicShort_childhood_first_home": "الطفولة",
+  "topicShort_parents_grandparents": "الوالدين",
+  "topicShort_how_parents_met": "اللقاء",
+  "topicShort_weddings_beginnings": "الأفراح",
+  "topicShort_ramadan_eid_traditions": "رمضان",
+  "topicShort_life_events": "أحداث",
+  "topicShort_funny_memories": "مضحكة",
+  "topicShort_lessons_for_future": "الدروس",
   "visFamily": "العيلة كلها",
   "visFamilyDesc": "كل الموجودين في العيلة دلوقتي. اللي هيدخل بعد كده مش هياخدها لوحده.",
   "visPhotoFamilyDesc": "كل الموجودين في العيلة دلوقتي. اللي هيدخل بعد كده مش هياخدها لوحده.",
@@ -413,7 +421,11 @@
   "personTopics": "المواضيع",
   "personVoices": "الأصوات",
   "personSeeAll": "شوف الكل ({count})",
-  "personNoStories": "لسه مفيش حكايات. سجّل أول واحدة.",
+  "personNoStories": "لسه مفيش أصوات. اقعد معاه واسأله عن بيت طفولته؛ دي أول حكاية بيفتكرها أغلب الناس.",
+  "personNoVoicesYet": "لسه مفيش أصوات",
+  "personRecordHer": "سجّلها",
+  "personRecordHim": "سجّله",
+  "personRecordSelf": "سجّل نفسك",
   "personAddRelative": "أضف قريب",
   "personPhotos": "الصور",
   "inviteTitle": "ادعُ أهلك",
@@ -458,9 +470,7 @@
   "promptsAllAnswered": "كل أسئلة الموضوع ده اتجاوبت.",
   "promptsEmpty": "مفيش أسئلة هنا لسه.",
   "promptsWeekTitle": "سؤال الأسبوع",
-  "promptsWeekRecord": "سجّل إجابة {name}",
-  "promptsMore": "أسئلة تانية",
-  "promptsDismiss": "اخفيه لحد الأسبوع الجاي",
+  "promptsWeekRecord": "سجّل الإجابة",
   "promptsSubtitle": "اختار سؤال، دوس سجّل، واسمع.",
   "promptsThenAsk": "وبعدين اسأل: {followUps}",
   "promptsAnsweredTitle": "اتجاوب · {title}",
@@ -470,5 +480,39 @@
   "micPermissionBody": "التطبيق محتاج الميكروفون عشان يسجّل. اسمح بيه من الإعدادات وجرّب تاني.",
   "openSettings": "افتح الإعدادات",
   "unsavedStory": "لسه ماتحفظتش",
-  "errorRecordingStopped": "التسجيل وقف فجأة. اللي سجّلته لحد دلوقتي محفوظ."
+  "errorRecordingStopped": "التسجيل وقف فجأة. اللي سجّلته لحد دلوقتي محفوظ.",
+  "storyPosition": "مكان التشغيل",
+  "storyPositionValue": "{position} من {total}",
+  "@storyPositionValue": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "durationSpoken": "{minutes, plural, =0{} =1{دقيقة } =2{دقيقتين } few{{minutes} دقايق } other{{minutes} دقيقة }}{seconds, plural, =1{ثانية} =2{ثانيتين} few{{seconds} ثواني} other{{seconds} ثانية}}",
+  "@durationSpoken": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recordTapToContinue": "دوس عشان تكمّل",
+  "saveStoryWhoCanListen": "مين يقدر يسمع؟",
+  "visibilityOnlyMeDescription": "خاصة بيك لحد ما تشاركها.",
+  "visibilitySelectedPeopleDescription": "اختار مين من العيلة يقدر يسمع.",
+  "visibilityWholeFamilyDescription": "كل اللي في العيلة دلوقتي. اللي هيدخلوا بعد كده لأ.",
+  "searchStoriesHint": "دوّر في الحكايات",
+  "searchFieldLabel": "بحث",
+  "searchClear": "امسح البحث",
+  "searchHelper": "دوّر بالعنوان، أو مين بيحكي، أو الموضوع",
+  "searchNoResultsTitle": "مفيش حكايات",
+  "searchNoResults": "مفيش حاجة مطابقة لـ «{query}». جرّب اسم أو موضوع أو كلمة من العنوان."
 }

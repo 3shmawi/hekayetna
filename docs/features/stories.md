@@ -20,8 +20,19 @@
 
 ## Analytics events (no titles, names or ids are sent)
 `story_feed_filtered`, `story_opened`, `story_played`,
-`story_speed_changed`, `story_deleted`, `story_edited`.
+`story_speed_changed`, `story_deleted`, `story_edited`,
+`stories_searched` (counts only).
 
 ## Known gaps
-Search, person-chip tap (spec 05), "selected people" visibility (spec 04),
+Search is built ([search.md](search.md)). Person-chip tap (spec 05), "selected people" visibility (spec 04),
 dedicated goldens, and the demo integration test. See the PR checklist.
+
+## Look (design parity)
+The story page body follows the `StoryDetail` artboard: `AppTag` topic, 32/40
+title, the player card (72px play button, "Told by" + narrator, a 40px
+`WaveBars` scrubber, times row with a bordered speed pill), the description,
+"In this story" person chips (avatar tones alternate) and the
+`ConsequenceBox`. A story with no stored waveform draws a steady pattern
+from its id (`pseudoWaveform`), never a plain bar. The scrubber is a slider
+labelled "Position" whose value reads "1 minute 12 seconds of 2 minutes 34
+seconds". Real-font shots: `test/screenshot/parity_shots_test.dart`.

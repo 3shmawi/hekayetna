@@ -23,6 +23,7 @@ import 'package:family_stories/features/stories/player/audio_player_controller.d
 import 'package:family_stories/features/stories/presentation/mini_player.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
+import 'package:family_stories/features/stories/presentation/story_search_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,9 +65,19 @@ final appRouter = GoRouter(
               name: 'stories',
               builder: (context, state) => const StoryFeedPage(),
               routes: [
+                // Before ':id' so "search" is never read as a story id.
+                // Full screen over the tab bar.
+                GoRoute(
+                  path: 'search',
+                  name: 'story_search',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, state) => const StorySearchPage(),
+                ),
                 GoRoute(
                   path: ':id',
                   name: 'story_detail',
+                  // Full screen, no tab bar (StoryDetail artboard).
+                  parentNavigatorKey: rootNavigatorKey,
                   builder: (context, state) =>
                       StoryPage(storyId: state.pathParameters['id']!),
                 ),

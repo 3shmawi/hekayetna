@@ -20,6 +20,7 @@ import 'package:family_stories/features/settings/presentation/settings_view.dart
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
+import 'package:family_stories/features/stories/presentation/story_search_view.dart';
 import 'package:family_stories/features/stories/presentation/story_view.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +66,26 @@ final Map<String, Widget Function()> screens = {
     onSeek: (_) {},
     onSpeed: () {},
     onMenu: (_) {},
+  ),
+  'search': () => StorySearchView(
+    controller: TextEditingController(text: 'om ali'),
+    query: 'om ali',
+    results: AsyncData([_searchStory]),
+    narratorNames: const {'sitto': 'Sitto'},
+    onChanged: (_) {},
+    onClear: () {},
+    onOpen: (_) {},
+    onPlay: (_) {},
+  ),
+  'search_empty': () => StorySearchView(
+    controller: TextEditingController(),
+    query: '',
+    results: const AsyncData([]),
+    narratorNames: const {},
+    onChanged: (_) {},
+    onClear: () {},
+    onOpen: (_) {},
+    onPlay: (_) {},
   ),
   'settings': () => SettingsView(
     settings: const AppSettings(),
@@ -121,6 +142,20 @@ final Map<String, Widget Function()> screens = {
   ),
   'onboarding': () => const ProviderScope(child: OnboardingPage()),
 };
+
+final Story _searchStory = Story(
+  id: 's1',
+  spaceId: 'sp',
+  title: 'The first Om Ali',
+  topic: 'ramadan_eid_traditions',
+  approxDateLabel: 'Ramadan, late 1950s',
+  visibility: StoryVisibility.family,
+  audioPath: 'a/b.wav',
+  durationSeconds: 154,
+  createdBy: 'me',
+  createdAt: DateTime(2026),
+  narratorIds: const ['sitto'],
+);
 
 UpdateInfo _update(UpdateType type) => UpdateInfo(
   type: type,

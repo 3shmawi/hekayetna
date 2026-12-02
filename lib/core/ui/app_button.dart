@@ -18,8 +18,10 @@ class AppButton extends StatelessWidget {
     this.expand = true,
     this.busy = false,
     this.wrap = false,
+    this.horizontalPadding,
     super.key,
   }) : destructive = false,
+       color = null,
        _kind = _Kind.primary;
 
   const AppButton.secondary({
@@ -29,6 +31,8 @@ class AppButton extends StatelessWidget {
     this.expand = true,
     this.busy = false,
     this.wrap = false,
+    this.color,
+    this.horizontalPadding,
     super.key,
   }) : destructive = false,
        _kind = _Kind.secondary;
@@ -42,6 +46,8 @@ class AppButton extends StatelessWidget {
     this.wrap = false,
     super.key,
   }) : destructive = false,
+       color = null,
+       horizontalPadding = null,
        _kind = _Kind.destructive;
 
   /// Terracotta: the recording flow only.
@@ -54,6 +60,8 @@ class AppButton extends StatelessWidget {
     this.wrap = false,
     super.key,
   }) : destructive = false,
+       color = null,
+       horizontalPadding = null,
        _kind = _Kind.record;
 
   /// Low-emphasis action: no fill, no border, just a label (and optional
@@ -68,8 +76,10 @@ class AppButton extends StatelessWidget {
     this.busy = false,
     this.wrap = false,
     this.destructive = false,
+    this.color,
     super.key,
-  }) : _kind = _Kind.text;
+  }) : horizontalPadding = null,
+       _kind = _Kind.text;
 
   final String label;
   final VoidCallback? onPressed;
@@ -84,6 +94,13 @@ class AppButton extends StatelessWidget {
 
   /// Only for [AppButton.text]: paint the label in the error colour.
   final bool destructive;
+
+  /// For [AppButton.text] and [AppButton.secondary]: the label colour.
+  final Color? color;
+
+  /// Primary and secondary only: the space at each side of the content,
+  /// 24 by default. A pair of buttons sharing a row on a phone may use 16.
+  final double? horizontalPadding;
   final _Kind _kind;
 
   @override
@@ -95,7 +112,7 @@ class AppButton extends StatelessWidget {
       _Kind.primary => (hk.fill, hk.onFill, null),
       _Kind.secondary => (
         Colors.transparent,
-        LinkColor.of(context),
+        color ?? LinkColor.of(context),
         BorderSide(color: scheme.outlineVariant),
       ),
       _Kind.destructive => (scheme.errorContainer, scheme.error, null),
@@ -125,7 +142,7 @@ class AppButton extends StatelessWidget {
         widthFactor: expand ? null : 1,
         child: Padding(
           padding: EdgeInsetsDirectional.symmetric(
-            horizontal: AppDimens.xl,
+            horizontal: horizontalPadding ?? AppDimens.xl,
             vertical: wrap ? AppDimens.sm : 0,
           ),
           child: Row(
@@ -171,7 +188,7 @@ class AppButton extends StatelessWidget {
 
   Widget _buildText(BuildContext context, ColorScheme scheme) {
     final enabled = !busy && onPressed != null;
-    final base = destructive ? scheme.error : scheme.primary;
+    final base = color ?? (destructive ? scheme.error : scheme.primary);
     final ink = onPressed == null && !busy
         ? scheme.onSurface.withValues(alpha: 0.38)
         : base;

@@ -3,20 +3,23 @@ import 'dart:ui' show ImageFilter;
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_header.dart';
 import 'package:family_stories/core/ui/app_pressable.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 export 'package:family_stories/core/theme/app_motion.dart';
 export 'package:family_stories/core/ui/app_button.dart';
 export 'package:family_stories/core/ui/app_chip.dart';
+export 'package:family_stories/core/ui/app_header.dart';
 export 'package:family_stories/core/ui/app_list.dart';
 export 'package:family_stories/core/ui/app_pressable.dart';
 export 'package:family_stories/core/ui/app_section_label.dart';
 export 'package:family_stories/core/ui/app_select.dart';
 export 'package:family_stories/core/ui/app_tab_bar.dart';
+export 'package:family_stories/core/ui/app_tag.dart';
 export 'package:family_stories/core/ui/app_text_field.dart';
 export 'package:family_stories/core/ui/audio_player_card.dart';
+export 'package:family_stories/core/ui/consequence_box.dart';
 export 'package:family_stories/core/ui/fade_slide_in.dart';
 export 'package:family_stories/core/ui/person_avatar.dart';
 export 'package:family_stories/core/ui/play_pause_icon.dart';
@@ -63,95 +66,54 @@ class AppScaffold extends StatelessWidget {
   /// Defaults to the sand scaffold background.
   final Color? background;
 
-  /// Material only: keep [bottom] above the on-screen keyboard instead of
-  /// letting the keyboard cover it (Cupertino already resizes).
+  /// [bottom] now always stays above the on-screen keyboard on both
+  /// platforms; kept so existing call sites compile.
   final bool liftBottomOverKeyboard;
 
   @override
   Widget build(BuildContext context) {
     final background = this.background ?? context.hk.sand;
-    if (context.isCupertino) {
-      return CupertinoPageScaffold(
-        backgroundColor: background,
-        // A pushed screen with no title, leading or actions still gets the bar
-        // so the back button is there (the edge swipe is not the only way).
-        navigationBar:
-            title == null &&
-                leading == null &&
-                actions.isEmpty &&
-                !(ModalRoute.of(context)?.canPop ?? false)
-            ? null
-            : CupertinoNavigationBar(
-                // Explicit, opaque colors: the default bar is a translucent
-                // light grey that turned white under scrolled content in the
-                // dark theme (title and back chevron became unreadable).
-                backgroundColor: background,
-                border: Border(
-                  bottom: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                    width: 0.5,
-                  ),
-                ),
-                middle: title == null
-                    ? null
-                    : Text(
-                        title!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: Theme.of(
-                            context,
-                          ).appBarTheme.titleTextStyle?.fontFamily,
-                          fontFamilyFallback: Theme.of(
-                            context,
-                          ).appBarTheme.titleTextStyle?.fontFamilyFallback,
-                        ),
-                      ),
-                leading: leading,
-                trailing: actions.isEmpty
-                    ? null
-                    : Row(mainAxisSize: MainAxisSize.min, children: actions),
-              ),
-        // Cupertino's scaffold has no Material ancestor, and text fields,
-        // list tiles and ink wells inside the body need one (without it the
-        // sign-in screen threw "No Material widget found" on iOS).
-        child: Material(
-          type: MaterialType.transparency,
-          child: SafeArea(
-            child: Column(
-              children: [
-                Expanded(child: body),
-                if (bottom != null)
-                  Padding(padding: EdgeInsets.all(AppDimens.lg), child: bottom),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    final route = ModalRoute.of(context);
+    // A page pushed on a stack gets the back button; a sheet or dialog that
+    // hosts a scaffold does not.
+    final pushed = route is PageRoute && route.canPop;
+    final hasHeader =
+        title != null || leading != null || actions.isNotEmpty || pushed;
+    // One header on both platforms (Design System `.top`). The iOS edge
+    // swipe comes from the page route, not from the bar.
     return Scaffold(
       backgroundColor: background,
-      appBar: AppBar(
-        title: title == null ? null : Text(title!),
-        leading: leading,
-        actions: actions,
-      ),
-      body: body,
-      bottomNavigationBar: bottom == null
-          ? null
-          : Padding(
-              padding: EdgeInsets.only(
-                bottom: liftBottomOverKeyboard
-                    ? MediaQuery.viewInsetsOf(context).bottom
-                    : 0,
-              ),
-              child: SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.all(AppDimens.lg),
-                  child: bottom,
-                ),
+      // Keeps the body above the keyboard on both platforms. The Scaffold is
+      // also the Material ancestor that text fields, list tiles and ink
+      // wells need (without it sign-in threw "No Material widget found").
+      resizeToAvoidBottomInset: true,
+      body: Column(
+        children: [
+          if (hasHeader)
+            AppHeader(
+              pushed: pushed,
+              title: title,
+              leading: leading,
+              actions: actions,
+              background: background,
+            ),
+          Expanded(
+            child: SafeArea(
+              top: !hasHeader,
+              child: Column(
+                children: [
+                  Expanded(child: body),
+                  if (bottom != null)
+                    Padding(
+                      padding: EdgeInsets.all(AppDimens.lg),
+                      child: bottom,
+                    ),
+                ],
               ),
             ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -184,9 +146,12 @@ class AppIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.color,
     super.key,
   });
 
+  /// Defaults to the Design System `ink`.
+  final Color? color;
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
@@ -196,10 +161,12 @@ class AppIconButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       icon: Icon(icon),
+      color: color ?? Theme.of(context).colorScheme.onSurface,
       onPressed: onPressed,
-      style: context.isCupertino
-          ? IconButton.styleFrom(splashFactory: NoSplash.splashFactory)
-          : null,
+      style: IconButton.styleFrom(
+        fixedSize: Size.square(AppDimens.targetMin),
+        splashFactory: context.isCupertino ? NoSplash.splashFactory : null,
+      ),
     );
   }
 }
@@ -208,20 +175,30 @@ class AppIconButton extends StatelessWidget {
 /// when it's taller than the screen allows. Drag it down or tap outside to
 /// close. Returns what the sheet pops with.
 ///
-/// [handleInside] draws the grab handle on the sheet's own surface. The
-/// default leaves it to the modal, which paints it on the transparent area
-/// above the sheet; that suits sheets that bring their own full-height
-/// scaffold, and looks detached on a plain content sheet.
+/// [handleInside] gives the sheet the artboard Family `.sheet` look: a solid
+/// `surface` (no blur), a 28 top radius, the scrim behind it and a 40x5
+/// `line` grab handle on the sheet itself. The default leaves the handle to
+/// the modal, which paints it on the transparent area above a glass sheet;
+/// that suits sheets that bring their own full-height scaffold.
 Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool handleInside = false,
 }) {
   final scheme = Theme.of(context).colorScheme;
-  final radius = Radius.circular(AppDimens.radiusLg);
+  final radius = Radius.circular(
+    handleInside ? AppDimens.radiusSheet : AppDimens.radiusLg,
+  );
+  final dark = scheme.brightness == Brightness.dark;
   return showModalBottomSheet<T>(
     context: context,
+    // `--scrim`: 40% in light, 60% in dark.
+    barrierColor: handleInside
+        ? scheme.scrim.withValues(alpha: dark ? 0.6 : 0.4)
+        : null,
     isScrollControlled: true,
+    // The artboard sheet covers the tab bar too.
+    useRootNavigator: handleInside,
     useSafeArea: true,
     showDragHandle: !handleInside,
     backgroundColor: Colors.transparent,
@@ -232,33 +209,41 @@ Future<T?> showAppSheet<T>(
     // stays readable. Solid sheets for long text stay as they are.
     builder: (sheetContext) => ClipRRect(
       borderRadius: BorderRadius.only(topLeft: radius, topRight: radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: AppDimens.glassBlur,
-          sigmaY: AppDimens.glassBlur,
-        ),
-        // Material (not ColoredBox) so ListTiles inside paint their ink.
-        child: Material(
-          color: scheme.surface.withValues(alpha: AppDimens.sheetGlassOpacity),
-          child: handleInside
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 4,
-                      margin: const EdgeInsets.only(top: 10, bottom: 12),
-                      decoration: BoxDecoration(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+      child: handleInside
+          ? Material(
+              color: scheme.surface,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: AppDimens.sheetGrabWidth,
+                    height: AppDimens.grabHeight,
+                    margin: EdgeInsets.only(
+                      top: AppDimens.gap10,
+                      bottom: AppDimens.lg,
                     ),
-                    Flexible(child: builder(sheetContext)),
-                  ],
-                )
-              : builder(sheetContext),
-        ),
-      ),
+                    decoration: BoxDecoration(
+                      color: sheetContext.hk.line,
+                      borderRadius: BorderRadius.circular(AppDimens.radiusPill),
+                    ),
+                  ),
+                  Flexible(child: builder(sheetContext)),
+                ],
+              ),
+            )
+          : BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: AppDimens.glassBlur,
+                sigmaY: AppDimens.glassBlur,
+              ),
+              // Material (not ColoredBox) so ListTiles inside paint their ink.
+              child: Material(
+                color: scheme.surface.withValues(
+                  alpha: AppDimens.sheetGlassOpacity,
+                ),
+                child: builder(sheetContext),
+              ),
+            ),
     ),
   );
 }

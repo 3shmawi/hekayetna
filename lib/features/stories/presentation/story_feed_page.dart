@@ -134,6 +134,7 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
       onPlay: (story) =>
           ref.read(audioPlayerControllerProvider.notifier).playStory(story),
       onRecord: () => context.go(AppRoutes.record),
+      onSearch: () => unawaited(context.push(AppRoutes.search)),
       onAccount: () => context.push('/settings'),
     );
   }

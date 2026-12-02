@@ -22,6 +22,7 @@ import 'package:family_stories/features/settings/presentation/settings_controlle
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/data/story_saver.dart';
+import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -229,6 +230,59 @@ void main() {
     }
   }
 
+  // Design System parity: the artboard WhoCanListen, filled in as it shows
+  // (title, narrator, topic, three people), on both platforms.
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    for (final (locale, dark) in const [('en', false), ('ar', true)]) {
+      if (dark && platform == TargetPlatform.android) continue;
+      final tag = '$locale${dark ? '_dark' : ''}_${platform.name}';
+      testWidgets('parity $tag', (tester) async {
+        SharedPreferences.setMockInitialValues({'settings.locale': locale});
+        prefs = await SharedPreferences.getInstance();
+        await pump(
+          tester,
+          locale: Locale(locale),
+          dark: dark,
+          platform: platform,
+        );
+        await tester.enterText(
+          find.byType(TextField).first,
+          'The first Om Ali',
+        );
+        await tester.tap(find.byType(VisibilityOptionCard).at(1));
+        await tester.pumpAndSettle();
+        for (final name in ['Mona', 'Omar', 'Nour']) {
+          await tester.tap(find.widgetWithText(AppChip, name));
+        }
+        await tester.pumpAndSettle();
+        final l10n = lookupAppLocalizations(Locale(locale));
+        final topic = topicLabel(l10n, 'ramadan_eid_traditions');
+        for (final (anchor, label) in [
+          (topic, topic),
+          (
+            locale == 'en' ? l10n.narrators.toUpperCase() : l10n.narrators,
+            'Sitto',
+          ),
+        ]) {
+          final chip = find.widgetWithText(AppChip, label);
+          await tester.scrollUntilVisible(
+            find.text(anchor),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.ensureVisible(chip.first);
+          await tester.pumpAndSettle();
+          await tester.tap(chip.first);
+          await tester.pumpAndSettle();
+        }
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+        await tester.pumpAndSettle();
+        await shot(tester, 'parity_$tag');
+      });
+    }
+  }
+
   testWidgets('small 160% en light', (tester) async {
     await pump(tester, size: const Size(320, 640), textScale: 1.6);
     await shot(tester, 'small_en_light');
@@ -261,7 +315,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+    await tester.ensureVisible(find.text('The whole family'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('The whole family'));
     await tester.pumpAndSettle();

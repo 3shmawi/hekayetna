@@ -203,6 +203,8 @@ void main() {
         100,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.byKey(const Key('sign_in_google')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('sign_in_google')));
       await tester.pumpAndSettle();
 

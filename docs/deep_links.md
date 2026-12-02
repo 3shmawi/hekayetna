@@ -13,6 +13,7 @@ also a deep link.
 | `/welcome` | First-launch welcome (shown once instead of `/`) |
 | `/join/<code>` | Confirm joining a family (7-character short code or old UUID code); signed-in only |
 | `/family/invite` | Invite page: code, QR, share (signed-in only) |
+| `/stories/search` | Search stories (signed-in only). Opens over the tab bar; takes no parameters, any `?query` is ignored. Registered before `/stories/<id>` |
 | `/family/manage` | People & members: the directory list, add a person, remove members (signed-in only) |
 
 ## Custom scheme (works now)
@@ -53,3 +54,5 @@ Config read, not device-tested: the Android manifest has a VIEW intent filter
 for scheme `familystories` (any host and path) and `Info.plist` has the
 `familystories` URL type. Opening a link from the OS on a device or simulator
 has not been run yet.
+
+`/stories/<id>` (story page) opens on the root navigator, full screen without the tab bar. Back returns to the feed; the deep link works the same.

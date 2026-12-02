@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
@@ -175,30 +176,34 @@ class _FamilyTreeCanvasState extends State<FamilyTreeCanvas> {
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final layout = _ensureLayout(rtl);
-    // Artboard Family: the tree fills the width and the controls float at
-    // the end, over the tree (people pan out from under them). The zoom %
-    // sits at the top of that column, never over a person at the start.
-    return Column(
+    // Artboard Family: the tree fills the area; the zoom % sits at the
+    // top start, the controls in a column at the top end and the legend
+    // floats at the bottom, all over the tree (people pan out from under
+    // them).
+    return Stack(
       children: [
-        Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(child: _viewer(layout)),
-              PositionedDirectional(
-                end: AppDimens.md,
-                bottom: AppDimens.md,
-                child: _Controls(
-                  zoom: _scale,
-                  onZoomIn: () => _zoomButton(1.25),
-                  onZoomOut: () => _zoomButton(0.8),
-                  onFit: _fit,
-                  onCenter: _centerOnMe,
-                ),
-              ),
-            ],
+        Positioned.fill(child: _viewer(layout)),
+        PositionedDirectional(
+          start: AppDimens.md,
+          top: AppDimens.md,
+          child: _ZoomChip(zoom: _scale),
+        ),
+        PositionedDirectional(
+          end: AppDimens.md,
+          top: AppDimens.md,
+          child: _Controls(
+            onZoomIn: () => _zoomButton(1.25),
+            onZoomOut: () => _zoomButton(0.8),
+            onFit: _fit,
+            onCenter: _centerOnMe,
           ),
         ),
-        const _Legend(),
+        PositionedDirectional(
+          start: AppDimens.sm,
+          end: AppDimens.sm,
+          bottom: AppDimens.md,
+          child: const _Legend(),
+        ),
       ],
     );
   }
@@ -300,8 +305,9 @@ class _Scene extends StatelessWidget {
                     visible: visible,
                     litRopes: lit,
                     confirmed: scheme.primary,
-                    pending: scheme.onSurfaceVariant,
+                    pending: context.hk.inkSoft,
                     dot: context.hk.line,
+                    sand: context.hk.sand,
                   ),
                 ),
               ),
@@ -378,6 +384,10 @@ class _PillWidget extends StatelessWidget {
   final RopePill pill;
   final FamilyGraph graph;
 
+  /// A couple's label rides above its rope (artboard Family: 24 up), so the
+  /// short rope between two partners stays visible from end to end.
+  static const _coupleLift = 24.0;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -395,31 +405,43 @@ class _PillWidget extends StatelessWidget {
     // Artboard and spec 05: rope pills are lowercase ("daughter", "married").
     // Arabic has no case, so this leaves it unchanged.
     final shown = text.toLowerCase();
+    // Confirmed: olive border and text. Not confirmed: a dashed ink-soft
+    // border and text.
+    final color = pill.pending ? context.hk.inkSoft : scheme.primary;
+    final lift = pill.kind == PillKind.couple ? _coupleLift : 0.0;
+    final height = AppDimens.treePillHeight;
     return Positioned(
-      left: pill.at.dx - 44,
-      top: pill.at.dy - 11,
-      width: 88,
-      height: 22,
-      child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: BorderRadius.circular(AppDimens.radiusPill),
-            border: Border.all(
-              color: pill.pending ? scheme.onSurfaceVariant : context.hk.line,
+      left: pill.at.dx - 60,
+      top: pill.at.dy - lift - height / 2,
+      width: 120,
+      height: height,
+      child: IgnorePointer(
+        child: Center(
+          child: CustomPaint(
+            painter: _PillBorder(
+              color: color,
+              fill: scheme.surface,
+              dashed: pill.pending,
             ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDimens.sm,
-              vertical: AppDimens.xs / 2,
-            ),
-            child: Text(
-              shown,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.tabLabel.copyWith(
-                color: scheme.onSurfaceVariant,
+            child: SizedBox(
+              height: height,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppDimens.gap10),
+                child: MediaQuery.withNoTextScaling(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          shown,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.ropePill.copyWith(color: color),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -427,6 +449,48 @@ class _PillWidget extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The pill's fill and its 1.5 border, solid or dashed.
+class _PillBorder extends CustomPainter {
+  const _PillBorder({
+    required this.color,
+    required this.fill,
+    required this.dashed,
+  });
+
+  final Color color;
+  final Color fill;
+  final bool dashed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.75),
+      Radius.circular(size.height / 2),
+    );
+    canvas.drawRRect(rrect, Paint()..color = fill);
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = color;
+    if (!dashed) {
+      canvas.drawRRect(rrect, stroke);
+      return;
+    }
+    final path = Path()..addRRect(rrect);
+    for (final m in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < m.length) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 4, m.length)), stroke);
+        d += 7;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PillBorder old) =>
+      old.color != color || old.fill != fill || old.dashed != dashed;
 }
 
 class _TreeNode extends StatelessWidget {
@@ -448,6 +512,7 @@ class _TreeNode extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final hk = context.hk;
     final person = graph.persons[node.id]!;
     final count = graph.storyCounts[node.id] ?? 0;
     final isMe = graph.meId == node.id;
@@ -458,6 +523,11 @@ class _TreeNode extends StatelessWidget {
     final semantics = relation == null
         ? l10n.treeNodeSemanticsNoRelation(person.fullName, count)
         : l10n.treeNodeSemantics(person.fullName, relation, count);
+    // Artboard `.ph` / `.ph.terra`: olive tint and initial, terracotta for
+    // the men of the family.
+    final male = person.gender == PersonGender.male;
+    final tint = male ? hk.recordTint : scheme.primaryContainer;
+    final ink = male ? hk.record : scheme.primary;
     return Semantics(
       container: true,
       button: true,
@@ -482,21 +552,20 @@ class _TreeNode extends StatelessWidget {
                       size: const Size.square(TreeMetrics.avatar),
                       painter: _RingPainter(
                         color: scheme.primary,
+                        dashColor: hk.inkSoft,
+                        fill: tint,
+                        halo: scheme.primaryContainer,
                         hasStories: count > 0,
                         isMe: isMe,
                       ),
-                      child: Container(
-                        width: TreeMetrics.avatar,
-                        height: TreeMetrics.avatar,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: scheme.primaryContainer,
-                        ),
-                        child: Text(
-                          person.fullName.characters.first,
-                          style: AppTextStyles.title.copyWith(
-                            color: scheme.onSurface,
+                      child: SizedBox.square(
+                        dimension: TreeMetrics.avatar,
+                        child: Center(
+                          child: Text(
+                            person.fullName.characters.first,
+                            style: AppTextStyles.nodeInitial.copyWith(
+                              color: ink,
+                            ),
                           ),
                         ),
                       ),
@@ -504,20 +573,28 @@ class _TreeNode extends StatelessWidget {
                     if (count > 0)
                       PositionedDirectional(
                         end: 0,
-                        top: 0,
-                        child: DecoratedBox(
+                        bottom: -4,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            minWidth: AppDimens.treeBadge,
+                            minHeight: AppDimens.treeBadge,
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppDimens.sm - 2,
+                          ),
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: scheme.primary,
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(
+                              AppDimens.radiusPill,
+                            ),
+                            border: Border.all(color: hk.sand, width: 2),
                           ),
-                          child: Padding(
-                            padding: EdgeInsets.all(AppDimens.xs),
-                            child: Text(
-                              '$count',
-                              style: AppTextStyles.countBadge.copyWith(
-                                color: scheme.onPrimary,
-                                height: 1,
-                              ),
+                          child: Text(
+                            '$count',
+                            style: AppTextStyles.countBadge.copyWith(
+                              color: scheme.onPrimary,
+                              height: 1,
                             ),
                           ),
                         ),
@@ -539,7 +616,9 @@ class _TreeNode extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: AppTextStyles.label,
+                        style: AppTextStyles.nodeName.copyWith(
+                          color: scheme.onSurface,
+                        ),
                       ),
                       if (showRelation && relation != null)
                         Text(
@@ -547,8 +626,8 @@ class _TreeNode extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: AppTextStyles.caption.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          style: AppTextStyles.nodeRelation.copyWith(
+                            color: hk.inkSoft,
                           ),
                         ),
                     ],
@@ -563,36 +642,53 @@ class _TreeNode extends StatelessWidget {
   }
 }
 
+/// A node's avatar (artboard `.node .ph`): the fill, then a 3px ring inside
+/// the 68 box. With stories it is solid olive; without, a dashed ink-soft
+/// 2px ring. "Me" has a 4px ring and a 4px halo in the olive tint.
 class _RingPainter extends CustomPainter {
   const _RingPainter({
     required this.color,
+    required this.dashColor,
+    required this.fill,
+    required this.halo,
     required this.hasStories,
     required this.isMe,
+    this.width,
   });
 
   final Color color;
+  final Color dashColor;
+  final Color fill;
+  final Color halo;
   final bool hasStories;
   final bool isMe;
+
+  /// Overrides the ring width (the legend's small marks).
+  final double? width;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = size.width / 2;
+    final outer = size.width / 2;
+    final strokeWidth =
+        width ??
+        (!hasStories
+            ? 2.0
+            : isMe
+            ? AppDimens.treeRingMe
+            : AppDimens.treeRing);
     if (isMe) {
-      canvas.drawCircle(
-        c,
-        r + 7,
-        Paint()..color = color.withValues(alpha: 0.18),
-      );
+      canvas.drawCircle(c, outer + 4, Paint()..color = halo);
     }
+    canvas.drawCircle(c, outer, Paint()..color = fill);
+    final r = outer - strokeWidth / 2;
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = isMe ? 5 : 3
-      ..color = color;
+      ..strokeWidth = strokeWidth
+      ..color = hasStories ? color : dashColor;
     if (hasStories) {
       canvas.drawCircle(c, r, stroke);
     } else {
-      stroke.color = color.withValues(alpha: 0.7);
       _dashedCircle(canvas, c, r, stroke);
     }
   }
@@ -613,7 +709,13 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.color != color || old.hasStories != hasStories || old.isMe != isMe;
+      old.color != color ||
+      old.dashColor != dashColor ||
+      old.fill != fill ||
+      old.halo != halo ||
+      old.hasStories != hasStories ||
+      old.isMe != isMe ||
+      old.width != width;
 }
 
 /// Dotted background and ropes, painted under the nodes.
@@ -625,6 +727,7 @@ class TreePainter extends CustomPainter {
     required this.confirmed,
     required this.pending,
     required this.dot,
+    required this.sand,
   });
 
   final FamilyLayout layout;
@@ -635,6 +738,9 @@ class TreePainter extends CustomPainter {
   final Color confirmed;
   final Color pending;
   final Color dot;
+
+  /// The fill of a "not confirmed" junction.
+  final Color sand;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -671,7 +777,44 @@ class TreePainter extends CustomPainter {
         ..strokeWidth = 3
         ..color = base.withValues(alpha: alpha);
       final path = roundedPath(rope.points, TreeMetrics.cornerRadius);
-      canvas.drawPath(rope.pending ? _dashed(path) : path, paint);
+      canvas.drawPath(rope.pending ? _dotted(path) : path, paint);
+    }
+    _junctions(canvas);
+  }
+
+  /// The knot where a couple's children hang (artboard: an olive dot of
+  /// radius 7 on the couple's rope; hollow with an ink-soft ring when the
+  /// couple is not confirmed).
+  void _junctions(Canvas canvas) {
+    final trunkStarts = [
+      for (final r in layout.ropes)
+        if (r.kind == RopeKind.trunk && !r.pending) r.points.first,
+    ];
+    for (var i = 0; i < layout.ropes.length; i++) {
+      final rope = layout.ropes[i];
+      if (rope.kind != RopeKind.couple) continue;
+      final mid = (rope.points.first + rope.points.last) / 2;
+      if (!mid.dx.isFinite || !visible.inflate(16).contains(mid)) continue;
+      final dim = litRopes != null && !litRopes!.contains(i);
+      final alpha = dim ? 0.3 : 1.0;
+      if (rope.pending) {
+        canvas
+          ..drawCircle(mid, 7, Paint()..color = sand)
+          ..drawCircle(
+            mid,
+            6,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2
+              ..color = pending.withValues(alpha: alpha),
+          );
+      } else if (trunkStarts.any((t) => (t - mid).distance < 1)) {
+        canvas.drawCircle(
+          mid,
+          7,
+          Paint()..color = confirmed.withValues(alpha: alpha),
+        );
+      }
     }
   }
 
@@ -683,13 +826,14 @@ class TreePainter extends CustomPainter {
     return r;
   }
 
-  Path _dashed(Path source) {
+  /// Round dots 10 apart (artboard: `stroke-dasharray: 2 8`, round caps).
+  Path _dotted(Path source) {
     final out = Path();
     for (final m in source.computeMetrics()) {
       var d = 0.0;
       while (d < m.length) {
-        out.addPath(m.extractPath(d, math.min(d + 8, m.length)), Offset.zero);
-        d += 14;
+        out.addPath(m.extractPath(d, math.min(d + 0.1, m.length)), Offset.zero);
+        d += 10;
       }
     }
     return out;
@@ -726,14 +870,12 @@ Path roundedPath(List<Offset> pts, double radius) {
 
 class _Controls extends StatelessWidget {
   const _Controls({
-    required this.zoom,
     required this.onZoomIn,
     required this.onZoomOut,
     required this.onFit,
     required this.onCenter,
   });
 
-  final double zoom;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback onFit;
@@ -756,8 +898,6 @@ class _Controls extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _ZoomChip(zoom: zoom),
-        SizedBox(height: AppDimens.sm),
         button(AdaptiveIcons.zoomIn(context), l10n.treeZoomIn, onZoomIn),
         SizedBox(height: AppDimens.sm),
         button(AdaptiveIcons.zoomOut(context), l10n.treeZoomOut, onZoomOut),
@@ -770,6 +910,7 @@ class _Controls extends StatelessWidget {
   }
 }
 
+/// `.zoom`: the zoom percentage, a 32-high pill at the top start.
 class _ZoomChip extends StatelessWidget {
   const _ZoomChip({required this.zoom});
 
@@ -778,20 +919,19 @@ class _ZoomChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
+    return Container(
+      height: AppDimens.treeChipHeight,
+      padding: EdgeInsets.symmetric(horizontal: AppDimens.md),
       decoration: BoxDecoration(
         color: scheme.surface,
         border: Border.all(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(AppDimens.radiusPill),
       ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppDimens.md,
-          vertical: AppDimens.xs,
-        ),
+      child: Center(
+        widthFactor: 1,
         child: Text(
           context.l10n.treeZoomPercent((zoom * 100).round()),
-          style: AppTextStyles.tabLabel,
+          style: AppTextStyles.zoomChip.copyWith(color: context.hk.inkSoft),
           softWrap: false,
         ),
       ),
@@ -799,6 +939,7 @@ class _ZoomChip extends StatelessWidget {
   }
 }
 
+/// `.legend`: a centred glass pill at the bottom of the tree.
 class _Legend extends StatelessWidget {
   const _Legend();
 
@@ -806,65 +947,59 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final hk = context.hk;
     Widget entry(Widget mark, String text) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         mark,
-        SizedBox(width: AppDimens.xs),
-        Text(text, style: AppTextStyles.tabLabel),
+        SizedBox(width: AppDimens.xs + 2),
+        Text(text, style: AppTextStyles.treeLegend.copyWith(color: hk.inkSoft)),
       ],
     );
-    return Padding(
-      padding: EdgeInsets.all(AppDimens.md),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surface.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(AppDimens.radiusSm),
+    Widget ring({required bool stories}) => CustomPaint(
+      size: const Size.square(14),
+      painter: _RingPainter(
+        color: scheme.primary,
+        dashColor: hk.inkSoft,
+        fill: Colors.transparent,
+        halo: Colors.transparent,
+        hasStories: stories,
+        isMe: false,
+        width: stories ? 2.5 : 2,
+      ),
+    );
+    return Center(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface.withValues(alpha: AppDimens.glassOpacity),
+          borderRadius: BorderRadius.circular(AppDimens.radiusMd + 2),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDimens.sm,
+            vertical: AppDimens.sm,
           ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDimens.md,
-              vertical: AppDimens.sm,
-            ),
-            child: Wrap(
-              spacing: AppDimens.md,
-              runSpacing: AppDimens.xs,
-              children: [
-                entry(
-                  CustomPaint(
-                    size: const Size.square(14),
-                    painter: _RingPainter(
-                      color: scheme.primary,
-                      hasStories: true,
-                      isMe: false,
+          child: MediaQuery.withNoTextScaling(
+            // One line like the artboard; a long translation shrinks the
+            // legend a little instead of wrapping it over the tree.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppDimens.md,
+                children: [
+                  entry(ring(stories: true), l10n.treeLegendStories),
+                  entry(ring(stories: false), l10n.treeLegendNone),
+                  entry(
+                    SizedBox(
+                      width: 22,
+                      height: 14,
+                      child: CustomPaint(painter: _DotsSample(hk.inkSoft)),
                     ),
+                    l10n.treeLegendPending,
                   ),
-                  l10n.treeLegendStories,
-                ),
-                entry(
-                  CustomPaint(
-                    size: const Size.square(14),
-                    painter: _RingPainter(
-                      color: scheme.primary,
-                      hasStories: false,
-                      isMe: false,
-                    ),
-                  ),
-                  l10n.treeLegendNone,
-                ),
-                entry(
-                  SizedBox(
-                    width: 18,
-                    child: CustomPaint(
-                      size: const Size(18, 2),
-                      painter: _DotsSample(scheme.onSurfaceVariant),
-                    ),
-                  ),
-                  l10n.treeLegendPending,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -873,16 +1008,19 @@ class _Legend extends StatelessWidget {
   }
 }
 
-/// Three dots, as the artboard legend draws "not confirmed".
+/// The "not confirmed" sample: a dotted line, as the artboard legend draws it.
 class _DotsSample extends CustomPainter {
   const _DotsSample(this.color);
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    for (final x in const [2.0, 9.0, 16.0]) {
-      canvas.drawCircle(Offset(x, 1), 1.5, p);
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    for (var x = 2.0; x <= size.width - 2; x += 6) {
+      canvas.drawPoints(PointMode.points, [Offset(x, size.height / 2)], p);
     }
   }
 

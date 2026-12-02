@@ -1,5 +1,3 @@
-// Reformatting by the new wrapper pushed two existing lines past 80 chars.
-// ignore_for_file: lines_longer_than_80_chars
 import 'dart:async';
 import 'dart:io';
 
@@ -12,7 +10,6 @@ import 'package:family_stories/core/network/connectivity_provider.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
-import 'package:family_stories/core/theme/app_fonts.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_message.dart';
@@ -30,6 +27,8 @@ import 'package:family_stories/features/stories/domain/story_form_validation.dar
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/domain/visibility_sentence.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
+import 'package:family_stories/features/stories/presentation/story_view.dart'
+    show contentDirection;
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -364,216 +363,144 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _waitForSave();
       },
-      child: AuthTheme(
-        child: Builder(
-          builder: (context) => AppScaffold(
-            background: AuthPalette.of(context).background,
-            liftBottomOverKeyboard: true,
-            title: s.saveStoryTitle,
-            leading: AppIconButton(
-              icon: AdaptiveIcons.back(context),
-              tooltip: s.saveStoryBack,
-              onPressed: _busy
-                  ? _waitForSave
-                  : () => context.canPop()
-                        ? context.pop()
-                        : context.go(AppRoutes.record),
-            ),
-            bottom: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!online)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: AppDimens.sm),
-                    child: Text(
-                      s.saveStoryOffline,
-                      style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
-                    ),
-                  ),
-                if (_busy && _phase != null)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: AppDimens.sm),
-                    child: Text(
-                      switch (_phase!) {
-                        SavePhase.preparing => s.saveStoryPreparing,
-                        SavePhase.uploading => s.saveStoryUploading,
-                        SavePhase.creating => s.saveStoryCreating,
-                      },
-                      style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
-                    ),
-                  ),
-                if (_failure != null)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: AppDimens.sm),
-                    child: Text(
-                      _failureText(s),
-                      style: AppTextStyles.caption.copyWith(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                AppButton.primary(
-                  label: _failure != null ? s.retry : s.saveStoryButton,
-                  busy: _busy,
-                  onPressed: online && _draft != null && !_busy ? _save : null,
+      child: AppScaffold(
+        liftBottomOverKeyboard: true,
+        title: s.saveStoryTitle,
+        leading: AppIconButton(
+          icon: AdaptiveIcons.back(context),
+          tooltip: s.saveStoryBack,
+          onPressed: _busy
+              ? _waitForSave
+              : () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.record),
+        ),
+        bottom: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!online)
+              Padding(
+                padding: EdgeInsets.only(bottom: AppDimens.sm),
+                child: Text(
+                  s.saveStoryOffline,
+                  style: AppTextStyles.caption.copyWith(color: hk.inkSoft),
                 ),
-              ],
+              ),
+            if (_busy && _phase != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: AppDimens.sm),
+                child: Text(switch (_phase!) {
+                  SavePhase.preparing => s.saveStoryPreparing,
+                  SavePhase.uploading => s.saveStoryUploading,
+                  SavePhase.creating => s.saveStoryCreating,
+                }, style: AppTextStyles.caption.copyWith(color: hk.inkSoft)),
+              ),
+            if (_failure != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: AppDimens.sm),
+                child: Text(
+                  _failureText(s),
+                  style: AppTextStyles.caption.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            AppButton.primary(
+              label: _failure != null ? s.retry : s.saveStoryButton,
+              busy: _busy,
+              onPressed: online && _draft != null && !_busy ? _save : null,
             ),
-            body: _missing
-                ? Center(child: Text(s.saveStoryMissing))
-                : _draft == null
-                ? const LoadingView()
-                : ListView(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      AppDimens.lg,
-                      AppDimens.sm,
-                      AppDimens.lg,
-                      AppDimens.xl,
-                    ),
+          ],
+        ),
+        body: _missing
+            ? Center(child: Text(s.saveStoryMissing))
+            : _draft == null
+            ? const LoadingView()
+            : ListView(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  AppDimens.lg,
+                  AppDimens.sm,
+                  AppDimens.lg,
+                  AppDimens.xl,
+                ),
+                children: [
+                  _TakeCard(
+                    duration: Duration(seconds: _draft!.durationSeconds),
+                    playing: _player?.playing ?? false,
+                    onToggle: _togglePlay,
+                    onRecordAgain: _busy
+                        ? null
+                        : _draft!.isUpload
+                        ? _chooseAnotherFile
+                        : () => _discardTake(recordAgain: true),
+                    onDelete: _busy
+                        ? null
+                        : () => _discardTake(recordAgain: false),
+                    fileName: _draft!.sourceFileName,
+                  ),
+                  SizedBox(height: AppDimens.lg),
+                  AuthField(
+                    label: s.storyTitle,
+                    controller: _title,
+                    textCapitalization: TextCapitalization.sentences,
+                    errorText: err({
+                      StoryFormError.titleEmpty,
+                      StoryFormError.titleTooLong,
+                    }),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  SizedBox(height: AppDimens.md + AppDimens.xs / 2),
+                  // Who tells it, the topic and how long it is.
+                  Wrap(
+                    spacing: AppDimens.sm,
+                    runSpacing: AppDimens.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _TakeCard(
-                        duration: Duration(seconds: _draft!.durationSeconds),
-                        playing: _player?.playing ?? false,
-                        onToggle: _togglePlay,
-                        onRecordAgain: _busy
-                            ? null
-                            : _draft!.isUpload
-                            ? _chooseAnotherFile
-                            : () => _discardTake(recordAgain: true),
-                        onDelete: _busy
-                            ? null
-                            : () => _discardTake(recordAgain: false),
-                        fileName: _draft!.sourceFileName,
-                      ),
-                      SizedBox(height: AppDimens.lg),
-                      AuthField(
-                        label: s.storyTitle,
-                        controller: _title,
-                        textCapitalization: TextCapitalization.sentences,
-                        errorText: err({
-                          StoryFormError.titleEmpty,
-                          StoryFormError.titleTooLong,
-                        }),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      SizedBox(height: AppDimens.md),
-                      AuthField(
-                        label: s.description,
-                        controller: _description,
-                        maxLines: 3,
-                        errorText: err({StoryFormError.descriptionTooLong}),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      SizedBox(height: AppDimens.md),
-                      AuthField(
-                        label: s.approxDate,
-                        controller: _dateLabel,
-                        errorText: err({StoryFormError.dateLabelTooLong}),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      SizedBox(height: AppDimens.md),
-                      AuthField(
-                        label: s.saveStoryYear,
-                        controller: _year,
-                        keyboardType: TextInputType.number,
-                        errorText: err({StoryFormError.yearInvalid}),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      SizedBox(height: AppDimens.lg),
-                      AppSectionLabel(s.topic),
-                      _ChipWrap(
-                        children: [
-                          AppChip(
-                            label: s.noTopic,
-                            selected: _topic == null,
-                            onTap: () => setState(() => _topic = null),
+                      for (final p in persons)
+                        if (_narrators.contains(p.id))
+                          AppTag(
+                            p.fullName,
+                            textDirection: contentDirection(p.fullName),
                           ),
-                          for (final t in kStoryTopics)
-                            AppChip(
-                              label: topicLabel(s, t),
-                              selected: _topic == t,
-                              onTap: () => setState(() => _topic = t),
-                            ),
-                        ],
-                      ),
-                      if (persons.isNotEmpty) ...[
-                        SizedBox(height: AppDimens.lg),
-                        AppSectionLabel(s.narrators),
-                        _ChipWrap(
-                          children: [
-                            for (final p in persons)
-                              AppChip(
-                                label: p.fullName,
-                                selected: _narrators.contains(p.id),
-                                onTap: () =>
-                                    setState(() => _toggle(_narrators, p.id)),
-                              ),
-                          ],
-                        ),
-                        SizedBox(height: AppDimens.lg),
-                        AppSectionLabel(s.peopleMentioned),
-                        _ChipWrap(
-                          children: [
-                            for (final p in persons)
-                              AppChip(
-                                label: p.fullName,
-                                selected: _people.contains(p.id),
-                                onTap: () =>
-                                    setState(() => _toggle(_people, p.id)),
-                              ),
-                          ],
-                        ),
-                      ],
-                      // Linking a photo never widens the photo's own audience; only
-                      // photos the member can already see are listed.
-                      if (photos.isNotEmpty) ...[
-                        SizedBox(height: AppDimens.lg),
-                        AppSectionLabel(s.linkPhotos),
-                        _ChipWrap(
-                          children: [
-                            for (final p in photos)
-                              AppChip(
-                                label:
-                                    p.caption ??
-                                    p.approxDateLabel ??
-                                    p.id.substring(0, 8),
-                                selected: _photos.contains(p.id),
-                                onTap: () =>
-                                    setState(() => _toggle(_photos, p.id)),
-                              ),
-                          ],
-                        ),
-                      ],
-                      SizedBox(height: AppDimens.xl),
-                      AppSectionLabel(s.whoCanHear),
-                      SizedBox(height: AppDimens.sm),
-                      VisibilityPicker(
-                        filled: VisibilityFill(
-                          selected: AuthPalette.of(context).primary,
-                          onSelected: AuthPalette.of(context).onPrimary,
-                          idle: AuthPalette.of(context).field,
-                          onIdle: AuthPalette.of(context).text,
-                          serif: AppFonts.authDisplay,
-                        ),
-                        value: _toPicker(_visibility),
-                        onChanged: (v) =>
-                            setState(() => _visibility = _fromPicker(v)),
-                        consequenceText: visibilitySentence(
-                          s,
-                          visibility: _visibility,
-                          selectedNames: selectedNames,
-                          familyCount: members.length,
+                      if (_topic != null) AppTag(topicLabel(s, _topic!)),
+                      Text(
+                        '· ${_clock(_draft!.durationSeconds)}',
+                        textDirection: TextDirection.ltr,
+                        style: AppTextStyles.caption.copyWith(
+                          color: hk.inkSoft,
                         ),
                       ),
-                      if (_visibility == m.StoryVisibility.selected) ...[
-                        SizedBox(height: AppDimens.md),
-                        _ChipWrap(
+                    ],
+                  ),
+                  SizedBox(height: AppDimens.lg),
+                  Text(s.saveStoryWhoCanListen, style: AppTextStyles.headline),
+                  SizedBox(height: AppDimens.md + AppDimens.xs / 2),
+                  VisibilityPicker(
+                    value: _toPicker(_visibility),
+                    onChanged: (v) =>
+                        setState(() => _visibility = _fromPicker(v)),
+                    consequenceText: visibilitySentence(
+                      s,
+                      visibility: _visibility,
+                      selectedNames: selectedNames,
+                      familyCount: members.length,
+                    ),
+                    selectedPeople: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: AppDimens.sm,
+                          runSpacing: AppDimens.sm,
                           children: [
                             for (final mem in members)
                               AppChip(
                                 label: mem.displayName,
                                 selected: _recipients.contains(mem.userId),
+                                leading: PersonAvatar(
+                                  name: mem.displayName,
+                                  size: AppDimens.avatarChip,
+                                ),
                                 onTap: () => setState(
                                   () => _toggle(_recipients, mem.userId),
                                 ),
@@ -591,13 +518,102 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                  SizedBox(height: AppDimens.xl),
+                  AuthField(
+                    label: s.description,
+                    controller: _description,
+                    maxLines: 3,
+                    errorText: err({StoryFormError.descriptionTooLong}),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  SizedBox(height: AppDimens.md),
+                  AuthField(
+                    label: s.approxDate,
+                    controller: _dateLabel,
+                    errorText: err({StoryFormError.dateLabelTooLong}),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  SizedBox(height: AppDimens.md),
+                  AuthField(
+                    label: s.saveStoryYear,
+                    controller: _year,
+                    keyboardType: TextInputType.number,
+                    errorText: err({StoryFormError.yearInvalid}),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  SizedBox(height: AppDimens.lg),
+                  AppSectionLabel(s.topic),
+                  _ChipWrap(
+                    children: [
+                      AppChip(
+                        label: s.noTopic,
+                        selected: _topic == null,
+                        onTap: () => setState(() => _topic = null),
+                      ),
+                      for (final t in kStoryTopics)
+                        AppChip(
+                          label: topicLabel(s, t),
+                          selected: _topic == t,
+                          onTap: () => setState(() => _topic = t),
+                        ),
                     ],
                   ),
-          ),
-        ),
+                  if (persons.isNotEmpty) ...[
+                    SizedBox(height: AppDimens.lg),
+                    AppSectionLabel(s.narrators),
+                    _ChipWrap(
+                      children: [
+                        for (final p in persons)
+                          AppChip(
+                            label: p.fullName,
+                            selected: _narrators.contains(p.id),
+                            onTap: () =>
+                                setState(() => _toggle(_narrators, p.id)),
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: AppDimens.lg),
+                    AppSectionLabel(s.peopleMentioned),
+                    _ChipWrap(
+                      children: [
+                        for (final p in persons)
+                          AppChip(
+                            label: p.fullName,
+                            selected: _people.contains(p.id),
+                            onTap: () => setState(() => _toggle(_people, p.id)),
+                          ),
+                      ],
+                    ),
+                  ],
+                  // Linking a photo never widens the photo's own audience; only
+                  // photos the member can already see are listed.
+                  if (photos.isNotEmpty) ...[
+                    SizedBox(height: AppDimens.lg),
+                    AppSectionLabel(s.linkPhotos),
+                    _ChipWrap(
+                      children: [
+                        for (final p in photos)
+                          AppChip(
+                            label:
+                                p.caption ??
+                                p.approxDateLabel ??
+                                p.id.substring(0, 8),
+                            selected: _photos.contains(p.id),
+                            onTap: () => setState(() => _toggle(_photos, p.id)),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
       ),
     );
   }
+
+  static String _clock(int seconds) =>
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
   static void _toggle(Set<String> set, String id) =>
       set.contains(id) ? set.remove(id) : set.add(id);

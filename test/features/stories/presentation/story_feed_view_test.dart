@@ -50,6 +50,7 @@ Widget _view(
   VoidCallback? onRetry,
   VoidCallback? onRecord,
   VoidCallback? onAccount,
+  VoidCallback? onSearch,
   String? loadingStoryId,
 }) => StoryFeedView(
   loadingStoryId: loadingStoryId,
@@ -64,6 +65,7 @@ Widget _view(
   onRecord: onRecord ?? () {},
   onRetry: onRetry,
   onAccount: onAccount,
+  onSearch: onSearch,
 );
 
 void main() {
@@ -123,6 +125,33 @@ void main() {
       expect(find.byTooltip('Settings'), findsOneWidget);
       await t.tap(find.byKey(const Key('home_settings_button')));
       expect(opened, 1);
+    });
+
+    testWidgets('the search button sits before settings and opens search', (
+      t,
+    ) async {
+      var searched = 0;
+      await t.pumpApp(
+        _view(
+          AsyncData(_stories),
+          onAccount: () {},
+          onSearch: () => searched++,
+        ),
+      );
+      expect(find.byTooltip(l10nEn.searchStoriesHint), findsOneWidget);
+      final search = t.getTopLeft(find.byKey(const Key('home_search_button')));
+      final settings = t.getTopLeft(
+        find.byKey(const Key('home_settings_button')),
+      );
+      expect(search.dx, lessThan(settings.dx));
+      await t.tap(find.byKey(const Key('home_search_button')));
+      expect(searched, 1);
+      await t.expectAccessible();
+    });
+
+    testWidgets('no search button without a search callback', (t) async {
+      await t.pumpApp(_view(AsyncData(_stories), onAccount: () {}));
+      expect(find.byKey(const Key('home_search_button')), findsNothing);
     });
 
     testWidgets('chips report narrator, topic, decade and All', (t) async {

@@ -29,6 +29,7 @@ class StoryFeedView extends StatelessWidget {
     this.playingStoryId,
     this.loadingStoryId,
     this.onAccount,
+    this.onSearch,
     this.onRetry,
     this.questionSlot,
     super.key,
@@ -52,6 +53,7 @@ class StoryFeedView extends StatelessWidget {
   final String? playingStoryId;
   final String? loadingStoryId;
   final VoidCallback? onAccount;
+  final VoidCallback? onSearch;
   final VoidCallback? onRetry;
 
   /// Spec 07 fills this with the question-of-the-week card.
@@ -63,13 +65,20 @@ class StoryFeedView extends StatelessWidget {
     return AppScaffold(
       title: s.stories,
       actions: [
+        if (onSearch != null)
+          AppIconButton(
+            key: const Key('home_search_button'),
+            icon: AdaptiveIcons.search(context),
+            tooltip: s.searchStoriesHint,
+            onPressed: onSearch!,
+          ),
         if (onAccount != null)
           AppIconButton(
             // The integration tests open Settings through this key.
             key: const Key('home_settings_button'),
             // It opens Settings, so icon and label say Settings (the
             // Account row lives inside).
-            icon: AdaptiveIcons.settings(context),
+            icon: AdaptiveIcons.profile(context),
             tooltip: s.settingsTitle,
             onPressed: onAccount!,
           ),
@@ -123,12 +132,22 @@ class StoryFeedView extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.all(AppDimens.lg),
+        // `.body`: 16px at the sides, 16px between blocks; the eyebrow
+        // adds 8px above itself.
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppDimens.lg,
+          0,
+          AppDimens.lg,
+          AppDimens.lg,
+        ),
         children: [
           ?questionSlot,
           if (questionSlot != null) SizedBox(height: AppDimens.lg),
-          AppSectionLabel(s.feedRecentlyAdded),
-          SizedBox(height: AppDimens.md),
+          Padding(
+            padding: EdgeInsets.only(top: AppDimens.sm),
+            child: AppSectionLabel(s.feedRecentlyAdded),
+          ),
+          SizedBox(height: AppDimens.lg),
           for (final (i, story) in value.indexed) ...[
             FadeSlideIn(
               index: i,
@@ -147,7 +166,7 @@ class StoryFeedView extends StatelessWidget {
                 onPlay: () => onPlay(story),
               ),
             ),
-            SizedBox(height: AppDimens.md),
+            SizedBox(height: AppDimens.lg),
           ],
         ],
       ),
@@ -218,13 +237,15 @@ class _FilterRow extends StatelessWidget {
       container: true,
       label: s.feedFiltersLabel,
       child: SizedBox(
-        height: AppDimens.targetMin + AppDimens.md,
+        // `.filters`: 44px chips, 8px apart, 16px of space below.
+        height: AppDimens.chipHeight + AppDimens.lg,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: AppDimens.lg),
           itemCount: chips.length,
           separatorBuilder: (_, _) => SizedBox(width: AppDimens.sm),
-          itemBuilder: (_, i) => Center(child: chips[i]),
+          itemBuilder: (_, i) =>
+              Align(alignment: AlignmentDirectional.topStart, child: chips[i]),
         ),
       ),
     );
@@ -248,7 +269,9 @@ class _DemoBand extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: AppTextStyles.caption.copyWith(color: hk.onGold),
+        style: AppTextStyles.caption.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     );
   }

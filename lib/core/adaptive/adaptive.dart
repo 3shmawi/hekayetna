@@ -128,6 +128,10 @@ abstract final class AdaptiveIcons {
       ? CupertinoIcons.person_crop_circle
       : Icons.account_circle_outlined;
 
+  /// A plain person: the header's account button.
+  static IconData profile(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.person : Icons.person_outline;
+
   static IconData signOut(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.square_arrow_right : Icons.logout;
 
@@ -226,20 +230,19 @@ abstract final class AdaptiveIcons {
   static IconData share(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.share : Icons.share_outlined;
 
-  // Family-tree zoom controls (spec 05 uses them; defined with the set).
+  // Family-tree zoom controls (artboard Family): a plus, a minus, the four
+  // corners and a crosshair, the same glyphs on both platforms' icon sets.
   static IconData zoomIn(BuildContext context) =>
-      context.isCupertino ? CupertinoIcons.zoom_in : Icons.zoom_in;
+      context.isCupertino ? CupertinoIcons.plus : Icons.add;
 
   static IconData zoomOut(BuildContext context) =>
-      context.isCupertino ? CupertinoIcons.zoom_out : Icons.zoom_out;
+      context.isCupertino ? CupertinoIcons.minus : Icons.remove;
 
-  static IconData fitAll(BuildContext context) => context.isCupertino
-      ? CupertinoIcons.arrow_up_left_arrow_down_right
-      : Icons.fit_screen_outlined;
+  static IconData fitAll(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.viewfinder : Icons.crop_free;
 
-  static IconData centerMe(BuildContext context) => context.isCupertino
-      ? CupertinoIcons.location_fill
-      : Icons.my_location_outlined;
+  static IconData centerMe(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.scope : Icons.gps_not_fixed;
 
   static IconData bookmark(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.bookmark : Icons.bookmark_border;

@@ -115,7 +115,10 @@ void main() {
                               narratorName: 'Sitto Amina',
                               draftSaved: false,
                               canFinish: false,
-                              topicLabel: 'Childhood & first home',
+                              topicLabel:
+                                  context.l10n.topicShort_childhood_first_home,
+                              topicFullLabel:
+                                  context.l10n.topic_childhood_first_home,
                               promptText: q.question,
                               promptFollowUp: q.followUps.join(' '),
                               onDifferentQuestion: () {},
@@ -149,7 +152,10 @@ void main() {
           );
           await tester.pumpAndSettle();
           if (screen == 'recordlargebottom') {
-            await tester.drag(find.byType(ListView), const Offset(0, -900));
+            await tester.drag(
+              find.byType(Scrollable).first,
+              const Offset(0, -900),
+            );
             await tester.pumpAndSettle();
           }
           await expectLater(

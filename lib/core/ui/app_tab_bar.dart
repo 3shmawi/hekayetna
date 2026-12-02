@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:family_stories/core/adaptive/adaptive.dart';
@@ -7,13 +8,15 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// The three main tabs (artboard Main): Stories · [Record] · Family. The
-/// centre item is a 64px terracotta circle with a mic icon inside a 4px
-/// sand ring (72px total). It carries the design system's `shadow-record`
-/// and floats with its bottom flush with the bar's content bottom, so its
-/// top crosses the bar's hairline, exactly as drawn on artboard Main. The
-/// bar is frosted (blur 18, surface at 82%) with a hairline top border,
-/// safe-area aware. Labels are 12/16 w600.
+/// The three main tabs (artboard Main, `.tabs` in hk.css): Stories ·
+/// [Record] · Family. The bar is 96 high including the bottom inset
+/// (padding 8 / 24 / 28), frosted (blur 18, `glass` = surface at 82%) with a
+/// 1px `line` border on top, three equal columns. Labels are 600 12/16,
+/// `ink-soft`, `olive` when selected, over a 26px icon.
+///
+/// The centre item (`.tab-rec`) is a 64px terracotta circle with a 28px mic
+/// icon, a 4px `sand` border and `shadow-record`, raised 28px so it crosses
+/// the bar's top line. One look on iOS and Android.
 class AppTabBar extends StatelessWidget {
   const AppTabBar({required this.currentIndex, required this.onTap, super.key});
 
@@ -27,15 +30,28 @@ class AppTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    final inset = MediaQuery.paddingOf(context).bottom;
     final items = [
       (AdaptiveIcons.stories(context), s.stories, s.stories),
       (AdaptiveIcons.record(context), s.record, s.recordAStory),
       (AdaptiveIcons.family(context), s.family, s.family),
     ];
+    // 96 in total: 8 above, the content row, and the bottom inset (at
+    // least the design's 28, which stands for the home indicator).
+    final top = AppDimens.tabBarTop;
+    final bottomPad = math.max(inset, AppDimens.tabBarBottom);
+    final contentHeight = math.max(
+      AppDimens.targetMin,
+      AppDimens.tabBarHeight - top - bottomPad,
+    );
+    final raise = AppDimens.recordRaise;
+    final recordSize = AppDimens.tabRecord;
+    // A grid row centres the record's margin box (64 - 28 high); its border
+    // box therefore starts `raise` above that box.
+    final recordTop = top + (contentHeight - (recordSize - raise)) / 2 - raise;
     return Stack(
       clipBehavior: Clip.none,
-      alignment: Alignment.bottomCenter,
+      alignment: Alignment.topCenter,
       children: [
         ClipRect(
           child: BackdropFilter(
@@ -44,47 +60,46 @@ class AppTabBar extends StatelessWidget {
               sigmaY: AppDimens.glassBlur,
             ),
             child: Container(
+              height: top + contentHeight + bottomPad,
               decoration: BoxDecoration(
                 color: scheme.surface.withValues(alpha: AppDimens.glassOpacity),
-                border: Border(
-                  top: BorderSide(color: scheme.outlineVariant, width: 0.5),
-                ),
+                border: Border(top: BorderSide(color: context.hk.line)),
               ),
-              padding: EdgeInsets.only(bottom: bottomPad),
-              child: SizedBox(
-                height: 64,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      Expanded(
-                        child: i == 1
-                            // The centre cell stays empty: the record circle
-                            // floats above it (and above the hairline).
-                            ? const SizedBox()
-                            : _Tab(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                AppDimens.xl,
+                top,
+                AppDimens.xl,
+                bottomPad,
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: i == 1
+                          // The centre cell stays empty: the record circle
+                          // floats above it (and above the border).
+                          ? const SizedBox()
+                          : Center(
+                              child: _Tab(
                                 icon: items[i].$1,
                                 label: items[i].$2,
                                 semanticsLabel: items[i].$3,
                                 selected: currentIndex == i,
                                 onTap: () => onTap(i),
                               ),
-                      ),
-                  ],
-                ),
+                            ),
+                    ),
+                ],
               ),
             ),
           ),
         ),
         Positioned(
-          left: 0,
-          right: 0,
-          bottom: bottomPad,
-          child: Center(
-            child: _RecordTab(
-              icon: items[1].$1,
-              semanticsLabel: items[1].$3,
-              onTap: () => onTap(1),
-            ),
+          top: recordTop,
+          child: _RecordTab(
+            icon: items[1].$1,
+            semanticsLabel: items[1].$3,
+            onTap: () => onTap(1),
           ),
         ),
       ],
@@ -117,13 +132,16 @@ class _Tab extends StatelessWidget {
       label: semanticsLabel,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
-          height: 64,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: AppDimens.tabMinWidth,
+            minHeight: AppDimens.targetMin,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: AppDimens.iconMd, color: color),
-              SizedBox(height: AppDimens.xs),
+              Icon(icon, size: AppDimens.tabIcon, color: color),
+              SizedBox(height: AppDimens.xs / 2),
               ExcludeSemantics(
                 child: Text(
                   label,
@@ -160,11 +178,11 @@ class _RecordTab extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          width: 72,
-          height: 72,
-          // The 4px sand ring sits outside the 64px terracotta circle, as
-          // drawn on artboard Main; `shadow-record` goes under the button.
-          padding: const EdgeInsets.all(4),
+          width: AppDimens.tabRecord,
+          height: AppDimens.tabRecord,
+          // 64 border-box: a 4px sand border around the terracotta circle;
+          // `shadow-record` goes under the button.
+          padding: EdgeInsets.all(AppDimens.xs),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: hk.sand,
@@ -172,7 +190,7 @@ class _RecordTab extends StatelessWidget {
           ),
           child: Container(
             decoration: BoxDecoration(shape: BoxShape.circle, color: hk.record),
-            child: Icon(icon, size: 28, color: hk.onRecord),
+            child: Icon(icon, size: AppDimens.recordIcon, color: hk.onRecord),
           ),
         ),
       ),

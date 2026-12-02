@@ -144,25 +144,12 @@ void main() {
     );
   });
 
-  testWidgets('dismiss hides it for the week and stays hidden', (tester) async {
-    final day = DateTime(2026, 11, 26);
-    await pump(tester, today: day);
-    await tester.tap(find.byTooltip(l10nEn.promptsDismiss));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('weekly-prompt')), findsNothing);
-    expect(prefs.getString(SavedPromptsStore.dismissedKey), weekKey(day));
-    await pump(tester, today: DateTime(2026, 11, 28));
-    expect(find.byKey(const ValueKey('weekly-prompt')), findsNothing);
-    await pump(tester, today: DateTime(2026, 12, 3));
-    expect(find.byKey(const ValueKey('weekly-prompt')), findsOneWidget);
-  });
-
   testWidgets('Record opens Record with the narrator, topic and prompt', (
     tester,
   ) async {
     final day = DateTime(2026, 11, 26);
     await pump(tester, today: day);
-    await tester.tap(find.textContaining('Record '));
+    await tester.tap(find.text(l10nEn.promptsWeekRecord));
     await tester.pumpAndSettle();
     final p = weeklyPrompt(lib.prompts, day)!;
     expect(visited.single, contains('topic=${p.topic}'));
@@ -170,24 +157,22 @@ void main() {
     expect(prefs.getString('settings.last_narrator_id'), isNotNull);
   });
 
-  testWidgets('More questions opens the library', (tester) async {
-    await pump(tester, today: DateTime(2026, 11, 26));
-    await tester.tap(find.text(l10nEn.promptsMore));
-    await tester.pumpAndSettle();
-    expect(find.text('prompts-stub'), findsOneWidget);
-  });
-
-  testWidgets('events: shown once, dismissed, recorded', (tester) async {
+  testWidgets('events: shown once', (tester) async {
     await pump(tester, today: DateTime(2026, 11, 26));
     expect(events, ['weekly_prompt_shown']);
-    await tester.tap(find.byTooltip(l10nEn.promptsDismiss));
-    await tester.pumpAndSettle();
-    expect(events, ['weekly_prompt_shown', 'weekly_prompt_dismissed']);
+  });
+
+  testWidgets('has one pill button and no dismiss or more button', (
+    tester,
+  ) async {
+    await pump(tester, today: DateTime(2026, 11, 26));
+    expect(find.text(l10nEn.promptsWeekRecord), findsOneWidget);
+    expect(find.byType(IconButton), findsNothing);
   });
 
   testWidgets('event: recorded when Record is tapped', (tester) async {
     await pump(tester, today: DateTime(2026, 11, 26));
-    await tester.tap(find.textContaining('Record '));
+    await tester.tap(find.text(l10nEn.promptsWeekRecord));
     await tester.pumpAndSettle();
     expect(events, contains('weekly_prompt_recorded'));
   });

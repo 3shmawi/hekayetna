@@ -37,7 +37,7 @@ InterviewPrompt? weeklyPrompt(
   return candidates[index];
 }
 
-/// Key under which a dismissal is stored: hides the card for its week.
+/// The ISO week key, e.g. `2026-W48`.
 String weekKey(DateTime today) {
   final w = isoWeek(today);
   return '${w.year}-W${w.week}';
