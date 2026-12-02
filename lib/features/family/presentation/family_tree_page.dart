@@ -180,9 +180,12 @@ class _Header extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppDimens.lg,
-        vertical: AppDimens.sm,
+      // `.top`: 16 at the sides, 12 under the row.
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppDimens.lg,
+        AppDimens.sm,
+        AppDimens.lg,
+        AppDimens.md,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

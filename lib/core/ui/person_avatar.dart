@@ -14,6 +14,7 @@ class PersonAvatar extends StatelessWidget {
     this.photoUrl,
     this.size,
     this.tone = PersonAvatarTone.olive,
+    this.cornerRadius,
     super.key,
   });
 
@@ -23,6 +24,10 @@ class PersonAvatar extends StatelessWidget {
   /// Defaults to the Design System `avatar` size (44).
   final double? size;
   final PersonAvatarTone tone;
+
+  /// A rounded square instead of a circle (the person sheet portrait,
+  /// radius 24 at 88).
+  final double? cornerRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +47,10 @@ class PersonAvatar extends StatelessWidget {
         width: diameter,
         height: diameter,
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          shape: cornerRadius == null ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: cornerRadius == null
+              ? null
+              : BorderRadius.circular(cornerRadius!),
           color: background,
           image: photoUrl == null
               ? null

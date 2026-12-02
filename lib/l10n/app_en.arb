@@ -542,7 +542,11 @@
       }
     }
   },
-  "personNoStories": "No stories yet. Record the first one.",
+  "personNoStories": "No voices yet. Sit with them and ask about their childhood home; it's the story most people remember first.",
+  "personNoVoicesYet": "No voices yet",
+  "personRecordHer": "Record her",
+  "personRecordHim": "Record him",
+  "personRecordSelf": "Record yourself",
   "personAddRelative": "Add a relative",
   "personPhotos": "Photos",
   "inviteTitle": "Invite family",

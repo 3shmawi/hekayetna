@@ -175,20 +175,30 @@ class AppIconButton extends StatelessWidget {
 /// when it's taller than the screen allows. Drag it down or tap outside to
 /// close. Returns what the sheet pops with.
 ///
-/// [handleInside] draws the grab handle on the sheet's own surface. The
-/// default leaves it to the modal, which paints it on the transparent area
-/// above the sheet; that suits sheets that bring their own full-height
-/// scaffold, and looks detached on a plain content sheet.
+/// [handleInside] gives the sheet the artboard Family `.sheet` look: a solid
+/// `surface` (no blur), a 28 top radius, the scrim behind it and a 40x5
+/// `line` grab handle on the sheet itself. The default leaves the handle to
+/// the modal, which paints it on the transparent area above a glass sheet;
+/// that suits sheets that bring their own full-height scaffold.
 Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool handleInside = false,
 }) {
   final scheme = Theme.of(context).colorScheme;
-  final radius = Radius.circular(AppDimens.radiusLg);
+  final radius = Radius.circular(
+    handleInside ? AppDimens.radiusSheet : AppDimens.radiusLg,
+  );
+  final dark = scheme.brightness == Brightness.dark;
   return showModalBottomSheet<T>(
     context: context,
+    // `--scrim`: 40% in light, 60% in dark.
+    barrierColor: handleInside
+        ? scheme.scrim.withValues(alpha: dark ? 0.6 : 0.4)
+        : null,
     isScrollControlled: true,
+    // The artboard sheet covers the tab bar too.
+    useRootNavigator: handleInside,
     useSafeArea: true,
     showDragHandle: !handleInside,
     backgroundColor: Colors.transparent,
@@ -199,33 +209,41 @@ Future<T?> showAppSheet<T>(
     // stays readable. Solid sheets for long text stay as they are.
     builder: (sheetContext) => ClipRRect(
       borderRadius: BorderRadius.only(topLeft: radius, topRight: radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: AppDimens.glassBlur,
-          sigmaY: AppDimens.glassBlur,
-        ),
-        // Material (not ColoredBox) so ListTiles inside paint their ink.
-        child: Material(
-          color: scheme.surface.withValues(alpha: AppDimens.sheetGlassOpacity),
-          child: handleInside
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 4,
-                      margin: const EdgeInsets.only(top: 10, bottom: 12),
-                      decoration: BoxDecoration(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+      child: handleInside
+          ? Material(
+              color: scheme.surface,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: AppDimens.sheetGrabWidth,
+                    height: AppDimens.grabHeight,
+                    margin: EdgeInsets.only(
+                      top: AppDimens.gap10,
+                      bottom: AppDimens.lg,
                     ),
-                    Flexible(child: builder(sheetContext)),
-                  ],
-                )
-              : builder(sheetContext),
-        ),
-      ),
+                    decoration: BoxDecoration(
+                      color: sheetContext.hk.line,
+                      borderRadius: BorderRadius.circular(AppDimens.radiusPill),
+                    ),
+                  ),
+                  Flexible(child: builder(sheetContext)),
+                ],
+              ),
+            )
+          : BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: AppDimens.glassBlur,
+                sigmaY: AppDimens.glassBlur,
+              ),
+              // Material (not ColoredBox) so ListTiles inside paint their ink.
+              child: Material(
+                color: scheme.surface.withValues(
+                  alpha: AppDimens.sheetGlassOpacity,
+                ),
+                child: builder(sheetContext),
+              ),
+            ),
     ),
   );
 }

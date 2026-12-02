@@ -30,11 +30,15 @@ abstract final class AppDimens {
   /// Feed filter chips (`.fchip`).
   static double get chipHeight => 44.h;
 
+  /// Topic tags in the person sheet (`.tchip`).
+  static double get topicChipHeight => 40.h;
+
   static double get buttonHeight => 56.h;
   static double get avatar => 44.r;
 
   /// The person sheet portrait (artboard PersonSheet).
   static double get avatarLarge => 88.r;
+  static double get radiusAvatarLarge => 24.r;
   static double get playButton => 72.r;
   static double get recordButton => 96.r;
 
@@ -81,6 +85,21 @@ abstract final class AppDimens {
   /// glass, and the most of the screen height they take.
   static double get grabWidth => 36.w;
   static double get grabHeight => 5.h;
+
+  /// The solid person sheet (artboard Family `.sheet`): top radius 28, grab
+  /// handle 40x5, and the 10px gap used between its buttons and chips.
+  static double get radiusSheet => 28.r;
+  static double get sheetGrabWidth => 40.w;
+  static double get gap10 => 10.w;
+
+  /// Family tree nodes (`.node .ph`): ring 3 (4 for "me") and the count
+  /// badge (min 26).
+  static double get treeRing => 3.r;
+  static double get treeRingMe => 4.r;
+  static double get treeBadge => 26.r;
+  static double get treePillHeight => 26.h;
+  static double get treeControl => 48.r;
+  static double get treeChipHeight => 32.h;
   static const sheetBlur = 24.0;
 
   /// Subtle glass (bottom bar, sheets): blur strength and surface opacity.
