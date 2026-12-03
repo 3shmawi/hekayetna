@@ -1,8 +1,13 @@
-# Native splash — regenerate after changing assets/branding/splash.png:
+# Native splash: the Hekayetna mark alone on sand (light) / #171512 (dark).
+# Images come from tool/brand/build_icons.py; regenerate the native files with:
 #   dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#3F6B5C"
+  color: "#F6F1E7"
   image: assets/branding/splash.png
+  color_dark: "#171512"
+  image_dark: assets/branding/splash_dark.png
   android_12:
-    color: "#3F6B5C"
-    image: assets/branding/splash.png
+    color: "#F6F1E7"
+    image: assets/branding/splash_android12.png
+    color_dark: "#171512"
+    image_dark: assets/branding/splash_android12_dark.png
