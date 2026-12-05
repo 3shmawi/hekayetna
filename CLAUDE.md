@@ -15,6 +15,7 @@ this project. Read it fully before changing code. Feature details live in
 | Environments | dev, staging, prod (`env/<name>.json`, flavors when > 1) |
 | Architecture | Simple clean architecture (data + presentation per feature) |
 | State management | Riverpod (Notifier) |
+| Local data (plan v2) | drift (SQLite) is the UI's source of truth, synced with Supabase by `lib/core/sync/` — ADR 0002, specs 12–14 |
 | Backend | Supabase (`lib/core/backend/`, SQL in `supabase/`), kept awake by `.github/workflows/supabase-keepalive.yml` — docs/backend.md |
 | REST API | None — add one with `scripts/add_module.sh api` |
 | Dependency injection | Composition root — `lib/core/di/dependencies.dart` creates the long-lived objects once |
@@ -23,7 +24,7 @@ this project. Read it fully before changing code. Feature details live in
 | Modules | Sign-in: Email + password · Paid features: None · Push: None · Onboarding: yes — add one later with `scripts/add_module.sh` |
 | Routing & deep links | go_router (`lib/core/router/`), scheme `familystories://`, host `example.com` |
 | UI style | Adaptive (Material / Cupertino) — screens use `AppScaffold`, `AppCard`, `AppIconButton` from `lib/core/ui/app_ui.dart` |
-| Fonts | Inter (Latin) + Cairo (Arabic), bundled in `assets/fonts` |
+| Fonts | Inter (Latin) + Cairo (Arabic), bundled in `assets/fonts`; spec 11 moves to IBM Plex Sans + IBM Plex Sans Arabic, display Fraunces / Aref Ruqaa |
 | Localization | English + Arabic (RTL), ARB files in `lib/l10n/` |
 | Lints | very_good_analysis (strict) |
 | CI/CD | GitHub Actions — merge to `main` releases to both stores |
@@ -76,6 +77,9 @@ lib/
     router/                   AppRoutes (paths), appRouter, NotFoundPage
     theme/                    AppColors, AppTextStyles, AppDimens, AppTheme
     update/                   version-update gate (optional / force)
+    local_db/  sync/          plan v2: drift database, manifest pull + outbox push
+    media/                    plan v2: AudioCompressor, TransferQueue, AudioCache
+    notifications/            plan v2: local reminders, permission, tap routing
   features/<feature>/         one folder per feature (layers below)
   l10n/                       app_en.arb (template), app_ar.arb, gen/ (generated)
 test/                         mirrors lib/  ·  test/helpers/pump_app.dart
