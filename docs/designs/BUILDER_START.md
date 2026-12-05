@@ -2,7 +2,12 @@
 
 Copy one block into the builder's chat. Replace `NN` with the spec number.
 
-## First message (spec 01)
+## First message (plan v2 starts at spec 11)
+
+Specs 01–07 are merged. Plan v2 starts with spec 11 (`docs/designs/README.md`
+→ "Plan v2"). In the block below, replace `01-design-foundation.md` with
+`11-home-v2.md` and add `docs/decisions/0002-local-first-and-fast-media.md`
+to the reading list.
 
 ```
 You are the builder for the Hekayetna Flutter app (repo 3shmawi/hekayetna).
@@ -15,7 +20,8 @@ decisions of your own.
 2. Read, in this order, fully, before writing any code:
    - CLAUDE.md
    - docs/designs/00-implementation-guide.md
-   - docs/designs/01-design-foundation.md
+   - docs/designs/01-design-foundation.md (plan v2: 11-home-v2.md)
+   - docs/decisions/0002-local-first-and-fast-media.md (plan v2)
    - every file the spec lists under "Code to read first"
    - the Design System and every artboard the spec links (open the links)
 3. Create the branch named in the spec from main.

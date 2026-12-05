@@ -1,5 +1,10 @@
 # UI/UX design
 
+> Plan v2 (2026-12-05): the look below is updated by the approved Home
+> redesign (`docs/design.md` → "Plan v2 look", `docs/designs/11-home-v2.md`).
+> Where this file and the redesign differ, the redesign wins; this file
+> keeps the principles.
+
 Direction from the spec: warm, human, calm, elegant, timeless. Arabic RTL and
 English are equal citizens. Older users are first-class: large text, large
 targets, predictable navigation.
@@ -34,11 +39,14 @@ EdgeInsetsDirectional/AlignmentDirectional and verified in a widget test.
 
 ## Navigation
 
-Three primary destinations, bottom navigation, always visible:
+Three tabs in a floating glass capsule, always visible, plus Record:
 
 1. **Stories** (الحكايات) — the home. Never the family map.
-2. **Record** (سجل) — center, prominent, terracotta.
-3. **Family** (العيلة) — people directory and relationships.
+2. **Family** (العيلة) — people directory, tree and relationships.
+3. **Settings** (الإعدادات) — profile, language, reminders, storage.
+
+**Record** (سجل) is a round terracotta button (icon only, labelled for
+screen readers) beside the capsule at the end edge: one tap from anywhere.
 
 ## The 14 screens
 
@@ -98,5 +106,24 @@ continue where you left off?").
 
 ## What is deliberately absent
 
-No feed algorithm, no likes, no counts, no streaks, no badges. The map is a
+No feed algorithm, no likes, no streaks, no badges on icons. The map is a
 list. The reward is the story itself.
+
+One count is allowed (owner-approved Home, 2026-12-05): a quiet "3 new"
+next to "New since your last visit", and a "New" chip on a new story's
+narrator. Never a number on an app icon or a tab, never a counter of
+listens. Reminders (spec 15) are at most one a day and never at night.
+
+## Plan v2 promises to the user
+
+- **Nothing you record is ever lost**: recordings are written as you speak,
+  survive crashes and calls, and stay on your phone after sending.
+- **Send is instant**: tap Send and the story is in your list at once,
+  marked Sending; the phone finishes the upload by itself, even with the
+  app closed. No internet: "Waiting to send", it goes when you're back.
+- **Everything opens instantly and works offline**: the family's stories
+  and people come from the phone; stories you played once play without
+  internet.
+- **Private first**: a new story is heard only by you until you choose
+  who; the card shows who can hear it.
+- **Joining takes one tap** on an invite link.
