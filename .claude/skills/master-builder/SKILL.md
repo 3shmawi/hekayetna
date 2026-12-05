@@ -96,6 +96,9 @@ typing or log reading.
 
 ## 5. Master: ship
 
-Update the feature doc, commit (Conventional Commits + attribution),
-push to the session branch, open a draft PR, subscribe to its activity,
-and tell the user what changed and what to look at.
+Update the feature doc, commit (Conventional Commits + attribution), then
+run the **ship** skill (`.claude/skills/ship/`): push, open the PR, wait
+for CI, fix failures, and squash-merge when every check is green, without
+asking. A CI failure with a clear cause is a small fix: make it yourself;
+send it to the builder only when it needs real work. Tell the user what
+merged and what to look at.

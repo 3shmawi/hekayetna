@@ -41,7 +41,7 @@ A manual run (Actions → Release → Run workflow) can force patch/minor/major.
    (see `docs/security.md` → "CI and secrets"). Change caching or versions in
    that one file; it reaches other projects through `kit_sync.sh`.
 2. **Android** — signed release AAB (prod) → Play track `PLAY_TRACK`
-   (default `internal`).
+   (default `internal`), rolled out to testers at once (like TestFlight).
 3. **iOS** — signing files fetched from App Store Connect with the API key →
    IPA → App Store Connect / TestFlight.
 4. **GitHub release** — tag `vX.Y.Z` with generated notes.
@@ -282,8 +282,11 @@ are pinned by hand — bump them here and in the kit together:
   `com.mohager.hekayetna`).
 - Google Play only accepts API uploads after the **first AAB is uploaded
   manually**. Build it once: `flutter build appbundle --flavor prod --dart-define-from-file=env/prod.json`.
-- Keep `PLAY_RELEASE_STATUS=draft` until the app has passed its first review,
-  then set it to `completed`.
+- Roll that first release out by hand (Test and release → Internal testing →
+  Roll out). From then on every release reaches internal testers on its own,
+  like TestFlight: no draft, nothing to click. If Play still treats the app
+  as a draft, `release.yml` uploads that build as a draft and says so in the
+  run summary; rolling it out once ends that.
 - Secrets: see the section for your CI below.
 
 ### GitHub Actions secrets
@@ -321,7 +324,8 @@ iOS signing imports your .p12 and lets App Store Connect create/refresh the
 provisioning profile with the API key — no new certificate is created.
 
 Repository variables: `PLAY_TRACK` (default `internal`), `PLAY_RELEASE_STATUS`
-(`draft` until the first review, then `completed`), optional
+(default `completed`; `draft` is ignored on testing tracks and only holds
+back the `production` track), optional
 `ENABLE_ANDROID=false` / `ENABLE_IOS=false`, `BUILD_NUMBER_OFFSET`.
 Staging (Play): `PLAY_STAGING_TRACK` (default `internal`),
 `PLAY_STAGING_RELEASE_STATUS` (default `completed`), `ENABLE_PLAY_STAGING=false`
@@ -340,7 +344,7 @@ Fully automated through the Codemagic API — nothing to click in the UI:
    `family_stories_secrets`. Re-running replaces the values.
 3. `codemagic.yaml` signs Android from `ANDROID_KEYSTORE_BASE64` and iOS from
    your `.p12` + App Store Connect key (same commands as GitHub Actions),
-   uploads to Play (`submit_as_draft: true` until the first review) and to
+   uploads to Play (`submit_as_draft: false`: testers get it at once) and to
    App Store Connect, and tags the release with `RELEASE_TOKEN`.
 
 ## Android signing locally (optional)

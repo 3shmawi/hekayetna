@@ -1,5 +1,6 @@
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/backend/backend.dart';
+import 'package:family_stories/core/device/test_device.dart';
 import 'package:family_stories/core/di/dependencies.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/privacy/consent.dart';
@@ -20,6 +21,8 @@ Future<void> bootstrap(Widget Function() builder) async {
   WidgetsFlutterBinding.ensureInitialized();
   AppFonts.registerLicenses();
   _mark('start');
+  // Before monitoring and analytics: both stay off on Google's test devices.
+  await TestDevice.detect();
   await Monitoring.run(() async {
     _mark('monitoring running');
     await Backend.init();

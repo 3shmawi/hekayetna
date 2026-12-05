@@ -1,8 +1,11 @@
 import 'package:family_stories/core/network/app_failure.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Maps Supabase errors to an [AppFailure]; `null` for anything else.
 AppFailure? backendFailure(Object error) => switch (error) {
+  // http's ClientException wraps "Failed host lookup" (no connection).
+  ClientException() => NetworkFailure(error),
   AuthWeakPasswordException() => AuthFailure(
     AuthFailureReason.weakPassword,
     error,
@@ -58,3 +61,16 @@ AppFailure _storageFailure(StorageException error) {
     _ => UnknownFailure(error),
   };
 }
+
+/// The backend was down for a moment: a gateway or server that answered
+/// 502/503/504 (see `isOutage`). No connection and timeouts are caught by
+/// `isOutage` itself.
+bool backendOutage(Object error) => switch (error) {
+  PostgrestException(:final code) => _down.contains(code),
+  StorageException(:final statusCode) => _down.contains(statusCode),
+  FunctionException(:final status) => _down.contains('$status'),
+  AuthRetryableFetchException() => true,
+  _ => false,
+};
+
+const _down = {'502', '503', '504'};
