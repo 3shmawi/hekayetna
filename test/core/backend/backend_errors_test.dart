@@ -1,6 +1,7 @@
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -59,5 +60,37 @@ void main() {
     expect(f('418'), isA<UnknownFailure>());
     expect(f('oops'), isA<UnknownFailure>());
     expect(f(null), isA<UnknownFailure>());
+  });
+
+  group('isOutage: not a bug, not reported', () {
+    test('no connection, or the backend down for a moment', () {
+      for (final e in <Object>[
+        ClientException("SocketException: Failed host lookup: 'x'"),
+        AuthRetryableFetchException(message: 'Failed host lookup'),
+        const PostgrestException(message: '', code: '504'),
+        const PostgrestException(message: '', code: '503'),
+        const PostgrestException(message: '', code: '502'),
+        const FunctionException(status: 503),
+        const StorageException('down', statusCode: '502'),
+      ]) {
+        expect(isOutage(e), isTrue, reason: '$e');
+      }
+      expect(
+        AppFailure.from(ClientException('Connection closed')),
+        isA<NetworkFailure>(),
+      );
+    });
+
+    test('a real server or permission error is still reported', () {
+      for (final e in <Object>[
+        const PostgrestException(message: 'boom', code: '500'),
+        const PostgrestException(message: 'denied', code: '42501'),
+        const PostgrestException(message: 'none', code: 'PGRST116'),
+        const FunctionException(status: 500),
+        const StorageException('missing', statusCode: '404'),
+      ]) {
+        expect(isOutage(e), isFalse, reason: '$e');
+      }
+    });
   });
 }
