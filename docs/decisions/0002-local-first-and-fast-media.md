@@ -97,8 +97,13 @@ Keep the stack. Change how data and media flow:
 
 ### 3. Audio is cached like a recorder app
 
-- The sender's own compressed file stays on the phone after sending, so
-  their recordings always play offline.
+- The sender's own compressed file goes into the cache before the upload
+  starts, so they play it instantly while it uploads and offline forever;
+  it is never downloaded back.
+- Files are written "faststart" (index first), so other members' players
+  start after the first few KB of a stream.
+- New stories shared with the user download in the background on Wi-Fi
+  after each sync (like WhatsApp's media auto-download).
 - Other people's stories are downloaded to an app-private cache the first
   time they are played (playback starts from the signed URL while the
   download runs). After that they play from the phone.
@@ -174,4 +179,6 @@ today.
 - record encoders (aacLc on iOS and Android, Opus in CAF on iOS): <https://pub.dev/documentation/record/7.2.0/>
 - Android 14 exact alarms: <https://developer.android.com/about/versions/14/changes/schedule-exact-alarms>
 - Supabase push notifications with FCM: <https://supabase.com/docs/guides/functions/examples/push-notifications?platform=fcm>
+- just_audio `LockCachingAudioSource` (experimental, local proxy needs cleartext; checked 2026-12-06): <https://pub.dev/documentation/just_audio/latest/>
+- Apple `shouldOptimizeForNetworkUse` (moov first): <https://developer.apple.com/documentation/avfoundation/avassetwriter/shouldoptimizefornetworkuse>
 - Flutter universal links: <https://docs.flutter.dev/cookbook/navigation/set-up-universal-links>

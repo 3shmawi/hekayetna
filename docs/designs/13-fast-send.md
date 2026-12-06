@@ -44,6 +44,16 @@ storage policies in `supabase/migrations/0005_family_storage.sql`, and
   (or `AVAudioConverter`). Android: `MediaExtractor`-free PCM read →
   `MediaCodec` (`audio/mp4a-latm`, AAC LC) → `MediaMuxer` MP4. Runs off the
   UI thread; cancellable.
+- **Fast start for listeners ("faststart")**: the M4A's index (`moov` box)
+  must come before the audio (`mdat`), so a listener's player can start
+  after the first few KB instead of fetching the end of the file first.
+  iOS: `AVAssetWriter.shouldOptimizeForNetworkUse = true`. Android:
+  `MediaMuxer` always writes the index at the end, so a small pure-Dart
+  step (`lib/core/media/mp4_faststart.dart`) moves `moov` to the front and
+  shifts the `stco`/`co64` chunk offsets; unit-tested on fixture files from
+  both platforms (the box order is checked in the test).
+- Upload with `contentType: audio/mp4` and a long `cacheControl`
+  (the file never changes; a new take is a new story id).
 - Output must play in `just_audio` on both platforms and in a browser
   (`audio/mp4`). A test file round trip is in the native tests and in an
   integration test on both CI platforms.
@@ -88,14 +98,23 @@ stage, attempts, last_error_kind, updated_at`. Stages:
 4. **saving_row**: the outbox op `create_story` (spec 12) inserts the
    story, narrators, people, photos and recipients (the existing
    `createStory`, idempotent by story id).
-5. **done**: delete the WAV segments and the draft; keep the M4A in the
-   sender's audio cache (spec 14) so it plays offline forever.
+5. **done**: delete the WAV segments and the draft.
+
+**The sender never waits for their own story** (like WhatsApp): at stage
+**ready** (compression finished) the M4A is moved to
+`audio/<story_id>.m4a` and registered in the audio cache (spec 14) as
+`source: own`, pinned, *before* any upload starts. From that moment every
+play of that story, on any screen, uses the local file: while it is
+uploading, offline, and forever after. It is never downloaded back. Before
+**ready** (seconds), the card plays the joined WAV. If the user deletes the
+story, the file goes with it.
 
 Rules:
 - One job per story, at most two uploads at a time.
 - A signed URL older than 100 minutes is never used; a fresh one is asked
   for (they last 2 hours).
 - Offline at any stage: `waiting_network`, resumed on connectivity.
+- The upload reads the cached file in place; nothing is copied twice.
 - At launch: reconcile jobs with background_downloader's task database
   (a finished task whose callback was missed moves to `uploaded`).
 - Errors with a clear cause (413 too large, 401/403 after a session
