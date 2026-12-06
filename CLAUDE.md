@@ -24,7 +24,7 @@ this project. Read it fully before changing code. Feature details live in
 | Modules | Sign-in: Email + password · Paid features: None · Push: None · Onboarding: yes — add one later with `scripts/add_module.sh` |
 | Routing & deep links | go_router (`lib/core/router/`), scheme `familystories://`, host `example.com` |
 | UI style | Adaptive (Material / Cupertino) — screens use `AppScaffold`, `AppCard`, `AppIconButton` from `lib/core/ui/app_ui.dart` |
-| Fonts | Inter (Latin) + Cairo (Arabic), bundled in `assets/fonts`; spec 11 moves to IBM Plex Sans + IBM Plex Sans Arabic, display Fraunces / Aref Ruqaa |
+| Fonts | IBM Plex Sans (Latin) + IBM Plex Sans Arabic, bundled in `assets/fonts`; display Fraunces / Aref Ruqaa for the app name and Home section titles only |
 | Localization | English + Arabic (RTL), ARB files in `lib/l10n/` |
 | Lints | very_good_analysis (strict) |
 | CI/CD | GitHub Actions — merge to `main` releases to both stores |

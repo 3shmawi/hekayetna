@@ -54,32 +54,32 @@ void main() {
       'errorContainer': (s) => s.errorContainer,
     };
     const lightExpected = {
-      'primary': Color(0xFF3F6B5C),
+      'primary': Color(0xFF2F6150),
       'onPrimary': Color(0xFFFFFFFF),
-      'primaryContainer': Color(0xFFE3ECE6),
-      'onPrimaryContainer': Color(0xFF25211D),
-      'secondary': Color(0xFF2F5246),
+      'primaryContainer': Color(0xFFE4EEE8),
+      'onPrimaryContainer': Color(0xFF161513),
+      'secondary': Color(0xFF234A3D),
       'onSecondary': Color(0xFFFFFFFF),
-      'surface': Color(0xFFFFFDF8),
-      'onSurface': Color(0xFF25211D),
-      'onSurfaceVariant': Color(0xFF5A645C),
-      'outlineVariant': Color(0xFFE2D9C8),
+      'surface': Color(0xFFFFFFFF),
+      'onSurface': Color(0xFF161513),
+      'onSurfaceVariant': Color(0xFF5E615C),
+      'outlineVariant': Color(0xFFE3E0D8),
       'surfaceContainerHigh': Color(0xFFFFFFFF),
       'error': Color(0xFFB3261E),
       'errorContainer': Color(0xFFF9DEDC),
     };
     const darkExpected = {
-      'primary': Color(0xFF8DB8A6),
-      'onPrimary': Color(0xFF10241C),
-      'primaryContainer': Color(0xFF22332C),
-      'onPrimaryContainer': Color(0xFFF3ECE1),
+      'primary': Color(0xFF8DC2AB),
+      'onPrimary': Color(0xFF0F241B),
+      'primaryContainer': Color(0xFF1E2E27),
+      'onPrimaryContainer': Color(0xFFF2F1EC),
       'secondary': Color(0xFFA9CDBD),
       'onSecondary': Color(0xFF10241C),
-      'surface': Color(0xFF211E1A),
-      'onSurface': Color(0xFFF3ECE1),
-      'onSurfaceVariant': Color(0xFFB4BDB5),
-      'outlineVariant': Color(0xFF3A342C),
-      'surfaceContainerHigh': Color(0xFF2B2722),
+      'surface': Color(0xFF1A1A18),
+      'onSurface': Color(0xFFF2F1EC),
+      'onSurfaceVariant': Color(0xFFA9ADA6),
+      'outlineVariant': Color(0xFF2E2D2A),
+      'surfaceContainerHigh': Color(0xFF262623),
       'error': Color(0xFFF2B8B5),
       'errorContainer': Color(0xFF3C1B19),
     };
@@ -99,8 +99,8 @@ void main() {
           reason: 'dark ${entry.key}',
         );
       }
-      expect(light.scaffoldBackgroundColor, const Color(0xFFF6F1E7));
-      expect(dark.scaffoldBackgroundColor, const Color(0xFF171512));
+      expect(light.scaffoldBackgroundColor, const Color(0xFFF4F3EF));
+      expect(dark.scaffoldBackgroundColor, const Color(0xFF0F0F0E));
     });
 
     test('card shadow exists in light theme only', () {
@@ -122,6 +122,7 @@ void main() {
       'fill': (h) => h.fill,
       'onFill': (h) => h.onFill,
       'onGold': (h) => h.onGold,
+      'oliveTint': (h) => h.oliveTint,
     };
     const lightExpected = {
       'record': Color(0xFF9C4A21),
@@ -129,25 +130,27 @@ void main() {
       'recordTint': Color(0xFFF3E1D6),
       'gold': Color(0xFFC9A227),
       'goldTint': Color(0xFFF5ECD0),
-      'line': Color(0xFFE2D9C8),
-      'inkSoft': Color(0xFF5A645C),
-      'sand': Color(0xFFF6F1E7),
-      'fill': Color(0xFF3F6B5C),
+      'line': Color(0xFFE3E0D8),
+      'inkSoft': Color(0xFF5E615C),
+      'sand': Color(0xFFF4F3EF),
+      'fill': Color(0xFF2F6150),
       'onFill': Color(0xFFFFFFFF),
-      'onGold': Color(0xFF25211D),
+      'onGold': Color(0xFF161513),
+      'oliveTint': Color(0xFFE4EEE8),
     };
     const darkExpected = {
-      'record': Color(0xFFE08A5C),
+      'record': Color(0xFFE58A5A),
       'onRecord': Color(0xFF2A1408),
       'recordTint': Color(0xFF3A2418),
       'gold': Color(0xFFD9B84A),
       'goldTint': Color(0xFF332B14),
-      'line': Color(0xFF3A342C),
-      'inkSoft': Color(0xFFB4BDB5),
-      'sand': Color(0xFF171512),
-      'fill': Color(0xFF8DB8A6),
-      'onFill': Color(0xFF10241C),
-      'onGold': Color(0xFFF3ECE1),
+      'line': Color(0xFF2E2D2A),
+      'inkSoft': Color(0xFFA9ADA6),
+      'sand': Color(0xFF0F0F0E),
+      'fill': Color(0xFF8DC2AB),
+      'onFill': Color(0xFF0F241B),
+      'onGold': Color(0xFFF2F1EC),
+      'oliveTint': Color(0xFF1E2E27),
     };
 
     testWidgets('every field matches tokens, both brightnesses', (

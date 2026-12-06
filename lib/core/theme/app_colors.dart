@@ -8,20 +8,20 @@ import 'package:flutter/material.dart';
 /// Values are the Design System `tokens.json` table (light values below;
 /// dark values live in `HekayetnaColors.dark` and `AppTheme.dark`).
 abstract final class AppColors {
-  // Light theme tokens (docs/designs/01-design-foundation.md → Tokens).
-  static const sand = Color(0xFFF6F1E7);
-  static const surface = Color(0xFFFFFDF8);
+  // Light theme tokens: the "modern" palette (docs/designs/11-home-v2.md → 1).
+  static const sand = Color(0xFFF4F3EF);
+  static const surface = Color(0xFFFFFFFF);
 
   /// Form fields (Design System surface-raised).
   static const field = Color(0xFFFFFFFF);
   static const surfaceRaised = Color(0xFFFFFFFF);
-  static const line = Color(0xFFE2D9C8);
-  static const ink = Color(0xFF25211D);
-  static const inkSoft = Color(0xFF5A645C);
-  static const olive = Color(0xFF3F6B5C);
-  static const oliveDeep = Color(0xFF2F5246);
+  static const line = Color(0xFFE3E0D8);
+  static const ink = Color(0xFF161513);
+  static const inkSoft = Color(0xFF5E615C);
+  static const olive = Color(0xFF2F6150);
+  static const oliveDeep = Color(0xFF234A3D);
   static const onOlive = Color(0xFFFFFFFF);
-  static const oliveTint = Color(0xFFE3ECE6);
+  static const oliveTint = Color(0xFFE4EEE8);
 
   /// WhatsApp's brand green, the one allowed brand colour (the Send on
   /// WhatsApp button). The darker brand tone is used so the white label

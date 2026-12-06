@@ -27,7 +27,7 @@ private by default.
 
 Flutter (version pinned in `.fvmrc`) · Riverpod · go_router · Supabase
 (Postgres + RLS, Auth, Storage) · PostHog · `record` + `just_audio` ·
-Material on Android, Cupertino on iOS · Inter + Cairo fonts · GitHub Actions CI/CD.
+Material on Android, Cupertino on iOS · IBM Plex Sans + IBM Plex Sans Arabic fonts · GitHub Actions CI/CD.
 
 Generated with flutter-project-kit; see [`CLAUDE.md`](CLAUDE.md) for the rules
 every change follows.

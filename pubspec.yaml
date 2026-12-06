@@ -52,29 +52,39 @@ dev_dependencies:
 
 flutter:
   assets:
-    - assets/fonts/Inter/LICENSE.txt
-    - assets/fonts/Cairo/LICENSE.txt
+    - assets/fonts/IBMPlexSans/LICENSE.txt
+    - assets/fonts/IBMPlexSansArabic/LICENSE.txt
+    - assets/fonts/Fraunces/LICENSE.txt
+    - assets/fonts/ArefRuqaa/LICENSE.txt
     - assets/prompts/prompts.json
   fonts:
-    - family: Inter
+    - family: IBM Plex Sans
       fonts:
-        - asset: assets/fonts/Inter/Inter-400.ttf
+        - asset: assets/fonts/IBMPlexSans/IBMPlexSans-400.ttf
           weight: 400
-        - asset: assets/fonts/Inter/Inter-500.ttf
+        - asset: assets/fonts/IBMPlexSans/IBMPlexSans-500.ttf
           weight: 500
-        - asset: assets/fonts/Inter/Inter-600.ttf
+        - asset: assets/fonts/IBMPlexSans/IBMPlexSans-600.ttf
           weight: 600
-        - asset: assets/fonts/Inter/Inter-700.ttf
+        - asset: assets/fonts/IBMPlexSans/IBMPlexSans-700.ttf
           weight: 700
-    - family: Cairo
+    - family: IBM Plex Sans Arabic
       fonts:
-        - asset: assets/fonts/Cairo/Cairo-400.ttf
+        - asset: assets/fonts/IBMPlexSansArabic/IBMPlexSansArabic-400.ttf
           weight: 400
-        - asset: assets/fonts/Cairo/Cairo-500.ttf
+        - asset: assets/fonts/IBMPlexSansArabic/IBMPlexSansArabic-500.ttf
           weight: 500
-        - asset: assets/fonts/Cairo/Cairo-600.ttf
+        - asset: assets/fonts/IBMPlexSansArabic/IBMPlexSansArabic-600.ttf
           weight: 600
-        - asset: assets/fonts/Cairo/Cairo-700.ttf
+        - asset: assets/fonts/IBMPlexSansArabic/IBMPlexSansArabic-700.ttf
+          weight: 700
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces/Fraunces-700.ttf
+          weight: 700
+    - family: Aref Ruqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa/ArefRuqaa-700.ttf
           weight: 700
   generate: true
   uses-material-design: true
