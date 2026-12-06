@@ -15,6 +15,7 @@ import 'package:family_stories/features/stories/presentation/story_providers.dar
 import 'package:family_stories/features/stories/presentation/story_screens.dart';
 import 'package:family_stories/features/stories/presentation/story_sheets.dart';
 import 'package:family_stories/features/stories/presentation/story_view.dart';
+import 'package:family_stories/features/stories/presentation/story_visibility_actions.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -132,24 +133,10 @@ class _Loaded extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String Function(StoryVisibility) note,
-  ) async {
-    final next = await showVisibilitySheet(
-      context,
-      current: story.visibility,
-      consequence: note,
-    );
-    if (next == null || !context.mounted) return;
-    await _save(context, ref, story.copyWith(visibility: next));
-  }
+  ) => changeStoryVisibility(context, ref, story, note);
 
   Future<void> _save(BuildContext context, WidgetRef ref, Story next) async {
-    final result = await ref.read(storyActionsProvider).updateStory(next);
-    if (!context.mounted) return;
-    if (result case Failed(:final failure)) {
-      showAppMessage(context, failure.message(context.l10n));
-    } else {
-      unawaited(Analytics.capture('story_edited'));
-    }
+    await saveStoryEdit(context, ref, next);
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {

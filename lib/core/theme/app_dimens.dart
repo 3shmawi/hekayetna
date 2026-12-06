@@ -112,4 +112,89 @@ abstract final class AppDimens {
 
   /// The widest a settings row's value gets before it wraps.
   static double get settingsValue => 150.w;
+
+  // ---- Home v2 (spec 11; Home4 and Card boards) ----
+
+  /// Gap between the blocks of Home and the Home side padding.
+  static double get homeGap => 18.h;
+  static double get homeSide => 16.w;
+
+  /// The story card: radius 20, padding 12 (vertical) x 14, 10 between rows.
+  static double get cardRadius => 20.r;
+  static double get cardPadV => 12.h;
+  static double get cardPadH => 14.w;
+  static double get cardGap => 10.h;
+  static double get cardGapH => 10.w;
+
+  /// The narrator avatar on the card (ring 2 + 2 when new) and the "New"
+  /// chip on its bottom edge.
+  static double get cardAvatar => 36.r;
+  static double get cardRing => 2.r;
+  static double get newChipHeight => 18.h;
+
+  /// The card's ⋯ button hangs 12 over the end padding and 3 over the top
+  /// (design: margin -8 / -12 around a 48 button); the top row keeps room.
+  static double get cardMoreTop => 9.h;
+  static double get cardMoreEnd => 2.w;
+  static double get cardMoreReserve => 46.w;
+  static double get cardAvatarColumn => 48.w;
+
+  /// The voice strip: 48 pill, 40 play button, 28 high waveform.
+  static double get stripHeight => 48.h;
+  static double get stripPlay => 40.r;
+  static double get stripWave => 28.h;
+  static double get stripPad => 16.w;
+  static double get stripInset => 4.w;
+  static const stripBars = 30;
+
+  /// The people line: 22 circles overlapping by 6; name chips 30 high.
+  static double get personDot => 22.r;
+  static double get personOverlap => 6.w;
+  static double get personChipHeight => 30.h;
+  static double get personLineMin => 24.h;
+
+  /// Header: app icon 44 (radius 12), the 48 add-family button.
+  static double get homeIcon => 44.r;
+  static double get homeIconRadius => 12.r;
+  static double get addFamily => 48.r;
+
+  /// The search pill and the people rail (52 circles, 72 wide items).
+  static double get searchHeight => 44.h;
+  static double get railCircle => 52.r;
+  static double get railItemWidth => 72.w;
+
+  /// The floating tab bar: 16 from the sides, 22 from the bottom, 68 tall,
+  /// radius 34; the Record circle is 68; the capsule leaves 94 at the end.
+  static double get floatingBarHeight => 68.h;
+  static double get floatingBarSide => 16.w;
+  static double get floatingBarBottom => 22.h;
+  static double get floatingBarRadius => 34.r;
+  static double get floatingBarEndInset => 94.w;
+  static double get floatingRecord => 68.r;
+  static double get floatingTabHeight => 56.h;
+
+  /// The Record button's breathing ring (4 to 10) and drop shadow.
+  static double get recordRingMin => 4.r;
+  static double get recordRingMax => 10.r;
+  static double get recordShadowBlur => 24.r;
+  static double get recordShadowDrop => 10.h;
+
+  /// The preview's menu (250 wide, 48 high rows, radius 16).
+  static double get menuWidth => 250.w;
+  static double get menuRow => 48.h;
+  static double get menuRadius => 16.r;
+
+  /// The story preview: blur 18, card from 96 below the top, 40 avatar.
+  static const previewBlur = 18.0;
+  static double get previewTop => 40.h;
+  static double get previewAvatar => 40.r;
+  static double get previewShadow => 60.r;
+  static const previewMenuBlur = 30.0;
+
+  /// The empty state's mic circle (72) and numbered step circles (28).
+  static double get emptyIcon => 72.r;
+  static double get stepCircle => 28.r;
+
+  /// The glass mini player above the floating tab bar.
+  static double get miniPlayerRadius => 26.r;
 }

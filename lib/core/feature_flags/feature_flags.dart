@@ -45,4 +45,9 @@ abstract final class Flags {
   /// (spec 07). On for everyone; the owner can switch it off from PostHog
   /// (kill switch) by setting the flag to false.
   static const interviewPrompts = 'interview_prompts';
+
+  /// The new Home (spec 11): glass story cards, people rail, quick menu and
+  /// the floating tab bar. On in dev and staging; the owner turns it on in
+  /// production from the PostHog dashboard.
+  static const homeV2 = 'home_v2';
 }

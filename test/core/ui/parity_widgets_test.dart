@@ -1,6 +1,5 @@
 import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
 import 'package:family_stories/core/ui/visibility_picker.dart';
-import 'package:family_stories/core/ui/wave_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

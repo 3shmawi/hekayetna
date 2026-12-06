@@ -704,5 +704,62 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeAppName": "Hekayetna",
+  "homeAddFamily": "Add family members",
+  "homeSearchHint": "Search stories, people, topics",
+  "homeRailLabel": "Who is telling",
+  "homeRailAll": "All",
+  "homePersonHasNew": "{name}, has new stories",
+  "@homePersonHasNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNewSince": "New since your last visit",
+  "homeNewCount": "{count} new",
+  "@homeNewCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEarlier": "Earlier",
+  "homeEmptyTitle": "No stories yet",
+  "homeEmptyBody": "Your family’s archive starts with one voice.",
+  "homeEmptyLink": "Not sure what to ask? See questions",
+  "homeEmptyStep1": "Record someone in your family telling a story, in their own voice.",
+  "homeEmptyStep2": "It stays private to you until you choose who can listen.",
+  "homeEmptyStep3": "Invite the family so they can listen and record too.",
+  "homeToday": "Today",
+  "homeYesterday": "Yesterday",
+  "storyCardNew": "New",
+  "storyCardWith": "{count, plural, =1{With {first}} =2{With {first} and {second}} other{With {first} and {others} others}}",
+  "@storyCardWith": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "others": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCardInThisStory": "In this story:",
+  "storyCardMore": "More options",
+  "storyMenuPlay": "Play",
+  "storyMenuOpen": "Open story",
+  "storyMenuWhoCanListen": "Who can listen",
+  "storyMenuShareFamily": "Share with family",
+  "storySharedWithFamily": "Shared with the whole family",
+  "promptsWeekMore": "More questions"
 }

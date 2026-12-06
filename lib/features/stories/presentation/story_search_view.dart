@@ -8,6 +8,7 @@ import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_search.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
+import 'package:family_stories/features/stories/presentation/feed_filters.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,13 @@ class StorySearchView extends StatelessWidget {
     required this.onClear,
     required this.onOpen,
     required this.onPlay,
+    this.options = const FeedFilterOptions(
+      narrators: [],
+      topics: [],
+      decades: [],
+    ),
+    this.selection = const FeedSelection(),
+    this.onSelectionChanged,
     this.isDemo = false,
     this.playingStoryId,
     this.loadingStoryId,
@@ -44,6 +52,12 @@ class StorySearchView extends StatelessWidget {
   final VoidCallback onClear;
   final ValueChanged<Story> onOpen;
   final ValueChanged<Story> onPlay;
+
+  /// The topic and decade chips under the field (moved here from Home) and
+  /// the one selected per kind. Empty options show no row.
+  final FeedFilterOptions options;
+  final FeedSelection selection;
+  final ValueChanged<FeedSelection>? onSelectionChanged;
   final bool isDemo;
   final String? playingStoryId;
   final String? loadingStoryId;
@@ -87,6 +101,16 @@ class StorySearchView extends StatelessWidget {
               ),
             ),
           ),
+          if (onSelectionChanged != null &&
+              (options.topics.isNotEmpty ||
+                  options.decades.isNotEmpty ||
+                  !selection.isAll))
+            FeedFilterRow(
+              options: options,
+              selection: selection,
+              onChanged: onSelectionChanged!,
+              includeNarrators: false,
+            ),
           Expanded(child: _body(context)),
         ],
       ),
@@ -106,7 +130,8 @@ class StorySearchView extends StatelessWidget {
 
   Widget _found(BuildContext context, List<Story> found) {
     final s = context.l10n;
-    if (normalizeForSearch(query).isEmpty) {
+    final noQuery = normalizeForSearch(query).isEmpty;
+    if (noQuery && selection.isAll) {
       return Padding(
         padding: EdgeInsetsDirectional.symmetric(horizontal: AppDimens.lg),
         child: Align(
@@ -122,7 +147,7 @@ class StorySearchView extends StatelessWidget {
     if (found.isEmpty) {
       return EmptyView(
         title: s.searchNoResultsTitle,
-        message: s.searchNoResults(_shown(query)),
+        message: noQuery ? s.searchHelper : s.searchNoResults(_shown(query)),
         icon: AdaptiveIcons.search(context),
       );
     }

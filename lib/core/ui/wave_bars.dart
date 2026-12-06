@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -33,7 +35,9 @@ class WaveBars extends CustomPainter {
     this.progress,
     this.barCount,
     this.gap = 3,
-  });
+    this.pulse,
+    this.pulseCount = 3,
+  }) : super(repaint: pulse);
 
   final List<double> heights;
   final Color played;
@@ -43,6 +47,12 @@ class WaveBars extends CustomPainter {
   final int? barCount;
   final double gap;
 
+  /// While set, the [pulseCount] bars just before the playhead breathe
+  /// (scaleY 1, .4, 1 over one loop of this animation, 120 ms apart). Needs
+  /// a [progress]. Home's voice strip uses it while a story plays.
+  final Animation<double>? pulse;
+  final int pulseCount;
+
   /// The bar width the design draws at the card width (308px, 27 bars).
   static double get _slot => 8.5.w + 3.w;
 
@@ -50,8 +60,12 @@ class WaveBars extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (heights.isEmpty || size.width <= 0) return;
     final gap = this.gap.w;
+    // A fixed [barCount] drops bars when the width cannot fit them (large
+    // text next to the strip).
+    final fit = ((size.width + gap) / (gap + 2)).floor().clamp(1, 1 << 20);
     final count =
-        barCount ?? ((size.width + gap) / _slot).floor().clamp(8, 200);
+        (barCount == null ? null : math.min(barCount!, fit)) ??
+        ((size.width + gap) / _slot).floor().clamp(8, 200);
     final barW = (size.width - gap * (count - 1)) / count;
     final paint = Paint();
     for (var i = 0; i < count; i++) {
@@ -65,7 +79,7 @@ class WaveBars extends CustomPainter {
         sum += heights[j];
       }
       final v = (sum / (to - from)).clamp(0.08, 1.0);
-      final h = v * size.height;
+      final h = v * size.height * _scale(i, count);
       final x = direction == TextDirection.rtl
           ? size.width - (i + 1) * barW - i * gap
           : i * (barW + gap);
@@ -96,8 +110,19 @@ class WaveBars extends CustomPainter {
     }
   }
 
+  /// The pulse scale of bar [i]: 1 away from the playhead, 1 to .4 to 1.
+  double _scale(int i, int count) {
+    final p = progress;
+    if (pulse == null || p == null) return 1;
+    final head = (p * count).floor();
+    if (i >= head || i < head - pulseCount) return 1;
+    final t = (pulse!.value - (i % 3) * 120 / 700) % 1;
+    return 1 - 0.6 * (0.5 - 0.5 * math.cos(2 * math.pi * t));
+  }
+
   @override
   bool shouldRepaint(WaveBars old) =>
+      old.pulse != pulse ||
       old.progress != progress ||
       old.heights != heights ||
       old.played != played ||

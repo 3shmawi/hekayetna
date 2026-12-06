@@ -186,4 +186,21 @@ abstract final class AppTextStyles {
   /// "3 new" count at the end of a section title: 600 14, 20 / 24.
   static TextStyle newCount({required bool arabic}) =>
       _plain(arabic, 14, FontWeight.w600, 20, 24);
+
+  /// The letter inside a 22 px person circle: 600 10 (decorative; the name
+  /// is read next to it).
+  static TextStyle dotInitial({required bool arabic}) =>
+      _plain(arabic, 10, FontWeight.w600, 12, 14);
+
+  /// Home body copy (the empty state's sentence): 400 14, 20 / 24.
+  static TextStyle homeBody({required bool arabic}) =>
+      _plain(arabic, 14, FontWeight.w400, 20, 24);
+
+  /// The empty state's steps: 400 15, 20 / 24.
+  static TextStyle homeStep({required bool arabic}) =>
+      _plain(arabic, 15, FontWeight.w400, 20, 24);
+
+  /// The letter in a 52 px people-rail circle: 700 18, 24 / 28.
+  static TextStyle railInitial({required bool arabic}) =>
+      _plain(arabic, 18, FontWeight.w700, 24, 28);
 }

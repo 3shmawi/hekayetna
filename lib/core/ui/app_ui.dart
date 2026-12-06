@@ -20,15 +20,21 @@ export 'package:family_stories/core/ui/app_tab_bar.dart';
 export 'package:family_stories/core/ui/app_tag.dart';
 export 'package:family_stories/core/ui/app_text_field.dart';
 export 'package:family_stories/core/ui/audio_player_card.dart';
+export 'package:family_stories/core/ui/card_enter.dart';
 export 'package:family_stories/core/ui/consequence_box.dart';
 export 'package:family_stories/core/ui/fade_slide_in.dart';
+export 'package:family_stories/core/ui/floating_tab_bar.dart';
+export 'package:family_stories/core/ui/home_story_card.dart';
 export 'package:family_stories/core/ui/localized_digits.dart';
+export 'package:family_stories/core/ui/people_line.dart';
 export 'package:family_stories/core/ui/person_avatar.dart';
 export 'package:family_stories/core/ui/play_pause_icon.dart';
 export 'package:family_stories/core/ui/record_button.dart';
 export 'package:family_stories/core/ui/skeleton_card.dart';
 export 'package:family_stories/core/ui/story_card.dart';
 export 'package:family_stories/core/ui/visibility_picker.dart';
+export 'package:family_stories/core/ui/voice_strip.dart';
+export 'package:family_stories/core/ui/wave_bars.dart';
 
 /// The app's UI style: adaptive (Material on Android, Cupertino touches on
 /// iOS). Screens use these wrappers, never a style-specific widget, so the
@@ -149,11 +155,15 @@ class AppIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.color,
+    this.iconSize,
     super.key,
   });
 
   /// Defaults to the Design System `ink`.
   final Color? color;
+
+  /// Defaults to the theme's icon size (24).
+  final double? iconSize;
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
@@ -162,7 +172,7 @@ class AppIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: tooltip,
-      icon: Icon(icon),
+      icon: Icon(icon, size: iconSize),
       color: color ?? Theme.of(context).colorScheme.onSurface,
       onPressed: onPressed,
       style: IconButton.styleFrom(

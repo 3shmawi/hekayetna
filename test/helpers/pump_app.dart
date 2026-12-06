@@ -36,6 +36,16 @@ extension PumpApp on WidgetTester {
   }
 }
 
+/// [child] with Reduce Motion on (`MediaQuery.disableAnimations`): no
+/// repeating animation runs, so `pumpAndSettle` and `expectAccessible` can
+/// finish on screens with loops (pulses, breathing, shimmer).
+Widget withReducedMotion(Widget child) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: child,
+  ),
+);
+
 extension AccessibilityChecks on WidgetTester {
   /// Fails when the current screen breaks Android/iOS tap-target sizes,
   /// leaves a tappable element without a label, or has low text contrast.
