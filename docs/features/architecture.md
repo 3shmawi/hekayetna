@@ -1,91 +1,109 @@
 # Flutter architecture
 
-Status: design + implementation in progress. What exists is reported honestly
-in the README checklist; nothing is called complete before it is implemented
-and tested.
+Status (2026-12-05): **today** is network-first (below, "What exists").
+**Plan v2** moves the app to local-first data and a background media
+pipeline: decision in [ADR 0002](../decisions/0002-local-first-and-fast-media.md),
+built by specs 12–18 (`docs/designs/README.md` → "Plan v2"). Update this
+file in each of those PRs so it always says what the code does.
 
-## Stack decisions (verified 2026-11-23 on pub.dev)
+## Stack
 
-| Package | Version checked | Why |
-|---|---|---|
-| supabase_flutter | 2.18.3 | Auth, Postgres, Storage in one client |
-| flutter_riverpod | 3.5.0 | State management + DI, compile-safe |
-| go_router | 18.1.4 | Declarative navigation, deep links |
-| record | 7.2.0 | Audio capture with pause/resume |
-| just_audio | 0.10.6 | Playback with position streams |
-| image_picker | 1.2.4 | Photo capture/library |
-| path_provider | 2.1.6 | On-device draft storage |
+The stack from [ADR 0001](../decisions/0001-initial-stack.md) and `CLAUDE.md`
+stays: Flutter (FVM), Riverpod, go_router, Supabase (auth, Postgres with
+RLS, Storage), PostHog, simple feature layering (`data/` + `presentation/`,
+pure-Dart rules in `domain/`). Versions live in `pubspec.yaml`; each new
+package is pinned in the PR that adds it, with the date it was checked.
 
-Rejected: hive_flutter (unmaintained since 2021), freezed (codegen friction the
-MVP does not need; models are hand-written with fromJson/toJson).
+Plan v2 adds (each in its spec's PR): `drift` + `drift_flutter` (12),
+`background_downloader` (13), an audio background package (14),
+`flutter_local_notifications` + `timezone` + `flutter_timezone` (15),
+`app_links` + `play_install_referrer` (16), `firebase_messaging` (17),
+`sentry_flutter` (18).
 
-## Structure
+## What exists (main, 2026-12-05)
 
-Feature-first modules, each with `presentation/`, `domain/`, `data/`:
+- Screens read through `FutureProvider`s from repositories that call
+  Supabase directly (`supabase_<thing>_repository.dart`, `Future<Result<T>>`
+  via `guard`). No network → the error state with retry.
+- Recording: WAV segments written as they are captured, joined on Done,
+  safe across crashes, calls and screen lock (spec 02,
+  `features/recording.md`). `StorySaver` uploads while the save form is
+  open.
+- Playback streams from a 15-minute signed URL (`just_audio`).
 
-```
-lib/
-  main.dart                 # bootstrap: env config, Supabase init (when configured)
-  app.dart                  # MaterialApp.router, theme, locale
-  core/
-    config/                 # EnvConfig from --dart-define; never hardcoded secrets
-    theme/                  # warm design tokens, elder-accessible text scale
-    l10n/                   # AppStrings: en + ar maps, RTL via flutter_localizations
-    router/                 # go_router, auth redirect
-  features/
-    auth/                   # magic-link sign-in
-    family/                 # create/join space, members
-    people/                 # directory, person detail, relationships
-    recording/              # capture, pause/resume, preview, drafts
-    stories/                # feed, detail, create/edit, visibility
-    photos/                 # upload, captions, tagging, linking
-    settings/
-```
-
-Repository pattern per feature: a domain interface, a Supabase implementation,
-and an in-memory demo implementation. `EnvConfig` selects which one the
-providers hand out. **Demo mode is clearly labeled in the UI** and exists only
-when no Supabase URL is configured; it is never presented as a real backend.
-
-## Configuration
+## Target (plan v2)
 
 ```
-flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+            ┌─────────── screens (Riverpod StreamProviders) ───────────┐
+            │  read: drift queries          write: repository → outbox │
+            └───────────────┬──────────────────────────┬───────────────┘
+                            │                          │
+                 lib/core/local_db  (SQLite via drift, the source of truth)
+                            │                          │
+             lib/core/sync  │ pull: sync_manifest RPC  │ push: outbox, retries,
+                            │ diff + delete lost rows  │ client UUIDs
+                            └──────────── Supabase (RLS decides) ──────────┘
+
+ lib/core/media: Recorder (WAV) → AudioCompressor (AAC 48 kbps) → TransferQueue
+                 (signed upload URL, OS background upload) → outbox creates the row
+                 AudioCache: own + downloaded files, pins, LRU eviction, wipe on access loss
+ lib/core/notifications: memories computed on the phone → local notifications
+ push (spec 17): FCM data message → sync → story is on the phone before the tap
 ```
 
-The anon key is client-safe by design (RLS is the enforcement layer), but it
-is still collected through the vault flow and injected at build/run time,
-never committed. Missing config → demo mode, loudly labeled.
+### Rules
 
-## Recording pipeline
+1. **Screens read only from the local database.** Opening the app shows
+   the last known state instantly; the network only updates it.
+2. **Every write goes to the outbox first** and shows at once (state
+   *Sending* / *Waiting for internet*). The sync worker sends it with
+   retries; ids are client UUIDs, so a retry never makes a duplicate.
+3. **RLS is the only access rule.** The phone holds only rows the server
+   returned to this user; the manifest pull deletes any row (and its cached
+   audio) the user lost access to. Sign-out deletes the database and the
+   audio folder.
+4. **A story row exists only after its audio is stored and checked.**
+   Recipients never see a story without sound.
+5. **Media never depends on a screen being open.** Compression and upload
+   run in the transfer queue and survive leaving the page, the app going to
+   the background and an app restart.
+6. **Nothing about reminders leaves the phone.** Memories are picked from
+   the local database.
 
-1. `AudioRecorderService` (interface) wraps `record`. States: idle, recording,
-   paused, stopped, error. Phone-call interruptions move to `paused` and keep
-   the partial file.
-2. Every take writes to the app documents directory immediately; a JSON index
-   (`DraftStore`) tracks draft id, path, narrator, topic, duration, updated
-   time. A draft survives process death by construction.
-3. Preview uses `just_audio` on the local file. Re-record deletes the file and
-   index entry. Saving a story uploads the file to `story-audio` and only then
-   creates the `stories` row; upload failure keeps the draft intact with a
-   visible retry state.
-4. Device/OS limits (force-stop mid-write, OS reclaiming app storage,
-   microphone permission revocation) are **not claimed as handled** until
-   verified on real devices; they are listed in the test plan.
+### Code layout
+
+```
+lib/core/
+  local_db/        drift database, tables, DAOs, schemaVersion migrations
+  sync/            SyncEngine, manifest pull, outbox push, SyncStatus, triggers
+  media/           AudioCompressor (platform channel), TransferQueue, AudioCache
+  notifications/   local scheduling, permission pre-prompt, tap routing
+lib/features/<feature>/
+  data/<thing>_repository.dart          interface: reads Stream<T>, writes Future<Result<T>>
+  data/local_<thing>_repository.dart    reads drift, writes the outbox
+  data/remote_<thing>_source.dart       Supabase calls, used only by sync
+  domain/                               pure Dart rules (sync diff, eviction, memory picker)
+  presentation/                         page (wiring) + view (data + callbacks)
+```
+
+Long-lived objects (database, sync engine, transfer queue, cache) are
+created once in `lib/core/di/dependencies.dart`.
 
 ## Error handling
 
-Repositories return typed results (`AppException` hierarchy: network,
-permission-denied, not-found, conflict). The UI maps them to calm, non
-technical messages in both languages, always with a retry path. No silent
-failures, no fake success.
+Unchanged: repositories never throw to the UI; `guard` returns `Result`;
+outages are not reported to monitoring (`isOutage`). New for v2: a failed
+outbox item or transfer stays visible on its card ("Couldn't send · Try
+again") until it succeeds or the user deletes it. Nothing fails silently,
+nothing is shown as sent before it is.
 
-## Testing strategy
+## Testing
 
-- Unit: draft store, visibility/access mirror logic, models, recording state
-  machine (fake recorder), Arabic/English string coverage.
-- Widget: sign-in, story feed (empty/loaded), recording controls, RTL layout.
-- Backend: `supabase/tests/rls_access_tests.sql` (15 scenario groups incl.
-  snapshot, removal, rejoin, re-share, self-grant, storage objects). These run
-  against local Supabase; they have **not run yet** (no Docker in the build
-  environment), which is why no live security claim is made.
+- Pure Dart (unit): sync diff and delete rules, outbox ordering and
+  retries, transfer queue stages, eviction plan, memory picker (fake clock).
+- drift in memory (`NativeDatabase.memory()`) for repositories and DAOs.
+- Widget + golden tests for every v2 screen state (light/dark × en/ar).
+- pgTAP for every migration (`sync_manifest` returns only visible rows;
+  `push_tokens` own rows only).
+- Integration tests: send while offline then reconnect; play offline after
+  one play; revoke a share and see the story and its file disappear.

@@ -7,6 +7,7 @@ built to match. Code never invents its own look.
 |---|---|
 | Design System (tokens, components, guidelines) | [Hekayetna Design System](https://claude.ai/artifact/3DTUAPe6vLSCwpSGRNhCv1) |
 | Screens (Design canvas) | [Hekayetna App Screens](https://claude.ai/artifact/B5gEE7QpXmeEE4EPiUDuw1): feed, story, recording, who can listen, family, welcome; Arabic + dark |
+| **Home redesign and plan v2 screens** (Design canvas, approved round 6, 2026-12-05) | [Hekayetna · Home screen redesign](https://claude.ai/artifact/EpHi5JvSewHs3UH2aZjibY): Home (`R4Home`, `R4Long`, `R4NewFamily`), `Motion`, `Fonts`, components `Card` and `Home4`; v2 boards `R7Sending`, `R7Offline`, `R7Memories`, `R7Join` for specs 13–16. **Where it differs from the Design System, this canvas wins** (tokens in `designs/11-home-v2.md`). |
 | App icon | [docs/brand/app_icon.md](brand/app_icon.md) · [review page](https://claude.ai/artifact/XHwNGDtYoB33cfYjAEkQC8): concept, construction, variants, previews; source `tool/brand/build_icons.py` |
 | Store screenshots | <!-- claude.ai/artifact/… --> |
 
@@ -20,6 +21,27 @@ built to match. Code never invents its own look.
 | Icons (Material/Cupertino) | `lib/core/adaptive/adaptive.dart` → `AdaptiveIcons`; feature code never touches `Icons.` directly |
 
 When the Design System changes, update these files first, then screens.
+
+### Plan v2 look (from spec 11 on)
+
+Spec 11 brings the approved Home redesign's tokens into these files, and
+every later screen uses them:
+- **Colours**: the "modern" palette (warm off-white `sand` #F4F3EF, olive
+  #2F6150, terracotta #9C4A21 for record; dark #0F0F0E / #8DC2AB / #E58A5A).
+  Full table in `designs/11-home-v2.md` → "Tokens".
+- **Glass** (`AppGlass` in `app_ui.dart`): cards fill white 62 % / #262623
+  55 %, blur 22; tab bar 66 % / 60 %, blur 24; 1 px light border; lite mode
+  draws solid `surface` with the `line` border.
+- **Type**: IBM Plex Sans + IBM Plex Sans Arabic for everything; Fraunces
+  (English) and Aref Ruqaa (Arabic) only for the app name and section
+  titles. **12 px is the smallest text** (owner decision 2026-12-04); story
+  titles 16, names 14.
+- **Navigation**: a floating glass capsule tab bar (Stories · Family ·
+  Settings) with a round terracotta Record button beside it at the end edge.
+- **Quick actions**: long press or the ⋯ button lifts the card into a
+  blurred preview with a glass menu (iOS style); both open the same menu.
+- **Motion**: values in `AppMotion` from the `Motion` board; Reduce Motion
+  turns every one into a fade or nothing.
 
 ## UI style: adaptive
 Screens use `lib/core/ui/app_ui.dart` (`AppScaffold`, `AppCard`,
@@ -51,6 +73,8 @@ Screens use `lib/core/ui/app_ui.dart` (`AppScaffold`, `AppCard`,
   implementation inside `app_ui.dart` only.
 
 ## Fonts
+Today Inter + Cairo; spec 11 changes them to IBM Plex Sans + IBM Plex Sans
+Arabic, plus the display pair Fraunces / Aref Ruqaa (`AppFonts.display*`).
 `AppFonts.latin` + `AppFonts.arabic` (lib/core/theme/app_fonts.dart), bundled
 from Google Fonts in `assets/fonts/` (static TTF per weight, licenses shown on
 the app's licenses page). Arabic characters fall back to the Arabic font

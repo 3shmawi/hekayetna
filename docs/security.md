@@ -98,6 +98,33 @@ from Google's test devices, and real phones sent only outages
   errors aren't a `SocketException`/`TimeoutException`: add its 502/503/504
   to `backendOutage` (or `apiOutage`) with a test.
 
+## Data on the device (plan v2, ADR 0002)
+
+From spec 12 the phone keeps a copy of what the user can see, so it works
+offline. Rules (each spec adds tests for its part):
+
+- **What is stored**: a drift (SQLite) database with the rows the server
+  returned to this user (families, people, stories, recipients, photos
+  metadata), the outbox of unsent changes, listening progress; audio
+  files in `audio/` (own recordings and played or pinned stories); memory
+  feedback. No tokens in the database: the session stays in the Supabase
+  client's secure storage.
+- **Where**: the app support directory, excluded from iCloud / Android
+  backups; iOS file protection `completeUntilFirstUserAuthentication`
+  (background uploads need the file while the phone is locked).
+- **Access loss**: the manifest sync deletes rows the server no longer
+  returns, and their audio files, in the same run (spec 12 AC, spec 14
+  AC-4). A revoked share disappears at the next sync.
+- **Sign-out and account deletion** delete the database, the audio folder,
+  pending transfers and scheduled notifications.
+- **Uploads** use signed upload URLs created by the signed-in user (storage
+  insert policies apply); the URL is never logged or sent to analytics.
+- **Notifications** show no names or titles on the lock screen unless the
+  user turns names on (spec 15 D1); push payloads carry ids only (spec 17).
+- **Push secrets** (Firebase service account) live only in Supabase
+  function secrets (spec 17); backup credentials only in GitHub Actions
+  secrets through `env:` (spec 18).
+
 ## If a key leaks (log, chat, commit)
 1. **Revoke or rotate it first**, then clean up. Logs can be copied in the
    minutes they are public.

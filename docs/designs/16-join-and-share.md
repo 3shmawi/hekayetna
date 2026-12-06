@@ -1,0 +1,121 @@
+# Spec 16 · Join in one tap, share with care, find anything fast
+
+Status: ready for review · **needs owner decisions D1 (domain) and D2 (sign-in methods) before section 1/2 start**; section 3–4 can start anytime
+PR title: `feat: one-tap invite links, easier sign-in and faster search`
+Branch: `feat/16-join-and-share` · Depends on: 06 (merged), 12 · Flag: `join_links`
+
+## Why
+
+Today joining means: get a WhatsApp message, install the app, create an
+account with an email and a password, then find the code again and type
+it. Every step loses people, older relatives most. Sharing must stay
+private by default but be obvious, and finding "the story about the
+railway" must take seconds.
+
+## Design references (`#artboard-R7Join`, canvas in spec 11)
+
+- Invite sheet: the link card ("hekayetna.app/j/7K4QM9"), **Send on
+  WhatsApp**, **Copy link**, **Show QR**, and the code in small type.
+- Web landing (`website/j.html`): "You're invited to a family on
+  Hekayetna", the two store buttons, the code with Copy, a privacy line.
+- First launch with an invite: "Joining a family? Paste your invite"
+  (paste button) / type the code.
+- Join confirmation (existing `/join/<code>` screen, restyled).
+- Story preview menu (spec 11) for the creator: **Invite someone to hear
+  this** (sends the family invite and remembers the story).
+- Card subtitle: a small audience icon after the time for the creator's own
+  stories: lock (only you), two people (chosen people), house (family).
+- Search: one field over people, stories and topics; results grouped
+  ("People", "Stories"); recent searches.
+
+## Code to read first
+
+`lib/features/family/**` (invite page, join screen, `invite_code.dart`,
+`invite_actions.dart`), `lib/core/router/**`, `docs/deep_links.md`,
+`website/`, `lib/features/auth/**`, `lib/features/stories/data/story_search.dart`.
+
+## Scope
+
+### 1. Invite links that open the app (needs D1)
+
+- Link: `https://<domain>/j/<CODE>` (short path for WhatsApp previews).
+  The router maps `/j/:code` to the existing join flow.
+- `app_links` (pin + date) for Android App Links and iOS Universal Links;
+  `website/.well-known/assetlinks.json` and `apple-app-site-association`
+  (paths `/j/*` only), Associated Domains entitlement, intent filter with
+  `autoVerify` (docs/deep_links.md has the steps).
+- Not installed: the web page above. **Android**: the Play link carries the
+  code as an install referrer (`referrer=code%3D7K4QM9`), read once at first
+  launch (`play_install_referrer`, pin it) → join screen directly.
+  **iOS**: no referrer exists; first launch shows "Paste your invite"
+  (system paste button, no silent clipboard read) and the code field.
+- WhatsApp message (both languages): "Join our family on Hekayetna to hear
+  our stories: https://<domain>/j/7K4QM9".
+- The website gets a deploy (GitHub Pages or the chosen host) in this PR's
+  docs, with the owner steps in `docs/release.md`.
+
+### 2. Easier sign-in (needs D2)
+
+Default proposal: **Sign in with Apple** (iOS, required by App Store rule
+4.8 once any third-party sign-in is offered), **Sign in with Google**, and
+**email code** (a 6-digit code by email, no password to remember). The
+current email + password stays for existing accounts. Apple and Google come
+from the kit: `scripts/add_module.sh auth=social` (run it first and build on
+what it adds); the email code is Supabase `signInWithOtp` + `verifyOTP`.
+Owner setup (Apple Services ID and key, Google OAuth clients, Supabase
+providers) is listed in `docs/release.md`; no secrets in the app.
+
+### 3. Share with care
+
+- Audience icon on the creator's cards (artboard), with an accessibility
+  label ("Only you can hear this").
+- **Invite someone to hear this**: sends the normal family invite; the app
+  remembers (locally) the story and the time. When a new member appears in
+  the next syncs, the creator gets a quiet card on Home: "Nour joined. Let
+  her hear 'The first Om Ali'?" → **Share** (adds her as a recipient) or
+  **Not now**. Nothing is shared automatically.
+- The join screen tells the new member what they'll see: "You'll hear the
+  stories people choose to share with you. Nothing you record is shared
+  until you choose."
+
+### 4. Find anything fast
+
+- Search runs on the local database (spec 12): instant, offline.
+- One field; results grouped **People** (tap = their page) and
+  **Stories**; topics and decades as chips under the field (moved from the
+  old feed filter row in spec 11).
+- Recent searches (local, last 8, clearable).
+- Arabic normalisation rules stay (`normalizeForSearch`). Transcripts
+  (spec 10) join the index when they exist.
+
+## Acceptance criteria
+
+- **AC-1** `/j/<code>` opens the join flow from a cold start and a warm
+  start; hostile codes never crash or redirect (security tests).
+- **AC-2** `assetlinks.json` and AASA validate (Flutter DevTools deep link
+  validator, Apple's AASA check), steps in the PR.
+- **AC-3** Android install referrer joins after install (manual, in the PR).
+- **AC-4** Paste invite on iOS uses the system paste control; no silent
+  clipboard read (code review + widget test).
+- **AC-5** Apple, Google and email-code sign-in (D2) with tests on the auth
+  service fakes; account deletion still deletes everything.
+- **AC-6** Audience icon and the "joined, share?" card (goldens, unit test
+  for the pending-invite rule).
+- **AC-7** Search over people and stories offline (unit + widget tests,
+  hostile input).
+- **AC-8** Docs: deep_links.md, auth.md, invite.md, search.md, release.md
+  (domain, store and console steps), privacy policy (sign-in providers).
+
+## Analytics
+
+`invite_link_shared` {via: whatsapp|copy|qr}, `join_opened` {via:
+link|referrer|paste|code}, `join_completed`, `story_share_suggested`,
+`story_share_suggestion_accepted`, `sign_in` {method}. No codes or names.
+
+## Owner decisions
+
+- **D1 Domain** for links and the website (for example `hekayetna.app`):
+  buy it, point it at the website host. Until then links use
+  `familystories://join/<code>` (works only when the app is installed).
+- **D2 Sign-in methods**: Apple + Google + email code (default proposal) ·
+  keep email + password only.

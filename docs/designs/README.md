@@ -27,6 +27,35 @@ spec relies on it. One spec per pull request, in this order.
 | 09 | [Remembrance](09-remembrance.md) | 01, 03, 05 | migration 0012 |
 | 10 | [Transcripts](10-transcripts.md) | 01, 03 | **blocked on owner decisions** |
 
+Status on 2026-12-05: 01–07 merged; 08 and 09 not started; 10 blocked.
+Spec 09's migration takes the next free number when it is built (0012 is
+not reserved).
+
+## Plan v2: an app families can depend on (2026-12-05)
+
+The owner's bar: easy, good UI; recordings kept on the phone like a recorder
+app; sending as fast as WhatsApp; reminders like Google Photos; private,
+easy to share, invite and join, quick to find anything. The data-flow
+change behind it is [ADR 0002 · local-first data and a fast media
+pipeline](../decisions/0002-local-first-and-fast-media.md). Every new screen
+follows the approved Home redesign (canvas
+[Hekayetna · Home screen redesign](https://claude.ai/artifact/EpHi5JvSewHs3UH2aZjibY),
+round 6).
+
+| # | Spec | Depends on | Flag | Notes |
+|---|---|---|---|---|
+| 11 | [Home v2: the approved redesign](11-home-v2.md) | 01–07 | `home_v2` | **start here**; design approved, no backend change |
+| 12 | [Local-first data and sync](12-local-first-data.md) | 11 | `local_first` | drift, `sync_manifest` migration; ADR 0002 approval first |
+| 13 | [Send like WhatsApp](13-fast-send.md) | 12 | `fast_send` | AAC compression, background upload; owner decisions D1–D3 have defaults |
+| 14 | [Listen anywhere (audio library)](14-offline-listening.md) | 12, 13 | `audio_cache` | cache, pins, Settings → Storage, lock-screen controls |
+| 15 | [Memories and gentle reminders](15-memories-and-reminders.md) | 12, 14 (09) | `memories` | migration `person_dates`, local notifications |
+| 16 | [Join in one tap, share with care, find fast](16-join-and-share.md) | 06, 12 | `join_links` | **needs a domain (D1) and sign-in choice (D2)** for parts 1–2 |
+| 17 | [Push: a new story was shared with you](17-push-new-stories.md) | 12, 15 | `push` | **needs Firebase + APNs setup by the owner** |
+| 18 | [Reliability and trust](18-reliability-and-trust.md) | 12 | `export_archive` | Sentry, orphan janitor, backups, export; can run beside 13–17 |
+
+08 (elder mode) and 09 (remembrance) still apply; build them after 14,
+restyled with the v2 tokens. 09 is needed before spec 15's anniversaries.
+
 Builder start message: [BUILDER_START.md](BUILDER_START.md).
 
 These specs were written in Claude Code without the EGM plugin loaded (no
