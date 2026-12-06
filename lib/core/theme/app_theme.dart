@@ -21,7 +21,6 @@ abstract final class AppTheme {
     onPrimaryContainer: AppColors.ink,
     secondary: AppColors.oliveDeep,
     onSecondary: AppColors.onOlive,
-    surface: AppColors.surface,
     onSurface: AppColors.ink,
     onSurfaceVariant: AppColors.inkSoft,
     outline: AppColors.line,
@@ -32,18 +31,18 @@ abstract final class AppTheme {
   );
 
   static const _darkScheme = ColorScheme.dark(
-    primary: Color(0xFF8DB8A6),
-    onPrimary: Color(0xFF10241C),
-    primaryContainer: Color(0xFF22332C),
-    onPrimaryContainer: Color(0xFFF3ECE1),
+    primary: Color(0xFF8DC2AB),
+    onPrimary: Color(0xFF0F241B),
+    primaryContainer: Color(0xFF1E2E27),
+    onPrimaryContainer: Color(0xFFF2F1EC),
     secondary: Color(0xFFA9CDBD),
     onSecondary: Color(0xFF10241C),
-    surface: Color(0xFF211E1A),
-    onSurface: Color(0xFFF3ECE1),
-    onSurfaceVariant: Color(0xFFB4BDB5),
-    outline: Color(0xFF3A342C),
-    outlineVariant: Color(0xFF3A342C),
-    surfaceContainerHigh: Color(0xFF2B2722),
+    surface: Color(0xFF1A1A18),
+    onSurface: Color(0xFFF2F1EC),
+    onSurfaceVariant: Color(0xFFA9ADA6),
+    outline: Color(0xFF2E2D2A),
+    outlineVariant: Color(0xFF2E2D2A),
+    surfaceContainerHigh: Color(0xFF262623),
     error: Color(0xFFF2B8B5),
     errorContainer: Color(0xFF3C1B19),
   );
@@ -61,12 +60,12 @@ abstract final class AppTheme {
       brightness == Brightness.light
       ? const [
           BoxShadow(
-            color: Color(0x0F25211D),
+            color: Color(0x0F161513),
             blurRadius: 2,
             offset: Offset(0, 1),
           ),
           BoxShadow(
-            color: Color(0x0F25211D),
+            color: Color(0x0F161513),
             blurRadius: 20,
             offset: Offset(0, 6),
           ),
@@ -149,7 +148,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: radius),
           // A button textStyle replaces the ambient DefaultTextStyle, so
           // the fonts must be restated here: without this Arabic button
-          // labels fall back to the system font instead of Cairo.
+          // labels fall back to the system font, not IBM Plex Sans Arabic.
           textStyle: AppTextStyles.label.copyWith(
             fontFamily: AppFonts.latin,
             fontFamilyFallback: const [AppFonts.arabic],

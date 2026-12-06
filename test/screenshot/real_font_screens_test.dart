@@ -44,7 +44,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/family/domain/family_fixtures.dart';
 
-/// Visual-evidence screenshots with the app's REAL fonts (Inter + Cairo),
+/// Visual-evidence screenshots with the app's REAL fonts (IBM Plex Sans +
+/// IBM Plex Sans Arabic),
 /// unlike the layout goldens which use Flutter's box test font. These
 /// prove typography, Arabic shaping and RTL on the 375x812 design frame.
 /// They are not compared in CI: they are regenerated on demand and
@@ -259,13 +260,16 @@ Widget _recordView(RecordButtonState state) => Builder(
 
 Future<void> loadRealFonts() async {
   final fonts = {
-    'Inter': [400, 500, 600, 700],
-    'Cairo': [400, 500, 600, 700],
+    'IBM Plex Sans': [400, 500, 600, 700],
+    'IBM Plex Sans Arabic': [400, 500, 600, 700],
+    'Fraunces': [700],
+    'Aref Ruqaa': [700],
   };
   for (final entry in fonts.entries) {
     final loader = FontLoader(entry.key);
+    final dir = entry.key.replaceAll(' ', '');
     for (final weight in entry.value) {
-      final file = File('assets/fonts/${entry.key}/${entry.key}-$weight.ttf');
+      final file = File('assets/fonts/$dir/$dir-$weight.ttf');
       final bytes = await file.readAsBytes();
       loader.addFont(Future.value(ByteData.view(bytes.buffer)));
     }

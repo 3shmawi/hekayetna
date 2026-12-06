@@ -11,6 +11,7 @@ class HekayetnaColors extends ThemeExtension<HekayetnaColors> {
     required this.record,
     required this.onRecord,
     required this.recordTint,
+    required this.oliveTint,
     required this.gold,
     required this.goldTint,
     required this.line,
@@ -28,6 +29,9 @@ class HekayetnaColors extends ThemeExtension<HekayetnaColors> {
 
   /// The record halo and draft badges.
   final Color recordTint;
+
+  /// Soft olive fill: selected pills, new-story badges.
+  final Color oliveTint;
 
   /// Small accents only; never text on light.
   final Color gold;
@@ -57,28 +61,30 @@ class HekayetnaColors extends ThemeExtension<HekayetnaColors> {
     record: Color(0xFF9C4A21),
     onRecord: Color(0xFFFFFFFF),
     recordTint: Color(0xFFF3E1D6),
+    oliveTint: Color(0xFFE4EEE8),
     gold: Color(0xFFC9A227),
     goldTint: Color(0xFFF5ECD0),
-    line: Color(0xFFE2D9C8),
-    inkSoft: Color(0xFF5A645C),
-    sand: Color(0xFFF6F1E7),
-    fill: Color(0xFF3F6B5C),
+    line: Color(0xFFE3E0D8),
+    inkSoft: Color(0xFF5E615C),
+    sand: Color(0xFFF4F3EF),
+    fill: Color(0xFF2F6150),
     onFill: Color(0xFFFFFFFF),
-    onGold: Color(0xFF25211D),
+    onGold: Color(0xFF161513),
   );
 
   static const dark = HekayetnaColors(
-    record: Color(0xFFE08A5C),
+    record: Color(0xFFE58A5A),
     onRecord: Color(0xFF2A1408),
     recordTint: Color(0xFF3A2418),
+    oliveTint: Color(0xFF1E2E27),
     gold: Color(0xFFD9B84A),
     goldTint: Color(0xFF332B14),
-    line: Color(0xFF3A342C),
-    inkSoft: Color(0xFFB4BDB5),
-    sand: Color(0xFF171512),
-    fill: Color(0xFF8DB8A6),
-    onFill: Color(0xFF10241C),
-    onGold: Color(0xFFF3ECE1),
+    line: Color(0xFF2E2D2A),
+    inkSoft: Color(0xFFA9ADA6),
+    sand: Color(0xFF0F0F0E),
+    fill: Color(0xFF8DC2AB),
+    onFill: Color(0xFF0F241B),
+    onGold: Color(0xFFF2F1EC),
   );
 
   @override
@@ -86,6 +92,7 @@ class HekayetnaColors extends ThemeExtension<HekayetnaColors> {
     Color? record,
     Color? onRecord,
     Color? recordTint,
+    Color? oliveTint,
     Color? gold,
     Color? goldTint,
     Color? line,
@@ -99,6 +106,7 @@ class HekayetnaColors extends ThemeExtension<HekayetnaColors> {
       record: record ?? this.record,
       onRecord: onRecord ?? this.onRecord,
       recordTint: recordTint ?? this.recordTint,
+      oliveTint: oliveTint ?? this.oliveTint,
       gold: gold ?? this.gold,
       goldTint: goldTint ?? this.goldTint,
       line: line ?? this.line,
@@ -117,6 +125,7 @@ class HekayetnaColors extends ThemeExtension<HekayetnaColors> {
       record: Color.lerp(record, other.record, t)!,
       onRecord: Color.lerp(onRecord, other.onRecord, t)!,
       recordTint: Color.lerp(recordTint, other.recordTint, t)!,
+      oliveTint: Color.lerp(oliveTint, other.oliveTint, t)!,
       gold: Color.lerp(gold, other.gold, t)!,
       goldTint: Color.lerp(goldTint, other.goldTint, t)!,
       line: Color.lerp(line, other.line, t)!,

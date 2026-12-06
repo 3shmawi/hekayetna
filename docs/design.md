@@ -72,9 +72,26 @@ Screens use `lib/core/ui/app_ui.dart` (`AppScaffold`, `AppCard`,
 - When Flutter ships official Cupertino Liquid Glass, swap the
   implementation inside `app_ui.dart` only.
 
+## Colours (spec 11 "modern" palette)
+Light / dark: sand `#F4F3EF` / `#0F0F0E`, surface `#FFFFFF` / `#1A1A18`,
+line `#E3E0D8` / `#2E2D2A`, ink `#161513` / `#F2F1EC`, ink soft `#5E615C` /
+`#A9ADA6`, olive `#2F6150` / `#8DC2AB`, on olive `#FFFFFF` / `#0F241B`,
+olive tint `#E4EEE8` / `#1E2E27`, terracotta `#9C4A21` / `#E58A5A`, on
+terracotta `#FFFFFF` / `#2A1408`, terracotta tint `#F3E1D6` / `#3A2418`.
+`test/core/theme/contrast_test.dart` checks every text pair is >= 4.5:1.
+Glass (`AppGlass`, `GlassSurface`, `BrandBackground` in
+`lib/core/ui/app_glass.dart`) falls back to solid surfaces when Increase
+Contrast is on; Home motion values are in `AppMotion`.
+
 ## Fonts
-Today Inter + Cairo; spec 11 changes them to IBM Plex Sans + IBM Plex Sans
-Arabic, plus the display pair Fraunces / Aref Ruqaa (`AppFonts.display*`).
+IBM Plex Sans + IBM Plex Sans Arabic (spec 11, replacing Inter + Cairo;
+headings use the same family, bold). The display pair Fraunces (English) /
+Aref Ruqaa (Arabic), `AppFonts.brandDisplay` / `brandDisplayArabic`, is for
+the app name and the Home section titles only. Home v2 text styles
+(`AppTextStyles.appName`, `sectionTitle`, `storyTitle`, `narratorName`,
+`stripTime`, `homeSmall`, `newCount`) take `arabic:` for the per-language
+line heights; 12 px is the floor for Home secondary lines (owner decision
+2026-12-04, replacing the 15 px floor for those lines only).
 `AppFonts.latin` + `AppFonts.arabic` (lib/core/theme/app_fonts.dart), bundled
 from Google Fonts in `assets/fonts/` (static TTF per weight, licenses shown on
 the app's licenses page). Arabic characters fall back to the Arabic font

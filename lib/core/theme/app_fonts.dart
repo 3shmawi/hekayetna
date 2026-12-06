@@ -5,20 +5,30 @@ import 'package:flutter/services.dart';
 /// runtime download). Latin text uses [latin]; Arabic characters fall back
 /// to [arabic] automatically, so mixed text renders correctly.
 abstract final class AppFonts {
-  static const latin = 'Inter';
+  static const latin = 'IBM Plex Sans';
 
-  /// Headings use Inter at heavier weights (Design System: one family).
-  static const display = 'Inter';
-  static const arabic = 'Cairo';
+  /// Headings stay on the body family at heavier weights (spec 11).
+  static const String display = latin;
+  static const arabic = 'IBM Plex Sans Arabic';
 
-  /// Kept as aliases so screens read the same names; both are Inter.
+  /// Brand display face (English): ONLY for the app name and the Home
+  /// section titles (spec 11).
+  static const brandDisplay = 'Fraunces';
+
+  /// Brand display face (Arabic, Ruqaa): ONLY for the app name and the Home
+  /// section titles (spec 11).
+  static const brandDisplayArabic = 'Aref Ruqaa';
+
+  /// Kept as aliases so screens read the same names; both are IBM Plex Sans.
   static const String authBody = latin;
   static const String authDisplay = display;
 
   /// Open Font License texts, shown on the app's licenses page.
   static const _licenseAssets = <String>[
-    'assets/fonts/Inter/LICENSE.txt',
-    'assets/fonts/Cairo/LICENSE.txt',
+    'assets/fonts/IBMPlexSans/LICENSE.txt',
+    'assets/fonts/IBMPlexSansArabic/LICENSE.txt',
+    'assets/fonts/Fraunces/LICENSE.txt',
+    'assets/fonts/ArefRuqaa/LICENSE.txt',
   ];
 
   static void registerLicenses() {

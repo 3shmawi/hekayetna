@@ -6,6 +6,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// from the theme, so these only define size, weight and line height.
 /// Nothing is smaller than 15sp except [tabLabel] (12) and [countBadge]
 /// (13), the two named exceptions; older family members are first-class.
+/// The Home v2 styles below (`appName` … `newCount`) are the one other
+/// place: 12 is the floor for those secondary lines (owner decision
+/// 2026-12-04, spec 11), and they scale with the system text size.
 abstract final class AppTextStyles {
   static TextStyle get display => TextStyle(
     fontFamily: AppFonts.display,
@@ -118,4 +121,69 @@ abstract final class AppTextStyles {
   /// `.legend`: 500 13/18.
   static TextStyle get treeLegend =>
       TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500, height: 18 / 13);
+
+  // Home v2 (spec 11 -> 1. Tokens). Line heights differ per language, so
+  // each style takes [arabic].
+
+  static TextStyle _brand(bool arabic, double size, double en, double ar) =>
+      TextStyle(
+        fontFamily: arabic
+            ? AppFonts.brandDisplayArabic
+            : AppFonts.brandDisplay,
+        fontFamilyFallback: arabic
+            ? const [AppFonts.arabic]
+            : const [AppFonts.brandDisplayArabic, AppFonts.arabic],
+        fontSize: size.sp,
+        fontWeight: FontWeight.w700,
+        height: (arabic ? ar : en) / size,
+        letterSpacing: arabic ? 0 : size.sp * -0.025,
+      );
+
+  static TextStyle _plain(
+    bool arabic,
+    double size,
+    FontWeight weight,
+    double en,
+    double ar,
+  ) => TextStyle(
+    fontSize: size.sp,
+    fontWeight: weight,
+    height: (arabic ? ar : en) / size,
+  );
+
+  /// The app name (display font only here): 700 20, 26 en / 36 ar.
+  static TextStyle appName({required bool arabic}) =>
+      _brand(arabic, 20, 26, 36);
+
+  /// Home section titles (display font only here): 700 18, 24 / 34.
+  static TextStyle sectionTitle({required bool arabic}) =>
+      _brand(arabic, 18, 24, 34);
+
+  /// Story card title: 600 16, 22 / 26.
+  static TextStyle storyTitle({required bool arabic}) =>
+      _plain(arabic, 16, FontWeight.w600, 22, 26);
+
+  /// Narrator name: 600 14, 18 / 22.
+  static TextStyle narratorName({required bool arabic}) =>
+      _plain(arabic, 14, FontWeight.w600, 18, 22);
+
+  /// Time on the voice strip: 600 14, 20 / 20, tabular figures.
+  static TextStyle stripTime({required bool arabic}) => _plain(
+    arabic,
+    14,
+    FontWeight.w600,
+    20,
+    20,
+  ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  /// Subtitle, people line, rail names, tab labels, "New" chip: 12 (the
+  /// floor), 16 / 18.
+  static TextStyle homeSmall({
+    required bool arabic,
+    FontWeight weight = FontWeight.w500,
+  }) => _plain(arabic, 12, weight, 16, 18);
+
+  /// "3 new" count at the end of a section title: 600 14, 20 / 24.
+  static TextStyle newCount({required bool arabic}) =>
+      _plain(arabic, 14, FontWeight.w600, 20, 24);
 }
