@@ -57,6 +57,7 @@ flutter:
     - assets/fonts/Fraunces/LICENSE.txt
     - assets/fonts/ArefRuqaa/LICENSE.txt
     - assets/prompts/prompts.json
+    - assets/branding/icon.png
   fonts:
     - family: IBM Plex Sans
       fonts:

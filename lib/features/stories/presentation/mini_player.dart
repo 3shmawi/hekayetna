@@ -1,6 +1,7 @@
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/ui/app_glass.dart';
 import 'package:family_stories/core/ui/play_pause_icon.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ class MiniPlayer extends StatelessWidget {
     required this.onToggle,
     required this.onOpen,
     this.isLoading = false,
+    this.glass = false,
     super.key,
   });
 
@@ -33,12 +35,16 @@ class MiniPlayer extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onOpen;
 
+  /// The Home v2 look: a glass capsule (the shell sizes it to the floating
+  /// tab bar's width). Off: the flat bar of the old shell.
+  final bool glass;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final s = context.l10n;
-    return Material(
-      color: scheme.surface,
+    final bar = Material(
+      color: glass ? Colors.transparent : scheme.surface,
       child: InkWell(
         onTap: onOpen,
         child: Column(
@@ -81,6 +87,12 @@ class MiniPlayer extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (!glass) return bar;
+    return GlassSurface(
+      kind: GlassKind.bar,
+      radius: BorderRadius.circular(AppDimens.miniPlayerRadius),
+      child: bar,
     );
   }
 }

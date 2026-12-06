@@ -4,10 +4,12 @@ import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/data/story_search.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
+import 'package:family_stories/features/stories/presentation/feed_filters.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_search_view.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -37,6 +39,9 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
 
   /// The settled query last reported to analytics.
   String? _reported;
+
+  /// The topic and decade chips under the field.
+  var _selection = const FeedSelection();
 
   @override
   void dispose() {
@@ -77,16 +82,30 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
     final names = {for (final p in persons) p.id: p.fullName};
     final feed = storyFeedProvider(const StoryFilter());
     final query = _settled;
-    final results = ref
-        .watch(feed)
-        .whenData(
-          (all) => searchStories(
-            all,
-            query,
-            names: names,
-            topicLabel: (topic) => topicLabel(s, topic),
-          ),
-        );
+    final selection = _selection;
+    final results = ref.watch(feed).whenData((all) {
+      // With no words typed, the chips alone list their stories.
+      final found = normalizeForSearch(query).isEmpty
+          ? (selection.isAll ? const <Story>[] : all)
+          : searchStories(
+              all,
+              query,
+              names: names,
+              topicLabel: (topic) => topicLabel(s, topic),
+            );
+      return [
+        for (final story in found)
+          if ((selection.topic == null || story.topic == selection.topic) &&
+              (selection.decade == null ||
+                  (story.approxYear != null &&
+                      story.approxYear! ~/ 10 * 10 == selection.decade)))
+            story,
+      ];
+    });
+    final options = FeedFilterOptions.from(
+      ref.watch(feed).value ?? const <Story>[],
+      persons,
+    );
 
     final data = results.value;
     if (data != null && normalizeForSearch(query).isNotEmpty) {
@@ -107,6 +126,9 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
       query: query,
       results: results,
       narratorNames: names,
+      options: options,
+      selection: selection,
+      onSelectionChanged: (next) => setState(() => _selection = next),
       isDemo: ref.watch(isDemoModeProvider),
       playingStoryId: ref.watch(
         audioPlayerControllerProvider.select(

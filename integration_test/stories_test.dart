@@ -2,6 +2,7 @@ import 'package:family_stories/features/stories/presentation/mini_player.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/main.dart' as app;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -25,7 +26,9 @@ void main() {
     await tester.pumpAndSettle();
     await beat(tester);
 
-    await tester.tap(find.textContaining('The first Om Ali').first);
+    await tester.longPress(find.byKey(const Key('card_title')).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open story'));
     await tester.pumpAndSettle();
     expect(find.byType(StoryPage), findsOneWidget);
     await beat(tester);

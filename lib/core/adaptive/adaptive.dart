@@ -210,6 +210,19 @@ abstract final class AdaptiveIcons {
   static IconData more(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.ellipsis : Icons.more_horiz;
 
+  /// "Add family members" on Home: two people and a plus.
+  static IconData familyAdd(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.person_badge_plus
+      : Icons.group_add_outlined;
+
+  /// The "All" item of the people rail and the Stories tab: sound bars.
+  static IconData waveform(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.waveform : Icons.graphic_eq;
+
+  /// A question (the question of the week).
+  static IconData question(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.question_circle : Icons.help_outline;
+
   /// Private content (visibility: only me).
   static IconData lock(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.lock_fill : Icons.lock_outline;

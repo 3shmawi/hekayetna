@@ -259,6 +259,32 @@ void main() {
       expect(find.text('story s-om-ali'), findsOneWidget);
     });
 
+    testWidgets('topic chips live here and narrow the results', (t) async {
+      await pumpPage(t);
+      // Topic and decade chips moved from Home to under the field.
+      final chip = find.widgetWithText(
+        AppChip,
+        l10nEn.topic_ramadan_eid_traditions,
+      );
+      expect(chip, findsOneWidget);
+      // With no words typed, the chip alone lists its stories.
+      await t.tap(chip);
+      await t.pumpAndSettle();
+      expect(find.byType(StoryCard), findsOneWidget);
+      // Words and a chip together: both must match.
+      await type(t, 'zzzz');
+      expect(find.byType(StoryCard), findsNothing);
+      await type(t, 'om ali');
+      expect(find.byType(StoryCard), findsOneWidget);
+      // The chip toggles off again and the helper returns with no words.
+      await t.tap(chip);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('search_clear_button')));
+      await t.pumpAndSettle();
+      expect(find.byType(StoryCard), findsNothing);
+      expect(find.text(l10nEn.searchHelper), findsOneWidget);
+    });
+
     testWidgets('results wait for the debounce', (t) async {
       await pumpPage(t);
       await t.enterText(find.byKey(const Key('search_field')), 'om ali');

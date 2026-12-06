@@ -24,7 +24,7 @@ void main() {
 
       expect(find.byType(StoryFeedPage), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('home_settings_button')));
+      await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       await beat(tester);
 

@@ -5,6 +5,7 @@ import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/router/app_redirect.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/router/not_found_page.dart';
+import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/new_password_page.dart';
@@ -20,6 +21,7 @@ import 'package:family_stories/features/recording/presentation/record_page.dart'
 import 'package:family_stories/features/recording/presentation/save_story_page.dart';
 import 'package:family_stories/features/settings/presentation/settings_page.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/mini_player.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
@@ -187,6 +189,9 @@ final appRouter = GoRouter(
 
 /// The three main tabs: stories, record, family. A mini player sits above
 /// the tab bar while a story plays and its page is not the one on screen.
+/// With the `home_v2` flag on the bar is the floating glass capsule with the
+/// round Record button (spec 11) and the mini player is a glass capsule
+/// above it, hidden while the playing story's card is on Home's screen.
 class HomeShell extends ConsumerWidget {
   const HomeShell({required this.shell, this.location = '', super.key});
 
@@ -200,6 +205,8 @@ class HomeShell extends ConsumerWidget {
     final player = ref.watch(audioPlayerControllerProvider);
     final storyId = player.storyId;
     final showMini = shouldShowMiniPlayer(storyId: storyId, location: location);
+    final v2 = ref.watch(homeV2EnabledProvider).value ?? false;
+    if (v2) return _floating(context, ref, player, showMini);
     return Scaffold(
       body: shell,
       // AppTabBar (design foundation): frosted bar, raised terracotta
@@ -222,6 +229,71 @@ class HomeShell extends ConsumerWidget {
             currentIndex: shell.currentIndex,
             onTap: (i) =>
                 shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _floating(
+    BuildContext context,
+    WidgetRef ref,
+    PlayerState player,
+    bool showMini,
+  ) {
+    final storyId = player.storyId;
+    final index = shell.currentIndex;
+    // Home reads the tab to save its "last visit" when another one opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) ref.read(currentTabProvider.notifier).set(index);
+    });
+    final cardVisible = ref.watch(playingCardVisibleProvider);
+    final mini = showMini && storyId != null && !(index == 0 && cardVisible);
+    return Scaffold(
+      extendBody: true,
+      body: shell,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (mini)
+            Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: AppDimens.floatingBarSide,
+                end: AppDimens.floatingBarEndInset,
+                bottom: AppDimens.sm,
+              ),
+              child: MiniPlayer(
+                glass: true,
+                title: player.title ?? '',
+                isPlaying: player.isPlaying,
+                isLoading: player.status == PlayerStatus.loading,
+                progress: player.progress,
+                onToggle: () => unawaited(
+                  ref.read(audioPlayerControllerProvider.notifier).toggle(),
+                ),
+                onOpen: () => context.go(AppRoutes.storyDetail(storyId)),
+              ),
+            ),
+          AppFloatingTabBar(
+            selected: switch (index) {
+              0 => FloatingTab.stories,
+              2 => FloatingTab.family,
+              _ => null,
+            },
+            onTab: (tab) => switch (tab) {
+              FloatingTab.stories => shell.goBranch(
+                0,
+                initialLocation: index == 0,
+              ),
+              FloatingTab.family => shell.goBranch(
+                2,
+                initialLocation: index == 2,
+              ),
+              FloatingTab.settings => unawaited(
+                context.push(AppRoutes.settings),
+              ),
+            },
+            onRecord: () => shell.goBranch(1, initialLocation: index == 1),
           ),
         ],
       ),

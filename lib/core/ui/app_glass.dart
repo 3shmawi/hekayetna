@@ -44,6 +44,24 @@ class AppGlass {
     );
   }
 
+  /// Glass for the long-press preview menu: white 82 % / #2C2C29 82 %,
+  /// blur from `AppDimens.previewMenuBlur`, saturation 1.8.
+  factory AppGlass.menu(BuildContext context, {required double blurSigma}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AppGlass(
+      fill: dark ? const Color(0xD12C2C29) : const Color(0xD1FFFFFF),
+      border: const Color(0x00000000),
+      blurSigma: blurSigma,
+      saturation: 1.8,
+    );
+  }
+
+  /// The dim behind the long-press preview: black 18 % light, 45 % dark.
+  static Color scrim(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0x73000000)
+      : const Color(0x2E000000);
+
   /// Lite mode: Increase Contrast. (The `AppUi.isLite` switch described in
   /// docs/design.md is not in the code yet.)
   static bool isLite(BuildContext context) =>

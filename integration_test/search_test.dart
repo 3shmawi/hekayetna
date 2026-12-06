@@ -20,7 +20,7 @@ void main() {
     await beat(tester, 1500);
     expect(find.byType(StoryFeedPage), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('home_search_button')));
+    await tester.tap(find.byKey(const Key('home_search_field')));
     await tester.pumpAndSettle();
     expect(find.byType(StorySearchPage), findsOneWidget);
     await beat(tester);

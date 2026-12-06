@@ -14,6 +14,8 @@ import 'package:family_stories/features/prompts/presentation/weekly_prompt_card.
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
+import 'package:family_stories/features/stories/presentation/home/home_page.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/no_space_view.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_view.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
@@ -21,8 +23,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Home: reads the space and the feed from providers and hands plain values
-/// to [StoryFeedView]. Rebuilding never refetches; only pull-to-refresh and
+/// Home: reads the space and the feed from providers. With the `home_v2`
+/// flag on it shows [HomePage] (spec 11); otherwise it hands plain values to
+/// [StoryFeedView]. Rebuilding never refetches; only pull-to-refresh and
 /// Retry do.
 class StoryFeedPage extends ConsumerStatefulWidget {
   const StoryFeedPage({super.key});
@@ -36,8 +39,10 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
 
   @override
   Widget build(BuildContext context) {
+    final homeV2 = ref.watch(homeV2EnabledProvider);
     ref.listen(feedNarratorRequestProvider, (_, id) {
-      if (id == null) return;
+      // With the new Home on, HomePage handles the request.
+      if (id == null || homeV2.value == true) return;
       setState(() => _selection = FeedSelection(narratorId: id));
       ref.read(feedNarratorRequestProvider.notifier).request(null);
     });
@@ -50,7 +55,11 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
           onJoin: (code) => _thenAskName(notifier.joinSpace(code)),
         ),
       ),
-      AsyncData(value: final s?) => _feed(s.id),
+      AsyncData(value: final s?) => switch (homeV2) {
+        AsyncData(value: true) => HomePage(space: s),
+        AsyncData() || AsyncError() => _feed(s.id),
+        _ => const AppScaffold(body: LoadingView()),
+      },
       AsyncError(:final error) => AppScaffold(
         body: ErrorView(
           failure: AppFailure.from(error),

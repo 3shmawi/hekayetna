@@ -36,3 +36,54 @@ title, the player card (72px play button, "Told by" + narrator, a 40px
 from its id (`pseudoWaveform`), never a plain bar. The scrubber is a slider
 labelled "Position" whose value reads "1 minute 12 seconds of 2 minutes 34
 seconds". Real-font shots: `test/screenshot/parity_shots_test.dart`.
+
+## Home v2 (spec 11)
+Behind the `home_v2` flag (on in dev, staging and tests; off in prod until
+the owner turns it on). Flag off keeps the old feed. Code:
+`lib/features/stories/presentation/home/` (`HomePage` wires state,
+`HomeView` takes data and callbacks), shared widgets in `lib/core/ui/`
+(`HomeStoryCard`, `VoiceStrip`, `PeopleLine`, `AppFloatingTabBar`,
+`CardEnter`).
+
+**Layout**: header (app icon, name, family name, add-family button that
+pulses while the family has one member), search pill (opens the search page,
+which now holds the topic and decade chips), people rail (All + narrators,
+olive ring = unheard new stories), "New since your last visit" with a quiet
+"N new", the question of the week, "Earlier" (or just "Stories" when nothing
+is new), and the floating glass tab bar with Stories, Family, Settings and
+the Record button. The mini player is a glass capsule above the bar and
+shows only when the playing card is off screen or another tab is open.
+
+**Card**: one-line narrator and title; a cut title or people line is a
+button that opens the card (full title, a chip per person); long press or
+the three-dot button opens the preview with Play, Open story and, for the
+creator, Who can listen and Share with family. Custom semantics actions
+mirror the menu.
+
+**States**: loading (skeleton cards and rail), empty new family (three
+steps), error (`ErrorView` with Retry; header and bar stay), long content
+(goldens at 375 and 320 wide with 200 % text), Reduce Motion (no loops).
+
+**Last-visit rule**: `LastVisitStore` keeps `home_last_visit_ms` in shared
+preferences. It is written when Home is left (tab change, route change,
+app paused) and read on return; stories created after it are "new". The
+first visit has no value, so nothing is marked new. Storage errors count as
+a first visit.
+
+**Analytics**: `home_viewed` {has_new}, `home_person_filtered`,
+`story_card_expanded`, `story_preview_opened` {via}, `story_menu_action`
+{action}, `story_played` {from: home}. No names, titles or person ids.
+
+**Decisions & edge cases**: see [the approved spec](../designs/11-home-v2.md).
+The app icon is bundled as `assets/branding/icon.png`. Delete from the menu
+and sending or offline card states are out of scope (specs 12-14).
+
+**Demo & post**
+- Hook: "One tap on Sitto and her stories are right there."
+- Scenario: open Home, tap Sitto in the rail, open a long title, long-press
+  a card, Play from the menu, open the story, go back
+  (`integration_test/home_test.dart`).
+- Caption (EN): A calmer Home for family stories: glass cards, a people
+  rail, and a quick menu on long press.
+- Caption (AR, Egyptian): الشاشة الرئيسية الجديدة لحكايتنا: كروت زجاجية، شريط للعيلة، وقايمة سريعة لما تدوس ضغطة طويلة.
+- Hashtags: #Hekayetna #FamilyStories #Flutter #BuildInPublic

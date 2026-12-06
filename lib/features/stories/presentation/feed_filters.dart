@@ -1,8 +1,11 @@
+import 'package:family_stories/core/theme/app_dimens.dart';
+import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
-import 'package:flutter/foundation.dart';
+import 'package:family_stories/l10n/l10n.dart';
+import 'package:flutter/material.dart';
 
 /// What the feed's chip rows have selected: at most one chip per kind
 /// (narrator, topic, decade). No selection at all is the "All" chip.
@@ -98,4 +101,75 @@ class FeedFilterOptions {
   final List<int> decades;
 
   bool get isEmpty => narrators.isEmpty && topics.isEmpty && decades.isEmpty;
+}
+
+/// A horizontal, scrollable row that never wraps: All, narrators, topics,
+/// decades (the old feed), or just All, topics and decades (search).
+class FeedFilterRow extends StatelessWidget {
+  const FeedFilterRow({
+    required this.options,
+    required this.selection,
+    required this.onChanged,
+    this.includeNarrators = true,
+    super.key,
+  });
+
+  final FeedFilterOptions options;
+  final FeedSelection selection;
+  final ValueChanged<FeedSelection> onChanged;
+
+  /// Narrators are on Home's people rail now; search shows only topics and
+  /// decades.
+  final bool includeNarrators;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.l10n;
+    final chips = <Widget>[
+      AppChip(
+        label: s.feedFilterAll,
+        selected: selection.isAll,
+        onTap: () => onChanged(const FeedSelection()),
+        style: AppChipStyle.filter,
+      ),
+      if (includeNarrators)
+        for (final p in options.narrators)
+          AppChip(
+            label: p.fullName,
+            selected: selection.narratorId == p.id,
+            onTap: () => onChanged(selection.toggleNarrator(p.id)),
+            style: AppChipStyle.filter,
+          ),
+      for (final t in options.topics)
+        AppChip(
+          label: topicLabel(s, t),
+          selected: selection.topic == t,
+          onTap: () => onChanged(selection.toggleTopic(t)),
+          style: AppChipStyle.filter,
+        ),
+      for (final d in options.decades)
+        AppChip(
+          label: s.feedDecade('$d'),
+          selected: selection.decade == d,
+          onTap: () => onChanged(selection.toggleDecade(d)),
+          style: AppChipStyle.filter,
+        ),
+    ];
+    return Semantics(
+      container: true,
+      label: s.feedFiltersLabel,
+      child: SizedBox(
+        // `.filters`: 44px chips, 8px apart, 16px of space below.
+        height: AppDimens.chipHeight + AppDimens.lg,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.lg),
+          itemCount: chips.length,
+          separatorBuilder: (_, _) => SizedBox(width: AppDimens.sm),
+          itemBuilder: (_, i) =>
+              Align(alignment: AlignmentDirectional.topStart, child: chips[i]),
+        ),
+      ),
+    );
+  }
 }

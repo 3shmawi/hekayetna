@@ -87,7 +87,7 @@ class StoryFeedView extends StatelessWidget {
         children: [
           if (isDemo) _DemoBand(text: s.demoMode),
           if (!options.isEmpty || !selection.isAll)
-            _FilterRow(
+            FeedFilterRow(
               options: options,
               selection: selection,
               onChanged: onSelectionChanged,
@@ -185,70 +185,6 @@ class StoryFeedView extends StatelessWidget {
     final m = story.durationSeconds ~/ 60;
     final sec = (story.durationSeconds % 60).toString().padLeft(2, '0');
     return '$m:$sec';
-  }
-}
-
-/// A horizontal, scrollable row that never wraps: All, narrators, topics,
-/// decades.
-class _FilterRow extends StatelessWidget {
-  const _FilterRow({
-    required this.options,
-    required this.selection,
-    required this.onChanged,
-  });
-
-  final FeedFilterOptions options;
-  final FeedSelection selection;
-  final ValueChanged<FeedSelection> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.l10n;
-    final chips = <Widget>[
-      AppChip(
-        label: s.feedFilterAll,
-        selected: selection.isAll,
-        onTap: () => onChanged(const FeedSelection()),
-        style: AppChipStyle.filter,
-      ),
-      for (final p in options.narrators)
-        AppChip(
-          label: p.fullName,
-          selected: selection.narratorId == p.id,
-          onTap: () => onChanged(selection.toggleNarrator(p.id)),
-          style: AppChipStyle.filter,
-        ),
-      for (final t in options.topics)
-        AppChip(
-          label: topicLabel(s, t),
-          selected: selection.topic == t,
-          onTap: () => onChanged(selection.toggleTopic(t)),
-          style: AppChipStyle.filter,
-        ),
-      for (final d in options.decades)
-        AppChip(
-          label: s.feedDecade('$d'),
-          selected: selection.decade == d,
-          onTap: () => onChanged(selection.toggleDecade(d)),
-          style: AppChipStyle.filter,
-        ),
-    ];
-    return Semantics(
-      container: true,
-      label: s.feedFiltersLabel,
-      child: SizedBox(
-        // `.filters`: 44px chips, 8px apart, 16px of space below.
-        height: AppDimens.chipHeight + AppDimens.lg,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: AppDimens.lg),
-          itemCount: chips.length,
-          separatorBuilder: (_, _) => SizedBox(width: AppDimens.sm),
-          itemBuilder: (_, i) =>
-              Align(alignment: AlignmentDirectional.topStart, child: chips[i]),
-        ),
-      ),
-    );
   }
 }
 
