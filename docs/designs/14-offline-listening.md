@@ -20,8 +20,10 @@ hears buffering. Families also want "keep Sitto's stories on my phone".
 - Person page: **Keep their stories on this phone** switch.
 - Settings → **Storage**: space used ("Stories on this phone: 412 MB"),
   the limit (500 MB · 1 GB · 2 GB · 5 GB), **Keep everything** switch,
-  **Download only on Wi-Fi** switch (on by default), **Remove downloaded
-  stories** (keeps your own and pinned ones? asks).
+  **Download automatically**: Wi-Fi (default) · Wi-Fi and mobile data ·
+  Never (applies to new stories and kept ones; a story you play always
+  downloads), **Remove downloaded stories** (your own and kept ones stay;
+  it asks once).
 - Home filter chip in the people rail's overflow: **On this phone** (shows
   only playable-offline stories when offline).
 
@@ -39,15 +41,30 @@ hears buffering. Families also want "keep Sitto's stories on my phone".
 - drift table `audio_files`: `story_id, path, bytes, sha256?, source
   (own|downloaded), pinned (bool), last_played_at, created_at`.
 - **Own recordings**: the M4A from spec 13 is registered as `own`, pinned.
-- **Download on play**: playing a story without a local file starts
-  playback from a fresh signed URL (as today) **and** a
-  background_downloader `DownloadTask` to the cache (Wi-Fi rule doesn't
-  apply to a story the user is playing). Next play is local. A finished
-  download is checked by size against the object.
+- **Own recordings play from the phone at once**, even while still
+  uploading (spec 13 registers them at stage *ready*).
+- **Others: stream fast, keep it for later.** Playing a story without a
+  local file starts playback from a fresh signed URL right away (the file
+  is "faststart", spec 13, so sound starts after the first few KB) **and**
+  starts a background_downloader `DownloadTask` to the cache (the Wi-Fi
+  rule doesn't apply to a story the user is playing). The download goes on
+  if the user leaves the screen or the app; the next play is local. A
+  finished download is checked by size against the object. On a first play
+  this fetches the audio twice (about 0.36 MB a minute each); accepted
+  because files are small and it happens once.
+- **New stories arrive already downloaded** (like WhatsApp's media
+  auto-download): after a sync brings stories shared with the user, they
+  download in the background on Wi-Fi, newest first, up to 100 MB per sync,
+  so most plays are local and work offline. It follows **Download
+  automatically** in Settings › Storage (above).
+- **Rejected: just_audio `LockCachingAudioSource`** (stream and cache in
+  one download). It is still marked experimental and runs a local HTTP
+  proxy that needs cleartext traffic allowed on Android and iOS, which the
+  security tests forbid (`docs/security.md`). Revisit if it gets an
+  HTTPS-free design (checked 2026-12-06, just_audio 0.10.x).
 - **Pins**: per story (menu), per person (switch: pins every story they
   narrate, including future ones), everything (switch). Pinned stories
-  download in the background on Wi-Fi (or any network if the Wi-Fi switch
-  is off).
+  download in the background, following **Download automatically**.
 - **Eviction** (pure Dart `eviction_plan.dart`): above the limit, delete
   unpinned downloaded files, least recently played first. Own and pinned
   files never count toward eviction; if they alone exceed the limit,
@@ -70,6 +87,14 @@ hears buffering. Families also want "keep Sitto's stories on my phone".
 
 ## Acceptance criteria
 
+- **AC-0** The sender's story plays from the phone while it is still
+  uploading and in airplane mode (integration test); it is never
+  downloaded back (unit test on the cache).
+- **AC-0b** A 20-minute story from someone else starts playing within 1 s
+  on a good 4G connection (manual, in the PR, both platforms); the
+  faststart test proves the index is first in files from both platforms.
+- **AC-0c** New stories shared with the user download on Wi-Fi after a
+  sync, within the 100 MB cap, and respect the setting (unit tests).
 - **AC-1** Played once → plays in airplane mode (integration test with a
   local file fake; manual on devices).
 - **AC-2** Own recordings play offline right after sending (spec 13 job
