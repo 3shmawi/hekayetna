@@ -9,8 +9,8 @@ environment:
 dependencies:
   image_picker: ^1.2.4
   just_audio: ^0.10.6
-  file_picker: 13.4.1
-  path_provider: ^2.1.6
+  file_picker: 13.6.3
+  path_provider: ^2.1.7
   record: ^7.2.0
   # Android foreground service so recording survives the screen locking
   # (spec 02). Exact pin per spec; 11.0.3 was published 2026-09-07.
@@ -23,7 +23,7 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   flutter_screenutil: ^5.9.3
-  go_router: ^18.1.4
+  go_router: ^18.2.1
   in_app_review: ^2.0.12
   intl: ^0.20.2
   package_info_plus: ^10.2.2
