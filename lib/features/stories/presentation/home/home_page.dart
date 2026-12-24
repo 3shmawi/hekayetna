@@ -10,6 +10,8 @@ import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/presentation/remembrance/feed_anniversary_cards.dart';
+import 'package:family_stories/features/family/presentation/remembrance/remembrance_providers.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/prompts/presentation/weekly_prompt_card.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -134,6 +136,9 @@ class _HomePageState extends ConsumerState<HomePage>
       isSoloFamily: members != null && members.length <= 1,
       currentUserId: ref.watch(currentUserIdProvider),
       player: player,
+      anniversarySlot: ref.watch(feedAnniversariesProvider(spaceId)).isEmpty
+          ? null
+          : FeedAnniversaryCards(spaceId: spaceId),
       questionSlot: (ref.watch(interviewPromptsEnabledProvider).value ?? false)
           ? const WeeklyPromptCard(glass: true)
           : null,

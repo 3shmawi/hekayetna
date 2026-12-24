@@ -363,6 +363,7 @@ class _FakeRecorderService implements RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
+    String? aboutPersonId,
   }) async {}
 
   @override

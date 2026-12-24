@@ -106,8 +106,12 @@ class SupabaseSyncRemote implements SyncRemote {
             'approx_death_date',
             'bio',
             'gender',
+            'birth_date',
+            'death_date',
           ])
             key: op.payload[key],
+          // Changes queued by an older version don't carry it.
+          'show_mercy_line': op.payload['show_mercy_line'] ?? true,
           'created_by': _uid,
         });
       case OpType.personUpdate:

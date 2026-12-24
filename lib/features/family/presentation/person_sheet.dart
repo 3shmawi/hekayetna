@@ -9,8 +9,15 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/family/data/models.dart'
     show PersonGender;
+import 'package:family_stories/features/family/data/remembrance_flag.dart';
 import 'package:family_stories/features/family/domain/family_graph.dart';
 import 'package:family_stories/features/family/domain/kinship.dart';
+import 'package:family_stories/features/family/domain/remembrance.dart';
+import 'package:family_stories/features/family/presentation/remembrance/anniversary_card.dart';
+import 'package:family_stories/features/family/presentation/remembrance/mercy_line.dart';
+import 'package:family_stories/features/family/presentation/remembrance/remembrance_format.dart';
+import 'package:family_stories/features/family/presentation/remembrance/remembrance_providers.dart';
+import 'package:family_stories/features/family/presentation/voice_row.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
@@ -23,7 +30,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 /// What the person sheet and the long-press menu can ask the page to do.
-enum PersonAction { record, addRelative, edit, photos, seeAll }
+enum PersonAction {
+  record,
+  addRelative,
+  edit,
+  photos,
+  seeAll,
+
+  /// Someone who passed (spec 09): record a memory, or open their page.
+  memory,
+  page,
+}
 
 /// Tap on a node: who they are, their voices, and quick actions.
 /// Returns the action the user chose, if any.
@@ -80,10 +97,15 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
     final relation = me == null
         ? null
         : l10n.kinshipLabel(kinshipKey(graph, me, person.id));
-    final years = [
-      person.approxBirthDate,
-      person.approxDeathDate,
-    ].whereType<String>().join(' — ');
+    final remembered =
+        (ref.watch(remembranceEnabledProvider).value ?? false) &&
+        isRemembered(person);
+    final years = remembered
+        ? lifeYears(person, Localizations.localeOf(context))
+        : [
+            person.approxBirthDate,
+            person.approxDeathDate,
+          ].whereType<String>().join(' — ');
     final minutes = (mine.fold<int>(0, (a, s) => a + s.durationSeconds) / 60)
         .round();
     final player = ref.read(audioPlayerControllerProvider.notifier);
@@ -139,6 +161,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                  if (remembered) MercyLine(person: person),
                   if (mine.isNotEmpty)
                     Text(
                       l10n.personVoicesSummary(mine.length, minutes),
@@ -161,31 +184,52 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
         SizedBox(height: AppDimens.lg),
         // Artboard: two equal buttons; with no voices the first one is a
         // disabled "No voices yet".
-        _ActionButtons(
-          recordLabel: recordLabel,
-          playAllLabel: mine.isEmpty
-              ? l10n.personNoVoicesYet
-              : l10n.personPlayAll,
-          playAll: AppButton.primary(
-            horizontalPadding: AppDimens.lg,
-            label: mine.isEmpty ? l10n.personNoVoicesYet : l10n.personPlayAll,
-            icon: mine.isEmpty ? null : AdaptiveIcons.play(context),
-            onPressed: mine.isEmpty
+        if (remembered)
+          RemembranceActions(
+            person: person,
+            onPlay: mine.isEmpty
                 ? null
                 : () {
-                    unawaited(Analytics.capture('person_play_all'));
-                    unawaited(player.playQueue(mine, from: 'person'));
+                    playRemembered(ref, mine);
                     Navigator.of(context).pop();
                   },
+            onAddMemory: () => Navigator.of(context).pop(PersonAction.memory),
+          )
+        else
+          _ActionButtons(
+            recordLabel: recordLabel,
+            playAllLabel: mine.isEmpty
+                ? l10n.personNoVoicesYet
+                : l10n.personPlayAll,
+            playAll: AppButton.primary(
+              horizontalPadding: AppDimens.lg,
+              label: mine.isEmpty ? l10n.personNoVoicesYet : l10n.personPlayAll,
+              icon: mine.isEmpty ? null : AdaptiveIcons.play(context),
+              onPressed: mine.isEmpty
+                  ? null
+                  : () {
+                      unawaited(Analytics.capture('person_play_all'));
+                      unawaited(player.playQueue(mine, from: 'person'));
+                      Navigator.of(context).pop();
+                    },
+            ),
+            record: AppButton.secondary(
+              horizontalPadding: AppDimens.lg,
+              label: recordLabel,
+              icon: AdaptiveIcons.record(context),
+              color: context.hk.record,
+              onPressed: () => Navigator.of(context).pop(PersonAction.record),
+            ),
           ),
-          record: AppButton.secondary(
-            horizontalPadding: AppDimens.lg,
-            label: recordLabel,
-            icon: AdaptiveIcons.record(context),
-            color: context.hk.record,
-            onPressed: () => Navigator.of(context).pop(PersonAction.record),
+        if (remembered)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton.text(
+              key: const Key('person_see_page'),
+              onPressed: () => Navigator.of(context).pop(PersonAction.page),
+              label: l10n.remembranceSeePage,
+            ),
           ),
-        ),
         KeepPersonSwitch(personId: person.id),
         if (topics.isNotEmpty) ...[
           SizedBox(height: AppDimens.lg),
@@ -225,10 +269,10 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
           ],
         ),
         for (final s in shown.take(3))
-          _VoiceRow(
+          VoiceRow(
             title: s.title,
             meta: s.topic == null ? null : topicLabel(l10n, s.topic!),
-            duration: _mmss(s.durationSeconds),
+            duration: voiceDuration(s.durationSeconds),
             playLabel: l10n.storyPlay,
             onPlay: () => unawaited(player.playStory(s, from: 'person')),
           ),
@@ -284,6 +328,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
 Future<PersonAction?> showPersonQuickMenu(
   BuildContext context, {
   required String name,
+  bool remembered = false,
 }) {
   final l10n = context.l10n;
   return showAppSheet<PersonAction>(
@@ -298,10 +343,14 @@ Future<PersonAction?> showPersonQuickMenu(
       child: AppGroupCard(
         children: [
           AppPressable(
-            onTap: () => Navigator.of(sheet).pop(PersonAction.record),
+            onTap: () => Navigator.of(
+              sheet,
+            ).pop(remembered ? PersonAction.memory : PersonAction.record),
             child: AppListRow(
               leading: Icon(AdaptiveIcons.record(sheet)),
-              title: l10n.personRecordWith(name),
+              title: remembered
+                  ? l10n.remembranceAddMemory
+                  : l10n.personRecordWith(name),
             ),
           ),
           AppPressable(
@@ -322,97 +371,6 @@ Future<PersonAction?> showPersonQuickMenu(
       ),
     ),
   );
-}
-
-/// "2:34", the same duration format as the story cards.
-String _mmss(int seconds) =>
-    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
-
-/// One voice in the sheet (artboard PersonSheet): an olive-tint play
-/// button, the title and topic, and the duration at the end.
-class _VoiceRow extends StatelessWidget {
-  const _VoiceRow({
-    required this.title,
-    required this.duration,
-    required this.playLabel,
-    required this.onPlay,
-    this.meta,
-  });
-
-  final String title;
-  final String? meta;
-  final String duration;
-  final String playLabel;
-  final VoidCallback onPlay;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onPlay,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: AppDimens.sm),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-        ),
-        child: Row(
-          children: [
-            Semantics(
-              button: true,
-              label: '$playLabel: $title',
-              child: Container(
-                width: AppDimens.targetMin,
-                height: AppDimens.targetMin,
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  AdaptiveIcons.play(context),
-                  color: scheme.primary,
-                  size: AppDimens.iconMd,
-                ),
-              ),
-            ),
-            SizedBox(width: AppDimens.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.label.copyWith(
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  if (meta != null)
-                    Text(
-                      meta!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(width: AppDimens.md),
-            Text(
-              duration,
-              textDirection: TextDirection.ltr,
-              style: AppTextStyles.caption.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _ActionButtons extends StatelessWidget {

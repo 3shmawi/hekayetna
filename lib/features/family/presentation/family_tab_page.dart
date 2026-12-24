@@ -29,6 +29,7 @@ class FamilyTabPage extends ConsumerWidget {
             spaceId: value.id,
             spaceName: value.name,
             onOpenPerson: (id) => context.push(AppRoutes.personDetail(id)),
+            onOpenDetails: (id) => context.push(AppRoutes.personDetails(id)),
           ),
           // No family yet: the list screen explains how to create or join.
           AsyncData() => const FamilyHomeScreen(),

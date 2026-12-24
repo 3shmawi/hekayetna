@@ -141,9 +141,12 @@ class _SendStorySheetState extends ConsumerState<SendStorySheet> {
   }
 
   /// The narrator the save screen would pick: the take's, else the last one.
+  /// A memory of someone assumes none (the last one may be them).
   String? get _narratorId =>
       _draft?.narratorPersonId ??
-      ref.read(settingsControllerProvider).lastNarratorId;
+      (_draft?.aboutPersonId == null
+          ? ref.read(settingsControllerProvider).lastNarratorId
+          : null);
 
   String _suggestion(List<Person> persons) {
     final s = context.l10n;
@@ -189,6 +192,10 @@ class _SendStorySheetState extends ConsumerState<SendStorySheet> {
           persons == null || persons.any((p) => p.id == _narratorId)
           ? _narratorId
           : null;
+      final about = draft.aboutPersonId;
+      final aboutThere =
+          about != null &&
+          (persons == null || persons.any((p) => p.id == about));
       await queue.send(
         draft,
         Story(
@@ -202,9 +209,11 @@ class _SendStorySheetState extends ConsumerState<SendStorySheet> {
           createdBy: '',
           createdAt: draft.createdAt,
           narratorIds: [?narrator],
+          peopleIds: [if (aboutThere) about],
           recipientUserIds: _recipients.toList(),
         ),
       );
+      if (about != null) unawaited(Analytics.capture('memory_recorded'));
       ref.invalidate(storyFeedProvider);
       if (mounted) Navigator.of(context).pop(_SheetResult.sent);
     } on Object catch (e, st) {

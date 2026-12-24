@@ -196,3 +196,6 @@ with its people, a member's with their display name); and
 `sync_manifest(p_space)`, **security invoker**, so row-level security decides
 which `[id, updated_at]` pairs a phone gets. `authenticated` only.
 pgTAP: `supabase/tests/sync_manifest.test.sql`.
+`0013_person_dates.sql` (spec 09, additive): `persons.birth_date`,
+`death_date`, `show_mercy_line`, with the same row-level security as the rest
+of `persons`. pgTAP: `supabase/tests/person_dates.test.sql`.

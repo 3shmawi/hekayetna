@@ -9,6 +9,20 @@ import '../../../../helpers/pump_app.dart';
 import 'home_test_data.dart';
 
 void main() {
+  testWidgets('an anniversary card sits above everything in the list', (
+    tester,
+  ) async {
+    await tester.pumpApp(homeView(anniversarySlot: const Text('CARD')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('CARD')).dy,
+      lessThan(
+        tester.getTopLeft(find.text('Search stories, people, topics')).dy,
+      ),
+    );
+  });
+
   testWidgets('new and earlier sections with the count', (tester) async {
     await tester.pumpApp(homeView());
     await tester.pumpAndSettle();

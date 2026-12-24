@@ -97,6 +97,9 @@ final appRouter = GoRouter(
               builder: (context, state) => RecordPage(
                 topic: state.uri.queryParameters['topic'],
                 promptId: state.uri.queryParameters['prompt'],
+                // A memory of someone who passed (spec 09); ignored unless
+                // it names one of this family's remembered people.
+                about: state.uri.queryParameters['about'],
               ),
               routes: [
                 GoRoute(
@@ -138,8 +141,12 @@ final appRouter = GoRouter(
                 GoRoute(
                   path: 'people/:id',
                   name: 'person_detail',
-                  builder: (context, state) =>
-                      PersonDetailScreen(personId: state.pathParameters['id']!),
+                  builder: (context, state) => PersonDetailScreen(
+                    personId: state.pathParameters['id']!,
+                    // Only the exact value counts: the details of someone
+                    // who passed (spec 09) instead of their page.
+                    details: state.uri.queryParameters['view'] == 'details',
+                  ),
                 ),
               ],
             ),

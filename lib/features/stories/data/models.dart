@@ -199,6 +199,7 @@ class StoryDraft {
     this.topic,
     this.promptId,
     this.sourceFileName,
+    this.aboutPersonId,
     DateTime? createdAt,
   }) : segments =
            segments ??
@@ -238,6 +239,7 @@ class StoryDraft {
       topic: j['topic'] as String?,
       promptId: j['promptId'] as String?,
       sourceFileName: j['sourceFileName'] as String?,
+      aboutPersonId: j['aboutPersonId'] as String?,
       createdAt: j['createdAt'] != null
           ? DateTime.parse(j['createdAt'] as String)
           : null,
@@ -255,6 +257,10 @@ class StoryDraft {
   /// The original name of an uploaded recording (`null` for a recorded
   /// take). The save screen shows it and offers "Choose another file".
   final String? sourceFileName;
+
+  /// Set for a memory of someone who passed (spec 09): they are pre-filled
+  /// in "people in this story", and no narrator is assumed.
+  final String? aboutPersonId;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -289,6 +295,7 @@ class StoryDraft {
     topic: topic ?? this.topic,
     promptId: promptId ?? this.promptId,
     sourceFileName: sourceFileName,
+    aboutPersonId: aboutPersonId,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -301,6 +308,7 @@ class StoryDraft {
     'topic': topic,
     'promptId': promptId,
     'sourceFileName': sourceFileName,
+    'aboutPersonId': aboutPersonId,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
     // Legacy fields, so a pre-spec-02 build can still read new drafts.

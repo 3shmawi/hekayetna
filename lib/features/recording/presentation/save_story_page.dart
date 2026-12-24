@@ -110,13 +110,18 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       setState(() => _missing = true);
       return;
     }
+    final about = draft.aboutPersonId;
+    // A memory of someone assumes no narrator: the last one may be them.
     final narrator =
         draft.narratorPersonId ??
-        ref.read(settingsControllerProvider).lastNarratorId;
+        (about == null
+            ? ref.read(settingsControllerProvider).lastNarratorId
+            : null);
     setState(() {
       _draft = draft;
       _topic = draft.topic;
       if (narrator != null) _narrators.add(narrator);
+      if (about != null) _people.add(about);
     });
     _maybePrepare();
   }
@@ -227,6 +232,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
     if (!mounted) return;
     switch (result) {
       case Success(:final value):
+        if (draft.aboutPersonId != null) {
+          unawaited(Analytics.capture('memory_recorded'));
+        }
         unawaited(
           Analytics.capture('story_saved', {
             'visibility': _visibility.name,
@@ -298,6 +306,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
         });
       }
       return;
+    }
+    if (draft.aboutPersonId != null) {
+      unawaited(Analytics.capture('memory_recorded'));
     }
     if (!mounted) return;
     ref.invalidate(storyFeedProvider);
@@ -382,6 +393,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       ref,
       narratorPersonId: old.narratorPersonId,
       topic: old.topic,
+      aboutPersonId: old.aboutPersonId,
     );
     if (next == null || !mounted) return;
     unawaited(ref.read(storySaverProvider).discardPrepared(old.id));

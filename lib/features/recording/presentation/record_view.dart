@@ -33,6 +33,8 @@ class RecordView extends StatelessWidget {
     this.note,
     this.onUpload,
     this.uploading = false,
+    this.memoryName,
+    this.onRemoveMemory,
     super.key,
   });
 
@@ -75,6 +77,12 @@ class RecordView extends StatelessWidget {
 
   /// A picked file is being copied and checked.
   final bool uploading;
+
+  /// Set while this take is a memory of someone (spec 09).
+  final String? memoryName;
+
+  /// Drops the memory; null once the take runs.
+  final VoidCallback? onRemoveMemory;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +175,30 @@ class RecordView extends StatelessWidget {
                           ),
                     onTap: onPickNarrator,
                   ),
+                  if (memoryName != null) ...[
+                    SizedBox(height: AppDimens.sm),
+                    if (onRemoveMemory == null)
+                      Text(
+                        s.recordMemoryOf(memoryName!),
+                        key: const Key('record_memory'),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.caption.copyWith(
+                          color: hk.inkSoft,
+                        ),
+                      )
+                    else
+                      AppChip(
+                        key: const Key('record_memory'),
+                        label: s.recordMemoryOf(memoryName!),
+                        selected: true,
+                        trailing: Icon(
+                          AdaptiveIcons.close(context),
+                          size: AppDimens.iconMd,
+                          semanticLabel: s.recordMemoryRemove,
+                        ),
+                        onTap: onRemoveMemory!,
+                      ),
+                  ],
                   if (promptText != null) ...[
                     SizedBox(height: AppDimens.xl),
                     _PromptCard(

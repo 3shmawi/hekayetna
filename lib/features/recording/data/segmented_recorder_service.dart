@@ -74,6 +74,7 @@ class SegmentedRecorderService implements RecorderService {
   int _epoch = 0;
 
   String? _narratorPersonId;
+  String? _aboutPersonId;
   String? _topic;
   String? _promptId;
 
@@ -135,6 +136,7 @@ class SegmentedRecorderService implements RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
+    String? aboutPersonId,
   }) async {
     final next = RecorderTransitions.start(_state, draftId);
     if (identical(next, _state) || _starting) return;
@@ -148,6 +150,7 @@ class SegmentedRecorderService implements RecorderService {
       _narratorPersonId = narratorPersonId;
       _topic = topic;
       _promptId = promptId;
+      _aboutPersonId = aboutPersonId;
       final path = await _draftStore.newSegmentPath(draftId);
       final segment = DraftSegment(path: path, durationMs: 0);
       // AC-1: the draft is in the index BEFORE the recorder starts.
@@ -233,6 +236,7 @@ class SegmentedRecorderService implements RecorderService {
       _narratorPersonId = draft.narratorPersonId;
       _topic = draft.topic;
       _promptId = draft.promptId;
+      _aboutPersonId = draft.aboutPersonId;
       // An interrupted draft's last segment was re-measured on launch; treat
       // every kept segment as closed.
       final kept = [
@@ -489,6 +493,7 @@ class SegmentedRecorderService implements RecorderService {
         narratorPersonId: _narratorPersonId ?? existing?.narratorPersonId,
         topic: _topic ?? existing?.topic,
         promptId: _promptId ?? existing?.promptId,
+        aboutPersonId: _aboutPersonId ?? existing?.aboutPersonId,
         createdAt: existing?.createdAt,
         updatedAt: _now(),
       ),

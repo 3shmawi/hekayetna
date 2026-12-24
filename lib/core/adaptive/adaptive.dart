@@ -288,6 +288,9 @@ abstract final class AdaptiveIcons {
       ? CupertinoIcons.calendar
       : Icons.calendar_month_outlined;
 
+  static IconData moon(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.moon : Icons.nightlight_outlined;
+
   static IconData photo(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.photo : Icons.photo_outlined;
 
@@ -334,4 +337,64 @@ abstract final class AdaptiveIcons {
   static IconData onboardingReady(BuildContext context) => context.isCupertino
       ? CupertinoIcons.checkmark_seal
       : Icons.rocket_launch_outlined;
+}
+
+/// Picks one calendar day: the wheels on iOS, the calendar on Android.
+/// Returns null when cancelled.
+Future<DateTime?> showAdaptiveDayPicker(
+  BuildContext context, {
+  required DateTime first,
+  required DateTime initial,
+  required DateTime last,
+}) async {
+  if (!context.isCupertino) {
+    return await showDatePicker(
+      context: context,
+      firstDate: first,
+      initialDate: initial,
+      lastDate: last,
+    );
+  }
+  var picked = initial;
+  final ok = await showCupertinoModalPopup<bool>(
+    context: context,
+    builder: (popup) {
+      final m = MaterialLocalizations.of(popup);
+      return Material(
+        color: Theme.of(popup).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(popup, false),
+                    child: Text(m.cancelButtonLabel),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(popup, true),
+                    child: Text(m.okButtonLabel),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: MediaQuery.sizeOf(popup).height / 3,
+                child: CupertinoDatePicker(
+                  mode: CupertinoDatePickerMode.date,
+                  minimumDate: first,
+                  maximumDate: last,
+                  initialDateTime: initial,
+                  onDateTimeChanged: (d) => picked = d,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return (ok ?? false) ? picked : null;
 }

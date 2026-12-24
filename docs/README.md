@@ -34,3 +34,4 @@ Start with [`../CLAUDE.md`](../CLAUDE.md) (rules + stack), then:
 - [Onboarding](features/onboarding.md)
 - [Recording that survives anything](features/recording.md)
 - [Search stories](features/search.md)
+- [Remembrance (family who passed)](features/remembrance.md)

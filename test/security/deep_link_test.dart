@@ -10,7 +10,10 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
+import 'package:family_stories/features/family/data/remembrance_flag.dart';
+import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
+import 'package:family_stories/features/recording/presentation/record_page.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/settings/presentation/settings_page.dart';
@@ -39,7 +42,11 @@ void main() {
   });
   tearDown(() => demoModeSignedInOverride = null);
 
-  Future<void> pumpRouter(WidgetTester tester, {FakeLibrary? library}) async {
+  Future<void> pumpRouter(
+    WidgetTester tester, {
+    FakeLibrary? library,
+    bool remembrance = false,
+  }) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
       ..devicePixelRatio = 3;
@@ -49,6 +56,8 @@ void main() {
         overrides: [
           draftStoreProvider.overrideWithValue(MemoryDraftStore()),
           settingsRepositoryProvider.overrideWithValue(settings),
+          if (remembrance)
+            remembranceEnabledProvider.overrideWith((ref) async => true),
           if (library != null) audioLibraryProvider.overrideWithValue(library),
         ],
         child: AppUi.testWrap(
@@ -139,6 +148,61 @@ void main() {
         expect(find.byType(StoryPage), findsNothing, reason: path);
         expect(find.byType(NotFoundPage), findsNothing, reason: path);
         expect(tester.takeException(), isNull, reason: path);
+      }
+    });
+
+    testWidgets('a crafted memory or person view is ignored', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, remembrance: true);
+
+      for (final about in [
+        'nobody',
+        'p-sitto', // alive
+        "p-giddu'; drop table persons; --",
+        '<script>alert(1)</script>',
+        'a' * 5000,
+        '',
+      ]) {
+        appRouter.go(
+          Uri(path: '/record', queryParameters: {'about': about}).toString(),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(RecordPage), findsOneWidget, reason: about);
+        expect(find.byKey(const Key('record_memory')), findsNothing);
+        expect(tester.takeException(), isNull, reason: about);
+      }
+
+      for (final path in [
+        '/family/people/p-giddu?view=%3Cscript%3E',
+        '/family/people/p-giddu?view=details&view=//evil.example.com',
+        '/family/people/nobody?view=details',
+        '/family/people/${'a' * 5000}',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(PersonDetailScreen), findsOneWidget, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+    });
+
+    testWidgets('a memory link pre-fills, and works again once removed', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, remembrance: true);
+
+      for (var i = 0; i < 2; i++) {
+        appRouter.go('/record?about=p-giddu');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('record_memory')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('record_memory')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('record_memory')), findsNothing);
+        expect(
+          appRouter.routerDelegate.currentConfiguration.uri.toString(),
+          '/record',
+        );
       }
     });
 

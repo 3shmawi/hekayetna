@@ -1,3 +1,5 @@
+import 'package:family_stories/features/family/domain/remembrance.dart';
+
 /// Family domain models. Account (user), Person, and Story are separate
 /// concepts: a person exists in the family network without any account.
 class FamilySpace {
@@ -77,6 +79,9 @@ class Person {
     this.bio,
     this.linkedUserId,
     this.gender,
+    this.birthDate,
+    this.deathDate,
+    this.showMercyLine = true,
   });
 
   factory Person.fromJson(Map<String, dynamic> j) => Person(
@@ -94,6 +99,9 @@ class Person {
       'male' => PersonGender.male,
       _ => null,
     },
+    birthDate: parseDateOnly(j['birth_date'] as String?),
+    deathDate: parseDateOnly(j['death_date'] as String?),
+    showMercyLine: j['show_mercy_line'] as bool? ?? true,
   );
 
   /// The shape the backend sends, so [Person.fromJson] reads it back.
@@ -108,6 +116,9 @@ class Person {
     'linked_user_id': linkedUserId,
     'created_by': createdBy,
     'gender': gender?.name,
+    'birth_date': formatDateOnly(birthDate),
+    'death_date': formatDateOnly(deathDate),
+    'show_mercy_line': showMercyLine,
   };
   final String id;
   final String spaceId;
@@ -119,6 +130,14 @@ class Person {
   final String? linkedUserId;
   final String createdBy;
   final PersonGender? gender;
+
+  /// Exact days (date-only, see domain/remembrance.dart); the `approx`
+  /// texts above stay for "about 2019".
+  final DateTime? birthDate;
+  final DateTime? deathDate;
+
+  /// Whether their remembrance page says "الله يرحمه" in Arabic.
+  final bool showMercyLine;
 }
 
 enum RelationshipType { parent, child, spouse, sibling }

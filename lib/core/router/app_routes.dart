@@ -28,6 +28,14 @@ abstract final class AppRoutes {
   static String recordNewStory(String draftId) => '/record/new-story/$draftId';
   static String personDetail(String id) => '/family/people/$id';
 
+  /// The plain person page (relationships, photos, editing), also for
+  /// someone whose [personDetail] is a remembrance page.
+  static String personDetails(String id) => '${personDetail(id)}?view=details';
+
+  /// Record a memory of [personId] (spec 09).
+  static String recordMemory(String personId) =>
+      Uri(path: record, queryParameters: {'about': personId}).toString();
+
   /// "Questions to ask"; [from] is where the user came from (analytics).
   static String promptsFrom(String from) => '$prompts?from=$from';
 

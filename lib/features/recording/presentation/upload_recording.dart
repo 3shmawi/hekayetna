@@ -21,6 +21,7 @@ Future<StoryDraft?> pickAndImportRecording(
   WidgetRef ref, {
   String? narratorPersonId,
   String? topic,
+  String? aboutPersonId,
 }) async {
   final picked = await ref.read(audioFilePickerProvider).pick();
   if (picked == null || !context.mounted) return null;
@@ -28,7 +29,12 @@ Future<StoryDraft?> pickAndImportRecording(
   showAppMessage(context, l10n.uploadPreparing);
   final result = await ref
       .read(audioFileImporterProvider)
-      .import(picked, narratorPersonId: narratorPersonId, topic: topic);
+      .import(
+        picked,
+        narratorPersonId: narratorPersonId,
+        topic: topic,
+        aboutPersonId: aboutPersonId,
+      );
   switch (result) {
     case Success(:final value):
       unawaited(

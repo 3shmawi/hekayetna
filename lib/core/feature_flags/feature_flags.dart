@@ -66,4 +66,9 @@ abstract final class Flags {
   /// the owner turns it on in production from the PostHog dashboard. Read
   /// once at start-up.
   static const fastSend = 'fast_send';
+
+  /// Remembrance pages and the anniversary card for family who passed
+  /// (spec 09). On in dev and staging; the owner turns it on in production
+  /// from the PostHog dashboard after reviewing the copy.
+  static const remembrance = 'remembrance';
 }

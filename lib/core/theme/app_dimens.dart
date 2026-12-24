@@ -38,6 +38,12 @@ abstract final class AppDimens {
 
   /// The person sheet portrait (artboard PersonSheet).
   static double get avatarLarge => 88.r;
+
+  /// The remembrance portrait (spec 09): the circle, its ring and the sand
+  /// gap inside the ring.
+  static double get portraitMemorial => 148.r;
+  static const double portraitRing = 2;
+  static double get portraitGap => 4.r;
   static double get radiusAvatarLarge => 24.r;
   static double get playButton => 72.r;
   static double get recordButton => 96.r;

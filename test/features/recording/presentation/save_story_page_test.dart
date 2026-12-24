@@ -229,6 +229,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a memory pre-fills the person and assumes no narrator', (
+    tester,
+  ) async {
+    await prefs.setString('settings.last_narrator_id', 'p1');
+    await drafts.save(
+      StoryDraft(
+        id: 'd1',
+        filePath: '/tmp/take.wav',
+        durationSeconds: 125,
+        updatedAt: DateTime(2026),
+        topic: 'life_events',
+        aboutPersonId: 'p1',
+      ),
+    );
+    await pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'About Sitto');
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+
+    expect(created!.peopleIds, ['p1']);
+    expect(created!.narratorIds, isEmpty);
+    expect(created!.topic, 'life_events');
+  });
+
   testWidgets('AC-4: an empty title shows the error and uploads nothing', (
     tester,
   ) async {

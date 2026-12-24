@@ -42,6 +42,7 @@ class HomeView extends StatefulWidget {
     required this.onSeeQuestions,
     this.onRetry,
     this.questionSlot,
+    this.anniversarySlot,
     this.onCardExpanded,
     this.onPreviewOpened,
     this.onPlayingCardVisible,
@@ -81,6 +82,9 @@ class HomeView extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onSeeQuestions;
   final VoidCallback? onRetry;
+
+  /// The anniversary cards (spec 09), under the header.
+  final Widget? anniversarySlot;
 
   /// The question-of-the-week card, between the new and earlier lists.
   final Widget? questionSlot;
@@ -179,6 +183,11 @@ class _HomeViewState extends State<HomeView> {
           ),
         ),
       ),
+      if (widget.anniversarySlot case final slot?)
+        SliverPadding(
+          padding: side.copyWith(top: AppDimens.homeGap),
+          sliver: SliverToBoxAdapter(child: slot),
+        ),
       if (empty)
         SliverPadding(
           padding: side.copyWith(bottom: bottom),

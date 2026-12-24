@@ -129,6 +129,7 @@ abstract class RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
+    String? aboutPersonId,
   });
 
   /// Continues an interrupted draft: keeps its closed segments, appends a

@@ -64,6 +64,16 @@ synced table or join table needs them too, and a key in the manifest (the app
 treats a missing key as an error, never as "no rows"). The migration is
 additive; deploy it before `local_first` is turned on.
 
+## Dates on a person (migration 0013)
+`0013_person_dates.sql` (spec 09) adds `persons.birth_date`, `death_date`
+(both `date`, nullable) and `show_mercy_line` (default `true`). It is
+additive: old rows and old app versions keep working. A check keeps the date
+of passing on or after the birthday. "Not in the future" (tomorrow is allowed
+for time zones) is a trigger, because a `check` must not depend on
+`current_date`: Postgres re-runs checks on restore. Deploy it before an app
+build that saves persons, since the app now sends the three columns.
+pgTAP: `supabase/tests/person_dates.test.sql`.
+
 ## Rules
 - Every table has RLS enabled; schema changes go in a new file in
   `supabase/migrations/` (never edit an applied migration).

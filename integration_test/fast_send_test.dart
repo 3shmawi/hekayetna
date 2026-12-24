@@ -74,6 +74,7 @@ class _Recorder implements RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
+    String? aboutPersonId,
   }) async {
     final file = File('${directory.path}/$draftId.wav')
       ..writeAsBytesSync(wavBytes(10000, sampleRate: 16000));

@@ -2,7 +2,7 @@
 
 # Spec 09 · Remembrance
 
-Status: ready for review · PR title: `feat: remembrance page and anniversary card for family who passed`
+Status: built, copy needs owner review · PR title: `feat: remembrance page and anniversary card for family who passed`
 Branch: `feat/09-remembrance` · Depends on: 01, 03, 05 · Flag: `remembrance`
 
 ## Why
@@ -82,3 +82,24 @@ card at the top for members who can hear at least one of his stories.
 
 `remembrance_opened`, `remembrance_played`, `memory_recorded`,
 `anniversary_card_shown`. Never names or dates.
+
+## Deviations (as built)
+
+- The migration is `0013_person_dates.sql` (0012 was taken). It also adds
+  `birth_date` (for spec 15) and `show_mercy_line`; "not in the future" is a
+  trigger, not a check.
+- The topic is `life_events`: there is no "memories" topic.
+- The header shows years only, no place ("· Shubra"): persons have no place.
+- The page has an edit button and a "Photos and relationships" link
+  (`?view=details`), so the plain person page stays reachable.
+- For someone who passed, the sheet and the tree long-press offer "Add a
+  memory" instead of recording them.
+- The record screen shows "A memory of …", removable before recording starts.
+- Extra wording for "this week" and for a person with no story in their own
+  voice (the spec gives only the "today" sentence).
+- The feed card appears only when the member can hear a story the person
+  narrated.
+- The design canvas was not available; the page was built from the text above
+  with existing components. AC-2's "matches the artboard" is not checked.
+
+Feature doc: [remembrance](../features/remembrance.md).

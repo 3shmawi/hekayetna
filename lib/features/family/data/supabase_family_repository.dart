@@ -3,6 +3,7 @@ import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/family_repository.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
+import 'package:family_stories/features/family/domain/remembrance.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Live backend implementation. Requires the migrations in supabase/migrations
@@ -217,6 +218,9 @@ class SupabaseFamilyRepository implements FamilyRepository {
           'approx_death_date': person.approxDeathDate,
           'bio': person.bio,
           'gender': person.gender?.name,
+          'birth_date': formatDateOnly(person.birthDate),
+          'death_date': formatDateOnly(person.deathDate),
+          'show_mercy_line': person.showMercyLine,
           'created_by': _uid,
         })
         .select()
@@ -233,6 +237,9 @@ class SupabaseFamilyRepository implements FamilyRepository {
           'approx_death_date': person.approxDeathDate,
           'bio': person.bio,
           'gender': person.gender?.name,
+          'birth_date': formatDateOnly(person.birthDate),
+          'death_date': formatDateOnly(person.deathDate),
+          'show_mercy_line': person.showMercyLine,
         })
         .eq('id', person.id)
         .select()
