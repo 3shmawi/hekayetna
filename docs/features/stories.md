@@ -60,6 +60,13 @@ the three-dot button opens the preview with Play, Open story and, for the
 creator, Who can listen and Share with family. Custom semantics actions
 mirror the menu.
 
+**Audience icon (spec 16, flag `share_and_search`)**: after the time, on the
+member's own cards only: lock ("Only you can hear this"), two people
+("Chosen people can hear this"), house ("The whole family can hear this").
+The label is part of the card's spoken label. The preview also offers
+**Invite someone to hear this**, and a "joined, share?" card can sit under
+the header ([invite.md](invite.md)).
+
 **States**: loading (skeleton cards and rail), empty new family (three
 steps), error (`ErrorView` with Retry; header and bar stay), long content
 (goldens at 375 and 320 wide with 200 % text), Reduce Motion (no loops).

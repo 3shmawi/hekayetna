@@ -10,6 +10,7 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
+import 'package:family_stories/features/stories/data/share_search_flag.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -105,39 +106,53 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                     }
                     final p = snap.data;
                     if (p == null) return const LoadingView();
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          p.name,
-                          style: AppTextStyles.title.copyWith(
-                            color: scheme.onSurface,
+                    return SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            p.name,
+                            style: AppTextStyles.title.copyWith(
+                              color: scheme.onSurface,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                        SizedBox(height: AppDimens.xs),
-                        Text(
-                          l10n.joinMemberCount(p.memberCount),
-                          style: AppTextStyles.body.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          SizedBox(height: AppDimens.xs),
+                          Text(
+                            l10n.joinMemberCount(p.memberCount),
+                            style: AppTextStyles.body.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                        SizedBox(height: AppDimens.xl),
-                        AppButton.primary(
-                          onPressed: _busy ? null : _join,
-                          busy: _busy,
-                          label: l10n.joinConfirmButton,
-                        ),
-                        SizedBox(height: AppDimens.sm),
-                        AppButton.text(
-                          expand: true,
-                          onPressed: _busy
-                              ? null
-                              : () => context.go(AppRoutes.home),
-                          label: l10n.cancel,
-                        ),
-                      ],
+                          if (ref.watch(shareAndSearchEnabledProvider).value ??
+                              false) ...[
+                            SizedBox(height: AppDimens.lg),
+                            Text(
+                              l10n.joinWhatYouSee,
+                              key: const Key('join_what_you_see'),
+                              style: AppTextStyles.body.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                          SizedBox(height: AppDimens.xl),
+                          AppButton.primary(
+                            onPressed: _busy ? null : _join,
+                            busy: _busy,
+                            label: l10n.joinConfirmButton,
+                          ),
+                          SizedBox(height: AppDimens.sm),
+                          AppButton.text(
+                            expand: true,
+                            onPressed: _busy
+                                ? null
+                                : () => context.go(AppRoutes.home),
+                            label: l10n.cancel,
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),

@@ -172,7 +172,9 @@ class SupabaseFamilyRepository implements FamilyRepository {
   Future<List<FamilyMember>> _listMembers(String spaceId) async {
     final rows = await _client
         .from('family_memberships')
-        .select('id, user_id, role, person_id, profiles(display_name)')
+        .select(
+          'id, user_id, role, person_id, joined_at, profiles(display_name)',
+        )
         .eq('space_id', spaceId);
     return [
       for (final r in (rows as List).cast<Map<String, dynamic>>())

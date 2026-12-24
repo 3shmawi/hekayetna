@@ -26,7 +26,8 @@ class SupabaseSyncRemote implements SyncRemote {
   static const Map<RowKind, (String, String)> _tables = {
     RowKind.member: (
       'family_memberships',
-      'id, space_id, user_id, role, person_id, profiles(display_name)',
+      'id, space_id, user_id, role, person_id, joined_at, '
+          'profiles(display_name)',
     ),
     RowKind.person: ('persons', '*'),
     RowKind.relationship: ('relationships', '*'),

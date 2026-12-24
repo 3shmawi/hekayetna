@@ -1,7 +1,8 @@
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
-import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
+import 'package:family_stories/core/ui/app_ui.dart' as ui show StoryVisibility;
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/home_sections.dart';
@@ -53,6 +54,8 @@ class HomeView extends StatefulWidget {
     this.onPhoneOnly,
     this.onToggleOnPhone,
     this.keepOptions,
+    this.showAudience = false,
+    this.canInviteToHear = false,
     super.key,
   });
 
@@ -116,6 +119,12 @@ class HomeView extends StatefulWidget {
 
   /// Whether the preview offers to keep a story or to remove it.
   final ({bool keep, bool remove}) Function(Story story)? keepOptions;
+
+  /// Whether the member's own cards say who can hear them (spec 16).
+  final bool showAudience;
+
+  /// Whether the preview offers "Invite someone to hear this".
+  final bool canInviteToHear;
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -355,6 +364,16 @@ class _HomeViewState extends State<HomeView> {
       onPhone: widget.onPhoneIds.contains(story.id),
       narratorName: narrator,
       subtitle: subtitle,
+      audience:
+          widget.showAudience &&
+              widget.currentUserId != null &&
+              story.createdBy == widget.currentUserId
+          ? switch (story.visibility) {
+              StoryVisibility.private => ui.StoryVisibility.onlyMe,
+              StoryVisibility.selected => ui.StoryVisibility.selectedPeople,
+              StoryVisibility.family => ui.StoryVisibility.wholeFamily,
+            }
+          : null,
       durationSeconds: story.durationSeconds,
       positionSeconds: isThis ? player.position.inSeconds : null,
       heights: [
@@ -395,6 +414,10 @@ class _HomeViewState extends State<HomeView> {
         people: people,
         canKeep: keep?.keep ?? false,
         canRemove: keep?.remove ?? false,
+        // A family share is a snapshot: the newcomer would not hear it.
+        canInviteToHear:
+            widget.canInviteToHear &&
+            story.visibility != StoryVisibility.family,
         isCreator:
             widget.currentUserId != null &&
             story.createdBy == widget.currentUserId,

@@ -240,6 +240,14 @@ abstract final class AdaptiveIcons {
   static IconData lock(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.lock_fill : Icons.lock_outline;
 
+  /// Audience: chosen people can hear it (two people).
+  static IconData chosenPeople(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.person_2_fill : Icons.people_outline;
+
+  /// Audience: the whole family (a house).
+  static IconData house(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.house : Icons.home_outlined;
+
   /// Empty state placeholder.
   static IconData empty(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.tray : Icons.inbox_outlined;

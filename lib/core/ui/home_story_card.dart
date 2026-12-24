@@ -34,8 +34,13 @@ class HomeStoryCard extends StatefulWidget {
     this.onExpandedChanged,
     this.sending,
     this.onPhone = false,
+    this.audience,
     super.key,
   });
+
+  /// Who can hear it, as a small icon after [subtitle]; only set on the
+  /// member's own stories (spec 16).
+  final StoryVisibility? audience;
 
   final String title;
   final String narratorName;
@@ -258,7 +263,6 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
   }
 
   Widget _topRow(BuildContext context, bool arabic, TextStyle nameStyle) {
-    final hk = context.hk;
     return Row(
       children: [
         SizedBox(
@@ -277,18 +281,52 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
                 overflow: TextOverflow.ellipsis,
                 style: nameStyle,
               ),
-              Text(
-                widget.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.homeSmall(
-                  arabic: arabic,
-                ).copyWith(color: hk.inkSoft),
-              ),
+              _subtitle(context, arabic),
             ],
           ),
         ),
         SizedBox(width: AppDimens.cardMoreReserve),
+      ],
+    );
+  }
+
+  Widget _subtitle(BuildContext context, bool arabic) {
+    final color = context.hk.inkSoft;
+    final text = Text(
+      widget.subtitle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTextStyles.homeSmall(arabic: arabic).copyWith(color: color),
+    );
+    final audience = widget.audience;
+    if (audience == null) return text;
+    final s = context.l10n;
+    final (icon, label) = switch (audience) {
+      StoryVisibility.onlyMe => (
+        AdaptiveIcons.lock(context),
+        s.audienceOnlyYou,
+      ),
+      StoryVisibility.selectedPeople => (
+        AdaptiveIcons.chosenPeople(context),
+        s.audienceChosen,
+      ),
+      StoryVisibility.wholeFamily => (
+        AdaptiveIcons.house(context),
+        s.audienceFamily,
+      ),
+    };
+    return Row(
+      children: [
+        Flexible(child: text),
+        SizedBox(width: AppDimens.xs),
+        // Scales with the text; smaller than its line, so no shift.
+        Icon(
+          icon,
+          key: Key('card_audience_${audience.name}'),
+          size: MediaQuery.textScalerOf(context).scale(AppDimens.iconAudience),
+          color: color,
+          semanticLabel: label,
+        ),
       ],
     );
   }

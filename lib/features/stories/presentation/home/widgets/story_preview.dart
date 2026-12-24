@@ -16,6 +16,7 @@ enum StoryMenuActionV2 {
   removeFromPhone,
   whoCanListen,
   shareFamily,
+  inviteToHear,
 }
 
 /// What the preview shows about the story: plain, already formatted text.
@@ -28,7 +29,12 @@ class StoryPreviewData {
     required this.isCreator,
     this.canKeep = false,
     this.canRemove = false,
+    this.canInviteToHear = false,
   });
+
+  /// "Invite someone to hear this" (spec 16): creator only, when the member
+  /// can invite.
+  final bool canInviteToHear;
 
   /// "Keep on this phone" / "Remove from this phone" (spec 14).
   final bool canKeep;
@@ -150,6 +156,7 @@ class _PreviewPage extends StatelessWidget {
       isCreator: data.isCreator,
       canKeep: data.canKeep,
       canRemove: data.canRemove,
+      canInviteToHear: data.canInviteToHear,
       onChoose: (action) => Navigator.of(context).pop(action),
     );
     if (reduced) return FadeTransition(opacity: t, child: menu);
@@ -253,12 +260,14 @@ class _PreviewMenu extends StatelessWidget {
     required this.isCreator,
     required this.canKeep,
     required this.canRemove,
+    required this.canInviteToHear,
     required this.onChoose,
   });
 
   final bool isCreator;
   final bool canKeep;
   final bool canRemove;
+  final bool canInviteToHear;
   final ValueChanged<StoryMenuActionV2> onChoose;
 
   @override
@@ -291,6 +300,12 @@ class _PreviewMenu extends StatelessWidget {
           s.storyMenuShareFamily,
           AdaptiveIcons.share(context),
         ),
+        if (canInviteToHear)
+          (
+            StoryMenuActionV2.inviteToHear,
+            s.storyMenuInviteToHear,
+            AdaptiveIcons.invite(context),
+          ),
       ],
     ];
     final radius = BorderRadius.circular(AppDimens.menuRadius);

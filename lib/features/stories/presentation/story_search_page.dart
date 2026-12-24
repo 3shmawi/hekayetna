@@ -5,6 +5,8 @@ import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart';
+import 'package:family_stories/features/stories/data/recent_searches_store.dart';
+import 'package:family_stories/features/stories/data/share_search_flag.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/data/story_search.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
@@ -42,6 +44,40 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
 
   /// The topic and decade chips under the field.
   var _selection = const FeedSelection();
+
+  final _recentStore = RecentSearchesStore();
+  List<String> _recents = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_apply(_recentStore.read()));
+  }
+
+  Future<void> _apply(Future<List<String>> change) async {
+    try {
+      final next = await change;
+      if (mounted) setState(() => _recents = next);
+    } on Object {
+      // Search works without its recents when the phone can't keep them.
+    }
+  }
+
+  /// Keeps what was searched, once a result is opened or it is submitted.
+  void _remember() {
+    if (!(ref.read(shareAndSearchEnabledProvider).value ?? false)) return;
+    unawaited(_apply(_recentStore.add(_controller.text)));
+  }
+
+  void _searchAgain(String query) {
+    _debounce?.cancel();
+    _controller.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    setState(() => _settled = query);
+    _remember();
+  }
 
   @override
   void dispose() {
@@ -127,7 +163,22 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
       _reported = null;
     }
 
+    final grouped = ref.watch(shareAndSearchEnabledProvider).value ?? false;
     return StorySearchView(
+      grouped: grouped,
+      people: grouped ? searchPeople(persons, query) : const [],
+      onOpenPerson: (person) {
+        _remember();
+        // `go`, not push: pushing a tab's page over this full-screen one
+        // would build a second tab shell and crash go_router.
+        context.go(AppRoutes.personDetail(person.id));
+      },
+      recents: _recents,
+      onRecent: _searchAgain,
+      onRemoveRecent: (q) => unawaited(_apply(_recentStore.remove(q))),
+      onClearRecents: () =>
+          unawaited(_apply(_recentStore.clear().then((_) => const <String>[]))),
+      onSubmitted: (_) => _remember(),
       controller: _controller,
       query: query,
       results: results,
@@ -150,6 +201,7 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
       onClear: _clear,
       onRetry: () => ref.invalidate(feed),
       onOpen: (story) {
+        _remember();
         unawaited(Analytics.capture('story_opened'));
         unawaited(context.push(AppRoutes.storyDetail(story.id)));
       },

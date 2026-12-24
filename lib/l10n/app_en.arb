@@ -982,5 +982,22 @@
   "reminderAskTitle": "Hear your family on the days that matter?",
   "reminderAskBody": "At most one gentle reminder a day, worked out on your phone. You can change it any time in Settings.",
   "reminderAskYes": "Remind me",
-  "reminderAskNo": "Not now"
+  "reminderAskNo": "Not now",
+  "audienceOnlyYou": "Only you can hear this",
+  "audienceChosen": "Chosen people can hear this",
+  "audienceFamily": "The whole family can hear this",
+  "storyMenuInviteToHear": "Invite someone to hear this",
+  "shareSuggestion": "{gender, select, female{{name} joined. Let her hear “{title}”?} male{{name} joined. Let him hear “{title}”?} other{{name} joined. Let them hear “{title}”?}}",
+  "@shareSuggestion": {"placeholders": {"gender": {"type": "String"}, "name": {"type": "String"}, "title": {"type": "String"}}},
+  "shareSuggestionShare": "Share",
+  "shareSuggestionNotNow": "Not now",
+  "shareSuggestionDone": "Shared with {name}",
+  "@shareSuggestionDone": {"placeholders": {"name": {"type": "String"}}},
+  "shareSuggestionFailed": "Couldn't share it. Check your connection and try again.",
+  "joinWhatYouSee": "You'll hear the stories people choose to share with you. Nothing you record is shared until you choose.",
+  "searchPeople": "People",
+  "searchRecent": "Recent searches",
+  "searchRecentClear": "Clear",
+  "searchRecentRemove": "Remove “{query}”",
+  "@searchRecentRemove": {"placeholders": {"query": {"type": "String"}}}
 }

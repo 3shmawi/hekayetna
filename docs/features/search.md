@@ -25,13 +25,30 @@ open the same way.
 - State: the page reads `storyFeedProvider(StoryFilter())` (the same
   unfiltered list the feed chips use) and `personsProvider`. No new
   provider, no new request.
-- Data sources: none. Searching is on the device over the loaded list, so
+- Data sources: only the recent searches on the phone. Searching is on the device over the loaded list, so
   there is no backend, schema or RLS change; a member can only find what
   they can already see.
 - Routes / deep links: `AppRoutes.search` = `/stories/search`, name
   `story_search`, on the root navigator (over the tab bar). Signed-in only
   (it is under `/stories`). Registered before `/stories/:id`. It takes no
   query parameters; any are ignored. See `docs/deep_links.md`.
+
+## People, chips and recent searches (spec 16, flag `share_and_search`)
+- Results are grouped: **People** (name only, same normalisation, by name)
+  then **Stories** (order below). An empty group has no heading. Tapping a
+  person opens `/family/people/<id>` with `go` (that route shows the
+  remembrance page for someone who passed). Back then goes to the Family
+  tab: pushing a tab page over this full-screen one crashes go_router.
+- The topic and decade chips work with words or alone. People only match
+  words.
+- Recent searches: this phone only (`search.recent` in preferences), the
+  last 8, one per spelling (`normalizeForSearch`), stored only when a result
+  is opened, a recent is tapped or the keyboard's search key is pressed.
+  Remove one, or **Clear**. Gone at sign-out and account deletion. Never in
+  analytics or logs.
+- Each name and topic is matched once per query, and the list is built
+  lazily, so 2,000 stories stay fast.
+- Flag off: no groups, people or recents.
 
 ## Matching rules
 - Plain text, never a pattern: `.*`, `[(`, `<script>` are just characters.
@@ -50,9 +67,13 @@ open the same way.
 | `story_opened` | a result is opened | none |
 
 ## Feature flags
-None.
+`share_and_search` (on in dev and staging, off in prod until turned on in
+PostHog): the section above.
 
 ## Tests
+- Spec 16: `story_search_scale_test.dart`, `story_search_grouped_test.dart`,
+  `share_search_stores_test.dart`, `share_search_flow_test.dart`, goldens in
+  `share_search_golden_test.dart`, `integration_test/share_search_test.dart`.
 - Unit: `test/features/stories/data/story_search_test.dart` (matching,
   Arabic, ranking, hostile input).
 - Widget: `test/features/stories/presentation/story_search_test.dart` (every

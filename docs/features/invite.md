@@ -21,6 +21,30 @@ Status: partial. See the PR checklist for what is and is not done.
 - Migration `0011_profile_names.sql`: new profiles do not take the email
   prefix as a name. Existing rows are not rewritten (see `docs/backend.md`).
 
+## Invite someone to hear this (spec 16, flag `share_and_search`)
+- The creator's story preview on Home has **Invite someone to hear this**
+  when the family has a short invite code (anyone who can open the invite
+  page). It opens the same invite page and link.
+- The phone remembers `{story, family, time, members at that time}`
+  (`share.pending_invites` in preferences): 30 days, 20 at most, never sent
+  anywhere. Forgotten at sign-out, account deletion, when the story is gone
+  and when the family changes.
+- When someone new appears among the members, Home shows one card at a time,
+  oldest invite first: "Nour joined. Let her hear ...?" (neutral words when
+  the gender is unknown). An anniversary card comes first.
+  **Share** adds that person to the story's listeners; a private story
+  becomes "selected" with only them. **Not now** ends it for that pair.
+- Sharing reads the story and the members fresh from the server, so nobody
+  is dropped. Offline, or with a change still waiting to be sent, it says so
+  and keeps the card.
+- A story shared with the family never asks. **Note:** the backend's family
+  share is a snapshot, so someone who joins later cannot hear such a story;
+  see [spec 16](../designs/16-join-and-share.md) → Deviations.
+- The join screen says: "You'll hear the stories people choose to share with
+  you. Nothing you record is shared until you choose."
+- Analytics: `story_share_suggested`, `story_share_suggestion_accepted`,
+  `story_menu_action` {action: invite_to_hear}. No names, ids or codes.
+
 ## Not done
 Goldens and real-font renders for the invite and join screens, AC-8
 integration test, invite entry from the empty family state and the person

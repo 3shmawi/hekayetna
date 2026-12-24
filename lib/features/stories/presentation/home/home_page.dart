@@ -10,6 +10,7 @@ import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/family/presentation/remembrance/feed_anniversary_cards.dart';
 import 'package:family_stories/features/family/presentation/remembrance/remembrance_providers.dart';
 import 'package:family_stories/features/memories/data/memories_flag.dart';
@@ -18,7 +19,9 @@ import 'package:family_stories/features/memories/presentation/memories_providers
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/prompts/presentation/weekly_prompt_card.dart';
 import 'package:family_stories/features/stories/data/models.dart';
+import 'package:family_stories/features/stories/data/share_search_flag.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
+import 'package:family_stories/features/stories/domain/pending_invite.dart';
 import 'package:family_stories/features/stories/domain/visibility_sentence.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/home/home_controller.dart';
@@ -26,6 +29,8 @@ import 'package:family_stories/features/stories/presentation/home/home_providers
 import 'package:family_stories/features/stories/presentation/home/home_view.dart';
 import 'package:family_stories/features/stories/presentation/home/widgets/story_preview.dart';
 import 'package:family_stories/features/stories/presentation/sending_state.dart';
+import 'package:family_stories/features/stories/presentation/share_suggestion_card.dart';
+import 'package:family_stories/features/stories/presentation/share_suggestion_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_visibility_actions.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -134,6 +139,11 @@ class _HomePageState extends ConsumerState<HomePage>
     }
     final library = ref.watch(audioLibraryProvider);
     final shelf = ref.watch(audioShelfProvider)?.value;
+    final care = ref.watch(shareAndSearchEnabledProvider).value ?? false;
+    // One attention card at a time: an anniversary comes first.
+    final anniversary = ref.watch(feedAnniversariesProvider(spaceId)).isEmpty
+        ? null
+        : FeedAnniversaryCards(spaceId: spaceId);
     return HomeView(
       stories: stories,
       now: now,
@@ -144,9 +154,11 @@ class _HomePageState extends ConsumerState<HomePage>
       isSoloFamily: members != null && members.length <= 1,
       currentUserId: ref.watch(currentUserIdProvider),
       player: player,
-      anniversarySlot: ref.watch(feedAnniversariesProvider(spaceId)).isEmpty
-          ? null
-          : FeedAnniversaryCards(spaceId: spaceId),
+      anniversarySlot: anniversary ?? _shareSlot(spaceId),
+      showAudience: care,
+      canInviteToHear:
+          care &&
+          InviteCode.parse(widget.space.inviteShortCode) is ShortInviteCode,
       memoriesSlot: ref.watch(homeMemoriesProvider(spaceId)).isEmpty
           ? null
           : HomeMemories(spaceId: spaceId),
@@ -186,6 +198,43 @@ class _HomePageState extends ConsumerState<HomePage>
             () => unawaited(ref.read(transferQueueProvider)?.retry(id)),
           ),
       },
+    );
+  }
+
+  /// The oldest "joined, share?" question; also saves what the review
+  /// dropped or settled.
+  Widget? _shareSlot(String spaceId) {
+    final review = ref.watch(inviteReviewProvider(spaceId));
+    if (review == null) return null;
+    final records = ref.read(pendingInvitesProvider).value ?? const [];
+    if (inviteRecordsChanged(records, review)) {
+      final userId = ref.read(currentUserIdProvider)!;
+      final members = ref.read(membersProvider(spaceId)).value!;
+      final stories = ref.read(storyFeedProvider(const StoryFilter())).value!;
+      final now = ref.read(homeClockProvider)().toUtc();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(
+          ref
+              .read(pendingInvitesProvider.notifier)
+              .prune(
+                (stored) => reviewInvites(
+                  records: stored,
+                  spaceId: spaceId,
+                  userId: userId,
+                  members: members,
+                  stories: stories,
+                  now: now,
+                ),
+              ),
+        );
+      });
+    }
+    final next = review.suggestions.firstOrNull;
+    if (next == null) return null;
+    return ShareSuggestionSlot(
+      key: ValueKey('share_${next.story.id}_${next.member.userId}'),
+      suggestion: next,
     );
   }
 
@@ -234,6 +283,7 @@ class _HomePageState extends ConsumerState<HomePage>
           StoryMenuActionV2.shareFamily => 'share_family',
           StoryMenuActionV2.keep => 'keep',
           StoryMenuActionV2.removeFromPhone => 'remove',
+          StoryMenuActionV2.inviteToHear => 'invite_to_hear',
         },
       }),
     );
@@ -247,6 +297,16 @@ class _HomePageState extends ConsumerState<HomePage>
         unawaited(_whoCanListen(story));
       case StoryMenuActionV2.shareFamily when mine:
         unawaited(_shareWithFamily(story));
+      case StoryMenuActionV2.inviteToHear when mine:
+        unawaited(
+          ref
+              .read(pendingInvitesProvider.notifier)
+              .remember(story)
+              // Without the member list nothing is remembered; the invite
+              // still works.
+              .then<void>((_) {}, onError: (Object _) {}),
+        );
+        unawaited(context.push('${AppRoutes.invite}?from=story'));
       case StoryMenuActionV2.keep:
         unawaited(
           ref.read(audioLibraryProvider)?.pin(PinScope.story, story.id),

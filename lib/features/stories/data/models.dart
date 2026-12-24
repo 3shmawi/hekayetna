@@ -94,6 +94,7 @@ class Story {
     String? Function()? description,
     String? Function()? approxDateLabel,
     StoryVisibility? visibility,
+    List<String>? recipientUserIds,
   }) => Story(
     id: id,
     spaceId: spaceId,
@@ -112,7 +113,7 @@ class Story {
     narratorIds: narratorIds,
     peopleIds: peopleIds,
     photoIds: photoIds,
-    recipientUserIds: recipientUserIds,
+    recipientUserIds: recipientUserIds ?? this.recipientUserIds,
     waveform: waveform,
   );
 

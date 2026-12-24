@@ -10,6 +10,7 @@ import 'package:family_stories/features/elder/presentation/elder_mode_listener.d
 import 'package:family_stories/features/memories/presentation/reminders_listener.dart';
 import 'package:family_stories/features/recording/presentation/launch_recovery_listener.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
+import 'package:family_stories/features/stories/presentation/share_search_privacy.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,15 +43,17 @@ class AppShell extends StatelessWidget {
           child: ConsentListener(
             child: ElderModeListener(
               router: appRouter,
-              child: LaunchRecoveryListener(
-                router: appRouter,
-                child: SyncTriggers(
-                  child: RemindersListener(
-                    router: appRouter,
-                    child: Consumer(
-                      builder: (context, ref, _) => OfflineBanner(
-                        localFirst: ref.watch(syncEngineProvider) != null,
-                        child: child ?? const SizedBox.shrink(),
+              child: ShareSearchPrivacy(
+                child: LaunchRecoveryListener(
+                  router: appRouter,
+                  child: SyncTriggers(
+                    child: RemindersListener(
+                      router: appRouter,
+                      child: Consumer(
+                        builder: (context, ref, _) => OfflineBanner(
+                          localFirst: ref.watch(syncEngineProvider) != null,
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),

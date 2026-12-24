@@ -83,6 +83,9 @@ abstract final class AppDimens {
   /// The consequence box's lock (`.hk-consequence`).
   static double get iconSm => 20.r;
 
+  /// The audience mark after a card's time (spec 16).
+  static double get iconAudience => 14.r;
+
   /// The avatar inside a person chip (`.hk-chip .hk-avatar`).
   static double get avatarChip => 38.r;
 

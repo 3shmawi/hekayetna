@@ -81,4 +81,8 @@ abstract final class Flags {
   /// and staging; the owner turns it on in production from the PostHog
   /// dashboard after reviewing the copy.
   static const memories = 'memories';
+
+  /// Audience icons, "joined, share?" and grouped search with recent
+  /// searches (spec 16, sections 3 and 4). On in dev and staging.
+  static const shareAndSearch = 'share_and_search';
 }

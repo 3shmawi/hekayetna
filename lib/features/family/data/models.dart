@@ -45,6 +45,7 @@ class FamilyMember {
     required this.displayName,
     required this.role,
     this.personId,
+    this.joinedAt,
   });
 
   /// A `family_memberships` row with its profile joined in.
@@ -54,12 +55,16 @@ class FamilyMember {
     displayName: (j['profiles'] as Map?)?['display_name'] as String? ?? '',
     role: j['role'] as String,
     personId: j['person_id'] as String?,
+    joinedAt: DateTime.tryParse(j['joined_at'] as String? ?? ''),
   );
   final String id;
   final String userId;
   final String displayName;
   final String role; // 'owner' | 'member'
   final String? personId;
+
+  /// When they joined the family; null when unknown.
+  final DateTime? joinedAt;
 
   bool get isOwner => role == 'owner';
 }

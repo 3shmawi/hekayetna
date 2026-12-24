@@ -692,5 +692,19 @@
   "reminderAskTitle": "تحب تسمع عيلتك في الأيام المهمة؟",
   "reminderAskBody": "تذكير هادي واحد في اليوم على الأكتر، بيتحسب على موبايلك. تقدر تغيّره في أي وقت من الإعدادات.",
   "reminderAskYes": "فكّرني",
-  "reminderAskNo": "مش دلوقتي"
+  "reminderAskNo": "مش دلوقتي",
+  "audienceOnlyYou": "إنت بس اللي تقدر تسمعها",
+  "audienceChosen": "اللي إنت مختارهم بس يقدروا يسمعوها",
+  "audienceFamily": "العيلة كلها تقدر تسمعها",
+  "storyMenuInviteToHear": "اعزم حد يسمعها",
+  "shareSuggestion": "{gender, select, female{{name} انضمت للعيلة. تسمّعها «{title}»؟} male{{name} انضم للعيلة. تسمّعه «{title}»؟} other{{name} معانا دلوقتي. تشارك «{title}» مع {name}؟}}",
+  "shareSuggestionShare": "شارك",
+  "shareSuggestionNotNow": "مش دلوقتي",
+  "shareSuggestionDone": "اتشاركت مع {name}",
+  "shareSuggestionFailed": "ماعرفناش نشاركها. اتأكد من الإنترنت وجرّب تاني.",
+  "joinWhatYouSee": "هتسمع الحكايات اللي العيلة تختار تشاركها معاك. وأي حاجة تسجّلها مش هتتشارك غير لما إنت تختار.",
+  "searchPeople": "الناس",
+  "searchRecent": "دوّرت قبل كده على",
+  "searchRecentClear": "امسح",
+  "searchRecentRemove": "شيل «{query}»"
 }
