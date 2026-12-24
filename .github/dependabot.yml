@@ -13,6 +13,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Needs Dart 3.14. Remove when .fvmrc moves to a Flutter that ships it.
+      - dependency-name: very_good_analysis
+        versions: ['>=11.1.0']
 
   - package-ecosystem: github-actions
     directory: /
