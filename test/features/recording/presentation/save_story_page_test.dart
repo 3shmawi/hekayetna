@@ -133,6 +133,9 @@ void main() {
       () => stories.deleteAudio(any()),
     ).thenAnswer((_) async => const Success(null));
     when(() => recorder.waveform).thenReturn(List.filled(64, 30));
+    when(() => recorder.state).thenReturn(
+      const RecorderState(status: RecorderStatus.stopped, draftId: 'd1'),
+    );
     when(() => recorder.discard()).thenAnswer((_) async {});
   });
 
@@ -313,6 +316,8 @@ void main() {
     expect(created!.waveform, hasLength(64));
     expect(find.text('STORY ${created!.id}'), findsOneWidget);
     expect(await drafts.get('d1'), isNull);
+    // Record is free for the next story.
+    verify(() => recorder.discard()).called(1);
   });
 
   testWidgets(
@@ -631,5 +636,6 @@ void main() {
     verifyNever(() => stories.uploadAudio(any(), any()));
     verifyNever(() => stories.createStory(any()));
     expect(find.text('FEED PAGE'), findsOneWidget);
+    verify(() => recorder.discard()).called(1);
   });
 }

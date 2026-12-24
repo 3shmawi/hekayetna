@@ -19,6 +19,7 @@ import 'package:family_stories/core/ui/auth_chrome.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/photos/data/models.dart';
+import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
 import 'package:family_stories/features/recording/presentation/upload_recording.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
@@ -202,6 +203,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       _busy = true;
       _phase = SavePhase.preparing;
     });
+    final recorder = ref.read(recorderServiceProvider);
     Result<m.Story> result;
     try {
       await _player?.pause();
@@ -219,7 +221,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           peopleIds: _people.toList(),
           recipientUserIds: _recipients.toList(),
           photoIds: _photos.toList(),
-          waveform: ref.read(recorderServiceProvider).waveform,
+          waveform: recorder.waveform,
         ),
         onPhase: (p) {
           if (mounted) setState(() => _phase = p);
@@ -229,6 +231,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       unawaited(Monitoring.captureException(e, st));
       result = Failed(AppFailure.from(e));
     }
+    if (result is Success<m.Story>) await recorder.release(draft.id);
     if (!mounted) return;
     switch (result) {
       case Success(:final value):
@@ -263,6 +266,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
 
   /// With `fast_send` the queue takes the story from here (spec 13).
   Future<void> _send(m.StoryDraft draft) async {
+    final recorder = ref.read(recorderServiceProvider);
     setState(() => _busy = true);
     try {
       await _player?.stop();
@@ -297,6 +301,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
               recipientUserIds: _recipients.toList(),
             ),
           );
+      await recorder.release(draft.id);
     } on Object catch (e, st) {
       unawaited(Monitoring.captureException(e, st));
       if (mounted) {

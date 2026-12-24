@@ -212,8 +212,8 @@ class _RecordPageState extends ConsumerState<RecordPage> {
   Future<void> _toggleOnce() async {
     final recorder = ref.read(recorderServiceProvider);
     final state = recorder.state;
-    if (state.status == RecorderStatus.idle ||
-        state.status == RecorderStatus.failed) {
+    if (!state.canStop) {
+      // Idle, failed, or the last take is finished (it waits as a draft).
       final ok = await recorder.ensurePermission();
       if (!ok) {
         if (mounted) await showMicPermissionDenied(context);
@@ -306,7 +306,9 @@ class _RecordPageState extends ConsumerState<RecordPage> {
       unawaited(context.push(AppRoutes.recordNewStory(draftId)));
       return;
     }
+    final recorder = ref.read(recorderServiceProvider);
     final sent = await showSendStorySheet(context, draftId);
+    if (sent) await recorder.release(draftId);
     if (!mounted) return;
     // Closed any other way: the full form, so the take is never stranded.
     if (sent) {
