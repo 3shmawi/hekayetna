@@ -247,11 +247,11 @@ void main() {
     expect(await store.hasPulled(), isFalse);
   });
 
-  test('schema v3 created from scratch matches the tables (AC-7)', () async {
+  test('schema v4 created from scratch matches the tables', () async {
     final db = LocalDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
     await db.validateDatabaseSchema();
   });
 
@@ -275,6 +275,7 @@ void main() {
     await db.customStatement('DROP TABLE transfers');
     await db.customStatement('DROP TABLE audio_files');
     await db.customStatement('DROP TABLE audio_pins');
+    await db.customStatement('DROP TABLE memory_feedback');
     await db.customStatement('PRAGMA user_version = 1');
     await db.close();
 
@@ -307,6 +308,7 @@ void main() {
           ),
         );
     await db.customStatement('DROP TABLE audio_pins');
+    await db.customStatement('DROP TABLE memory_feedback');
     await db.customStatement('PRAGMA user_version = 2');
     await db.close();
 
@@ -317,6 +319,31 @@ void main() {
     // Assert
     expect((await db.select(db.audioFiles).get()).single.storyId, 's1');
     expect(await db.select(db.audioPins).get(), isEmpty);
+    await db.validateDatabaseSchema();
+  });
+
+  test('upgrading from v3 keeps the pins and adds the feedback', () async {
+    // Arrange: a version 3 file, which had no memory feedback.
+    final dir = Directory.systemTemp.createTempSync('migration_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    var db = LocalDatabase(NativeDatabase(file));
+    await db
+        .into(db.audioPins)
+        .insert(
+          AudioPinsCompanion.insert(scope: 'all', targetId: '', createdAt: 1),
+        );
+    await db.customStatement('DROP TABLE memory_feedback');
+    await db.customStatement('PRAGMA user_version = 3');
+    await db.close();
+
+    // Act
+    db = LocalDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    // Assert
+    expect((await db.select(db.audioPins).get()).single.scope, 'all');
+    expect(await db.select(db.memoryFeedbackEntries).get(), isEmpty);
     await db.validateDatabaseSchema();
   });
 

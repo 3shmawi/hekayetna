@@ -76,6 +76,25 @@ void main() {
       }
     });
 
+    test('reminder receivers are private; no exact alarms', () {
+      for (final name in [
+        'ScheduledNotificationReceiver',
+        'ScheduledNotificationBootReceiver',
+      ]) {
+        final receiver = RegExp(
+          '<receiver[^>]*$name"[^>]*>',
+          dotAll: true,
+        ).firstMatch(manifest)?.group(0);
+        expect(receiver, contains('android:exported="false"'), reason: name);
+      }
+      expect(manifest, isNot(contains('SCHEDULE_EXACT_ALARM')));
+      expect(manifest, isNot(contains('USE_EXACT_ALARM')));
+      expect(
+        File('android/app/src/main/res/raw/keep.xml').readAsStringSync(),
+        contains('@drawable/ic_stat_reminder'),
+      );
+    });
+
     test('only the launcher activity is exported', () {
       final exported = RegExp('android:exported="true"').allMatches(manifest);
       expect(exported.length, 1);

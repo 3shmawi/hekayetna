@@ -130,6 +130,23 @@ class AudioPins extends Table {
   Set<Column<Object>> get primaryKey => {scope, targetId};
 }
 
+/// Memories hidden or asked for less (spec 15). Stays on the phone.
+@DataClassName('MemoryFeedbackRow')
+class MemoryFeedbackEntries extends Table {
+  @override
+  String get tableName => 'memory_feedback';
+
+  /// `<kind>:<id>` for a hidden memory, `fewer:<kind>` for "Fewer like this".
+  TextColumn get memoryKey => text()();
+
+  /// Milliseconds since epoch when it was chosen.
+  IntColumn get hiddenAt => integer()();
+  TextColumn get fewerKind => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {memoryKey};
+}
+
 /// The on-device database (ADR 0002). It only ever holds what the server
 /// returned to the signed-in member, and is emptied when they sign out.
 @DriftDatabase(
@@ -141,6 +158,7 @@ class AudioPins extends Table {
     Transfers,
     AudioFiles,
     AudioPins,
+    MemoryFeedbackEntries,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -175,7 +193,7 @@ class LocalDatabase extends _$LocalDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -188,6 +206,8 @@ class LocalDatabase extends _$LocalDatabase {
       }
       // v3 (spec 14): what to keep on the phone.
       if (from < 3) await m.createTable(audioPins);
+      // v4 (spec 15): memories hidden or asked for less.
+      if (from < 4) await m.createTable(memoryFeedbackEntries);
     },
   );
 }

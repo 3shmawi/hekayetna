@@ -12,6 +12,9 @@ import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/presentation/remembrance/feed_anniversary_cards.dart';
 import 'package:family_stories/features/family/presentation/remembrance/remembrance_providers.dart';
+import 'package:family_stories/features/memories/data/memories_flag.dart';
+import 'package:family_stories/features/memories/presentation/home_memories.dart';
+import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/prompts/presentation/weekly_prompt_card.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -112,7 +115,12 @@ class _HomePageState extends ConsumerState<HomePage>
     final persons = ref.watch(personsProvider(spaceId)).value ?? const [];
     final members = ref.watch(membersProvider(spaceId)).value;
     final player = ref.watch(audioPlayerControllerProvider);
-    final stories = feed.hasError || visit.loaded
+    // The memories row is read with the stories, so it doesn't push them down
+    // a moment later.
+    final memoriesPending =
+        ref.watch(memoriesEnabledProvider).value != false &&
+        ref.watch(memoryInputsProvider) is AsyncLoading;
+    final stories = feed.hasError || (visit.loaded && !memoriesPending)
         ? feed
         : const AsyncLoading<List<Story>>();
     final now = ref.watch(homeClockProvider)();
@@ -139,6 +147,9 @@ class _HomePageState extends ConsumerState<HomePage>
       anniversarySlot: ref.watch(feedAnniversariesProvider(spaceId)).isEmpty
           ? null
           : FeedAnniversaryCards(spaceId: spaceId),
+      memoriesSlot: ref.watch(homeMemoriesProvider(spaceId)).isEmpty
+          ? null
+          : HomeMemories(spaceId: spaceId),
       questionSlot: (ref.watch(interviewPromptsEnabledProvider).value ?? false)
           ? const WeeklyPromptCard(glass: true)
           : null,

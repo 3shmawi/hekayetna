@@ -66,6 +66,10 @@ abstract final class ReviewPrompt {
   static Future<bool> Function() flagEnabled = () =>
       FeatureFlags.isEnabled(Flags.reviewPrompt);
 
+  /// How many times the app was started.
+  static int launches(SharedPreferences prefs) =>
+      prefs.getInt(_launchesKey) ?? 0;
+
   /// Counts this launch (core/di/dependencies.dart).
   static Future<void> recordLaunch(
     SharedPreferences prefs, {

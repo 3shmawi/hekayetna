@@ -1,4 +1,6 @@
 import 'package:family_stories/core/media/download_plan.dart';
+import 'package:family_stories/core/notifications/reminder_planner.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// The user's app-wide preferences.
@@ -13,6 +15,10 @@ class AppSettings {
     this.downloadPolicy = DownloadPolicy.wifi,
     this.elderPersonId,
     this.elderSetByName,
+    this.remindersOn = true,
+    this.reminderKindsOff = const {},
+    this.reminderMinutes = kDefaultReminderMinutes,
+    this.reminderNames = false,
   });
 
   /// `null` means "follow the device language".
@@ -37,6 +43,14 @@ class AppSettings {
   final String? elderPersonId;
   final String? elderSetByName;
 
+  /// Reminders (spec 15): the master switch, the kinds switched off (their
+  /// slugs), the time of day in minutes and whether notifications name
+  /// people (off by default, D1).
+  final bool remindersOn;
+  final Set<String> reminderKindsOff;
+  final int reminderMinutes;
+  final bool reminderNames;
+
   AppSettings copyWith({
     ValueGetter<Locale?>? locale,
     ThemeMode? themeMode,
@@ -46,6 +60,10 @@ class AppSettings {
     DownloadPolicy? downloadPolicy,
     ValueGetter<String?>? elderPersonId,
     ValueGetter<String?>? elderSetByName,
+    bool? remindersOn,
+    Set<String>? reminderKindsOff,
+    int? reminderMinutes,
+    bool? reminderNames,
   }) {
     return AppSettings(
       locale: locale != null ? locale() : this.locale,
@@ -62,6 +80,10 @@ class AppSettings {
       elderSetByName: elderSetByName != null
           ? elderSetByName()
           : this.elderSetByName,
+      remindersOn: remindersOn ?? this.remindersOn,
+      reminderKindsOff: reminderKindsOff ?? this.reminderKindsOff,
+      reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+      reminderNames: reminderNames ?? this.reminderNames,
     );
   }
 
@@ -76,7 +98,11 @@ class AppSettings {
           other.storageLimit == storageLimit &&
           other.downloadPolicy == downloadPolicy &&
           other.elderPersonId == elderPersonId &&
-          other.elderSetByName == elderSetByName;
+          other.elderSetByName == elderSetByName &&
+          other.remindersOn == remindersOn &&
+          setEquals(other.reminderKindsOff, reminderKindsOff) &&
+          other.reminderMinutes == reminderMinutes &&
+          other.reminderNames == reminderNames;
 
   @override
   int get hashCode => Object.hash(
@@ -88,5 +114,9 @@ class AppSettings {
     downloadPolicy,
     elderPersonId,
     elderSetByName,
+    remindersOn,
+    Object.hashAllUnordered(reminderKindsOff),
+    reminderMinutes,
+    reminderNames,
   );
 }

@@ -165,7 +165,13 @@ Built (spec 14, flag `audio_cache`):
 - Story ids name files only when they are plain (`[A-Za-z0-9_-]`); the file
   extension is taken from the path only if it is plain too.
 
-Planned (specs 15–18): notifications cleared on sign-out.
+Reminders (spec 15) are scheduled on the phone and all cancelled on sign-out,
+account deletion, switching them off and elder mode. Android permissions used:
+`POST_NOTIFICATIONS` (already in the manifest, asked at run time) and
+`RECEIVE_BOOT_COMPLETED`; no exact-alarm permission; both plugin receivers are
+`exported="false"` (tested).
+
+Planned (specs 17–18):
 
 - **Notifications** show no names or titles on the lock screen unless the
   user turns names on (spec 15 D1); push payloads carry ids only (spec 17).

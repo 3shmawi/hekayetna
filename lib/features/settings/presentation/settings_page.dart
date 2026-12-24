@@ -5,6 +5,7 @@ import 'package:family_stories/core/legal/legal_links.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/features/elder/data/elder_mode.dart';
 import 'package:family_stories/features/elder/presentation/elder_setup_sheet.dart';
+import 'package:family_stories/features/memories/data/memories_flag.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/settings/presentation/settings_view.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,9 @@ class SettingsPage extends ConsumerWidget {
           : () => unawaited(context.push<void>(AppRoutes.storage)),
       onElderMode: (ref.watch(elderModeEnabledProvider).value ?? false)
           ? () => unawaited(turnOnElderMode(context, ref))
+          : null,
+      onReminders: (ref.watch(memoriesEnabledProvider).value ?? false)
+          ? () => unawaited(context.push<void>(AppRoutes.reminders))
           : null,
       onOpenPrivacy: _open(LegalLinks.privacy),
       onOpenTerms: _open(LegalLinks.terms),

@@ -20,6 +20,7 @@ class SettingsView extends StatelessWidget {
     required this.onThemeModeChanged,
     this.onOpenStorage,
     this.onElderMode,
+    this.onReminders,
     this.onOpenPrivacy,
     this.onOpenTerms,
     this.onOpenLicenses,
@@ -35,6 +36,9 @@ class SettingsView extends StatelessWidget {
 
   /// Elder mode setup (spec 08); hidden while null (flag off).
   final VoidCallback? onElderMode;
+
+  /// Settings › Reminders (spec 15); hidden while null (flag off).
+  final VoidCallback? onReminders;
 
   /// The privacy policy and terms on the website; each row is hidden while
   /// its callback is null.
@@ -118,6 +122,19 @@ class SettingsView extends StatelessWidget {
                   label: l10n.storageTitle,
                   icon: AdaptiveIcons.storage(context),
                   onTap: onOpenStorage,
+                ),
+              ],
+            ),
+          ],
+          if (onReminders != null) ...[
+            SettingsSectionHeader(l10n.remindersTitle),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('settings_reminders'),
+                  label: l10n.remindersTitle,
+                  icon: AdaptiveIcons.reminders(context),
+                  onTap: onReminders,
                 ),
               ],
             ),

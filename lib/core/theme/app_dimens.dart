@@ -214,6 +214,10 @@ abstract final class AppDimens {
   static double get elderProgress => math.max(10, 10.h);
   static const Duration elderLongPress = Duration(seconds: 2);
 
+  /// A memory card on Home (spec 15): 148 x 188, taller with large text.
+  static double get memoryWidth => 148.w;
+  static double get memoryHeight => 188.h;
+
   /// The glass mini player above the floating tab bar.
   static double get miniPlayerRadius => 26.r;
 }

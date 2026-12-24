@@ -14,6 +14,9 @@ import 'package:family_stories/features/elder/data/elder_mode.dart';
 import 'package:family_stories/features/elder/presentation/elder_home_page.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
+import 'package:family_stories/features/memories/data/memories_flag.dart';
+import 'package:family_stories/features/memories/presentation/reminders_page.dart';
+import 'package:family_stories/features/prompts/data/prompt_library_loader.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/recording/presentation/record_page.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
@@ -31,6 +34,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/elder_app.dart' show elderPrompts;
 import '../helpers/fake_library.dart';
 
 /// Deep links are untrusted input: unknown or crafted paths must land on a
@@ -49,6 +53,7 @@ void main() {
     WidgetTester tester, {
     FakeLibrary? library,
     bool remembrance = false,
+    bool memories = false,
   }) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
@@ -61,6 +66,9 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(settings),
           if (remembrance)
             remembranceEnabledProvider.overrideWith((ref) async => true),
+          memoriesEnabledProvider.overrideWith((ref) async => memories),
+          // The app's loader needs real async.
+          promptLibraryProvider.overrideWith((ref) => elderPrompts),
           if (library != null) audioLibraryProvider.overrideWithValue(library),
         ],
         child: AppUi.testWrap(
@@ -167,6 +175,93 @@ void main() {
         expect(find.byType(StoryFeedPage), findsOneWidget, reason: path);
         expect(find.byType(ElderHomePage), findsNothing, reason: path);
       }
+    });
+  });
+
+  group('memories', () {
+    tearDown(() {
+      ElderMode.active.value = false;
+      Auth.user.value = null;
+    });
+
+    testWidgets('hostile or unknown memory links go Home', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, memories: true);
+
+      for (final path in [
+        '/memories/on_this_day/nobody',
+        '/memories/nope/s-om-ali',
+        '/memories/on_this_day/%3Cscript%3E',
+        '/memories/on_this_day/..%2F..%2Faccount',
+        "/memories/birthday/p-giddu';drop table persons;--",
+        '/memories/birthday/nobody',
+        '/memories/birthday/p-sitto', // no birth date: nothing to say
+        '/memories/anniversary/p-sitto', // alive
+        '/memories/question/not-a-question',
+        '/memories/on_this_day/${'a' * 5000}',
+        '/memories/on_this_day/s-om-ali%00',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(StoryFeedPage), findsOneWidget, reason: path);
+        expect(find.byType(StoryPage), findsNothing, reason: path);
+        expect(find.byType(PersonDetailScreen), findsNothing, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+    });
+
+    testWidgets('a good link opens it, query text is ignored', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, memories: true);
+
+      appRouter.go(
+        '/memories/on_this_day/s-om-ali?redirect=https://evil.example.com',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StoryPage), findsOneWidget);
+    });
+
+    testWidgets('flag off: memory links and Reminders are not there', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      appRouter.go('/memories/on_this_day/s-om-ali');
+      await tester.pumpAndSettle();
+      expect(find.byType(StoryFeedPage), findsOneWidget);
+      expect(find.byType(StoryPage), findsNothing);
+
+      appRouter.go('/settings/reminders');
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(RemindersPage), findsNothing);
+    });
+
+    testWidgets('signed out: asks to sign in, opens nothing', (tester) async {
+      await pumpRouter(tester, memories: true);
+
+      appRouter.go('/memories/on_this_day/s-om-ali');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(StoryPage), findsNothing);
+    });
+
+    testWidgets('elder mode sends a memory link to the elder home', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      ElderMode.active.value = true;
+      await settings.save(const AppSettings(elderPersonId: 'p-sitto'));
+      await pumpRouter(tester, memories: true);
+
+      appRouter.go('/memories/on_this_day/s-om-ali');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ElderHomePage), findsOneWidget);
+      expect(find.byType(StoryPage), findsNothing);
     });
   });
 

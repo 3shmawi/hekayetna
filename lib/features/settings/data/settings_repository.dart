@@ -1,4 +1,5 @@
 import 'package:family_stories/core/media/download_plan.dart';
+import 'package:family_stories/core/notifications/reminder_planner.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,10 @@ class SettingsRepository {
   static const _promptsKey = 'settings.show_prompts';
   static const _limitKey = 'settings.storage_limit';
   static const _downloadKey = 'settings.download_policy';
+  static const _remindersKey = 'settings.reminders_on';
+  static const _kindsOffKey = 'settings.reminder_kinds_off';
+  static const _timeKey = 'settings.reminder_minutes';
+  static const _namesKey = 'settings.reminder_names';
   static const elderPersonKey = 'elder_mode_person_id';
   static const elderSetByKey = 'elder_mode_set_by_name';
 
@@ -35,6 +40,12 @@ class SettingsRepository {
           DownloadPolicy.wifi,
       elderPersonId: _prefs.getString(elderPersonKey),
       elderSetByName: _prefs.getString(elderSetByKey),
+      remindersOn: _prefs.getBool(_remindersKey) ?? true,
+      reminderKindsOff: {...?_prefs.getStringList(_kindsOffKey)},
+      reminderMinutes: allowedReminderMinutes(
+        _prefs.getInt(_timeKey) ?? kDefaultReminderMinutes,
+      ),
+      reminderNames: _prefs.getBool(_namesKey) ?? false,
     );
   }
 
@@ -65,5 +76,9 @@ class SettingsRepository {
     await _prefs.setString(_downloadKey, settings.downloadPolicy.name);
     await _setOrRemove(elderPersonKey, settings.elderPersonId);
     await _setOrRemove(elderSetByKey, settings.elderSetByName);
+    await _prefs.setBool(_remindersKey, settings.remindersOn);
+    await _prefs.setStringList(_kindsOffKey, [...settings.reminderKindsOff]);
+    await _prefs.setInt(_timeKey, settings.reminderMinutes);
+    await _prefs.setBool(_namesKey, settings.reminderNames);
   }
 }

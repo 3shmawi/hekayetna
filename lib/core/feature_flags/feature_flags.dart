@@ -76,4 +76,9 @@ abstract final class Flags {
   /// in dev and staging; the owner turns it on in production from the
   /// PostHog dashboard after reviewing the copy.
   static const elderMode = 'elder_mode';
+
+  /// The memories row on Home and the gentle reminders (spec 15). On in dev
+  /// and staging; the owner turns it on in production from the PostHog
+  /// dashboard after reviewing the copy.
+  static const memories = 'memories';
 }

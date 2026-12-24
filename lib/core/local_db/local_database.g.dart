@@ -3248,6 +3248,281 @@ class AudioPinsCompanion extends UpdateCompanion<AudioPinRow> {
   }
 }
 
+class $MemoryFeedbackEntriesTable extends MemoryFeedbackEntries
+    with TableInfo<$MemoryFeedbackEntriesTable, MemoryFeedbackRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MemoryFeedbackEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _memoryKeyMeta = const VerificationMeta(
+    'memoryKey',
+  );
+  @override
+  late final GeneratedColumn<String> memoryKey = GeneratedColumn<String>(
+    'memory_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hiddenAtMeta = const VerificationMeta(
+    'hiddenAt',
+  );
+  @override
+  late final GeneratedColumn<int> hiddenAt = GeneratedColumn<int>(
+    'hidden_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fewerKindMeta = const VerificationMeta(
+    'fewerKind',
+  );
+  @override
+  late final GeneratedColumn<String> fewerKind = GeneratedColumn<String>(
+    'fewer_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [memoryKey, hiddenAt, fewerKind];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'memory_feedback';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MemoryFeedbackRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('memory_key')) {
+      context.handle(
+        _memoryKeyMeta,
+        memoryKey.isAcceptableOrUnknown(data['memory_key']!, _memoryKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_memoryKeyMeta);
+    }
+    if (data.containsKey('hidden_at')) {
+      context.handle(
+        _hiddenAtMeta,
+        hiddenAt.isAcceptableOrUnknown(data['hidden_at']!, _hiddenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hiddenAtMeta);
+    }
+    if (data.containsKey('fewer_kind')) {
+      context.handle(
+        _fewerKindMeta,
+        fewerKind.isAcceptableOrUnknown(data['fewer_kind']!, _fewerKindMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {memoryKey};
+  @override
+  MemoryFeedbackRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MemoryFeedbackRow(
+      memoryKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}memory_key'],
+      )!,
+      hiddenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hidden_at'],
+      )!,
+      fewerKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fewer_kind'],
+      ),
+    );
+  }
+
+  @override
+  $MemoryFeedbackEntriesTable createAlias(String alias) {
+    return $MemoryFeedbackEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class MemoryFeedbackRow extends DataClass
+    implements Insertable<MemoryFeedbackRow> {
+  /// `<kind>:<id>` for a hidden memory, `fewer:<kind>` for "Fewer like this".
+  final String memoryKey;
+
+  /// Milliseconds since epoch when it was chosen.
+  final int hiddenAt;
+  final String? fewerKind;
+  const MemoryFeedbackRow({
+    required this.memoryKey,
+    required this.hiddenAt,
+    this.fewerKind,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['memory_key'] = Variable<String>(memoryKey);
+    map['hidden_at'] = Variable<int>(hiddenAt);
+    if (!nullToAbsent || fewerKind != null) {
+      map['fewer_kind'] = Variable<String>(fewerKind);
+    }
+    return map;
+  }
+
+  MemoryFeedbackEntriesCompanion toCompanion(bool nullToAbsent) {
+    return MemoryFeedbackEntriesCompanion(
+      memoryKey: Value(memoryKey),
+      hiddenAt: Value(hiddenAt),
+      fewerKind: fewerKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fewerKind),
+    );
+  }
+
+  factory MemoryFeedbackRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MemoryFeedbackRow(
+      memoryKey: serializer.fromJson<String>(json['memoryKey']),
+      hiddenAt: serializer.fromJson<int>(json['hiddenAt']),
+      fewerKind: serializer.fromJson<String?>(json['fewerKind']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'memoryKey': serializer.toJson<String>(memoryKey),
+      'hiddenAt': serializer.toJson<int>(hiddenAt),
+      'fewerKind': serializer.toJson<String?>(fewerKind),
+    };
+  }
+
+  MemoryFeedbackRow copyWith({
+    String? memoryKey,
+    int? hiddenAt,
+    Value<String?> fewerKind = const Value.absent(),
+  }) => MemoryFeedbackRow(
+    memoryKey: memoryKey ?? this.memoryKey,
+    hiddenAt: hiddenAt ?? this.hiddenAt,
+    fewerKind: fewerKind.present ? fewerKind.value : this.fewerKind,
+  );
+  MemoryFeedbackRow copyWithCompanion(MemoryFeedbackEntriesCompanion data) {
+    return MemoryFeedbackRow(
+      memoryKey: data.memoryKey.present ? data.memoryKey.value : this.memoryKey,
+      hiddenAt: data.hiddenAt.present ? data.hiddenAt.value : this.hiddenAt,
+      fewerKind: data.fewerKind.present ? data.fewerKind.value : this.fewerKind,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryFeedbackRow(')
+          ..write('memoryKey: $memoryKey, ')
+          ..write('hiddenAt: $hiddenAt, ')
+          ..write('fewerKind: $fewerKind')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(memoryKey, hiddenAt, fewerKind);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MemoryFeedbackRow &&
+          other.memoryKey == this.memoryKey &&
+          other.hiddenAt == this.hiddenAt &&
+          other.fewerKind == this.fewerKind);
+}
+
+class MemoryFeedbackEntriesCompanion
+    extends UpdateCompanion<MemoryFeedbackRow> {
+  final Value<String> memoryKey;
+  final Value<int> hiddenAt;
+  final Value<String?> fewerKind;
+  final Value<int> rowid;
+  const MemoryFeedbackEntriesCompanion({
+    this.memoryKey = const Value.absent(),
+    this.hiddenAt = const Value.absent(),
+    this.fewerKind = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MemoryFeedbackEntriesCompanion.insert({
+    required String memoryKey,
+    required int hiddenAt,
+    this.fewerKind = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : memoryKey = Value(memoryKey),
+       hiddenAt = Value(hiddenAt);
+  static Insertable<MemoryFeedbackRow> custom({
+    Expression<String>? memoryKey,
+    Expression<int>? hiddenAt,
+    Expression<String>? fewerKind,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (memoryKey != null) 'memory_key': memoryKey,
+      if (hiddenAt != null) 'hidden_at': hiddenAt,
+      if (fewerKind != null) 'fewer_kind': fewerKind,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MemoryFeedbackEntriesCompanion copyWith({
+    Value<String>? memoryKey,
+    Value<int>? hiddenAt,
+    Value<String?>? fewerKind,
+    Value<int>? rowid,
+  }) {
+    return MemoryFeedbackEntriesCompanion(
+      memoryKey: memoryKey ?? this.memoryKey,
+      hiddenAt: hiddenAt ?? this.hiddenAt,
+      fewerKind: fewerKind ?? this.fewerKind,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (memoryKey.present) {
+      map['memory_key'] = Variable<String>(memoryKey.value);
+    }
+    if (hiddenAt.present) {
+      map['hidden_at'] = Variable<int>(hiddenAt.value);
+    }
+    if (fewerKind.present) {
+      map['fewer_kind'] = Variable<String>(fewerKind.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryFeedbackEntriesCompanion(')
+          ..write('memoryKey: $memoryKey, ')
+          ..write('hiddenAt: $hiddenAt, ')
+          ..write('fewerKind: $fewerKind, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -3258,6 +3533,8 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $TransfersTable transfers = $TransfersTable(this);
   late final $AudioFilesTable audioFiles = $AudioFilesTable(this);
   late final $AudioPinsTable audioPins = $AudioPinsTable(this);
+  late final $MemoryFeedbackEntriesTable memoryFeedbackEntries =
+      $MemoryFeedbackEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3270,6 +3547,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     transfers,
     audioFiles,
     audioPins,
+    memoryFeedbackEntries,
   ];
 }
 
@@ -5009,6 +5287,198 @@ typedef $$AudioPinsTableProcessedTableManager =
       AudioPinRow,
       PrefetchHooks Function()
     >;
+typedef $$MemoryFeedbackEntriesTableCreateCompanionBuilder =
+    MemoryFeedbackEntriesCompanion Function({
+      required String memoryKey,
+      required int hiddenAt,
+      Value<String?> fewerKind,
+      Value<int> rowid,
+    });
+typedef $$MemoryFeedbackEntriesTableUpdateCompanionBuilder =
+    MemoryFeedbackEntriesCompanion Function({
+      Value<String> memoryKey,
+      Value<int> hiddenAt,
+      Value<String?> fewerKind,
+      Value<int> rowid,
+    });
+
+class $$MemoryFeedbackEntriesTableFilterComposer
+    extends Composer<_$LocalDatabase, $MemoryFeedbackEntriesTable> {
+  $$MemoryFeedbackEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get memoryKey => $composableBuilder(
+    column: $table.memoryKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hiddenAt => $composableBuilder(
+    column: $table.hiddenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fewerKind => $composableBuilder(
+    column: $table.fewerKind,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MemoryFeedbackEntriesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $MemoryFeedbackEntriesTable> {
+  $$MemoryFeedbackEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get memoryKey => $composableBuilder(
+    column: $table.memoryKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hiddenAt => $composableBuilder(
+    column: $table.hiddenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fewerKind => $composableBuilder(
+    column: $table.fewerKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MemoryFeedbackEntriesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $MemoryFeedbackEntriesTable> {
+  $$MemoryFeedbackEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get memoryKey =>
+      $composableBuilder(column: $table.memoryKey, builder: (column) => column);
+
+  GeneratedColumn<int> get hiddenAt =>
+      $composableBuilder(column: $table.hiddenAt, builder: (column) => column);
+
+  GeneratedColumn<String> get fewerKind =>
+      $composableBuilder(column: $table.fewerKind, builder: (column) => column);
+}
+
+class $$MemoryFeedbackEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $MemoryFeedbackEntriesTable,
+          MemoryFeedbackRow,
+          $$MemoryFeedbackEntriesTableFilterComposer,
+          $$MemoryFeedbackEntriesTableOrderingComposer,
+          $$MemoryFeedbackEntriesTableAnnotationComposer,
+          $$MemoryFeedbackEntriesTableCreateCompanionBuilder,
+          $$MemoryFeedbackEntriesTableUpdateCompanionBuilder,
+          (
+            MemoryFeedbackRow,
+            BaseReferences<
+              _$LocalDatabase,
+              $MemoryFeedbackEntriesTable,
+              MemoryFeedbackRow
+            >,
+          ),
+          MemoryFeedbackRow,
+          PrefetchHooks Function()
+        > {
+  $$MemoryFeedbackEntriesTableTableManager(
+    _$LocalDatabase db,
+    $MemoryFeedbackEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MemoryFeedbackEntriesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MemoryFeedbackEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MemoryFeedbackEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> memoryKey = const Value.absent(),
+                Value<int> hiddenAt = const Value.absent(),
+                Value<String?> fewerKind = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryFeedbackEntriesCompanion(
+                memoryKey: memoryKey,
+                hiddenAt: hiddenAt,
+                fewerKind: fewerKind,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String memoryKey,
+                required int hiddenAt,
+                Value<String?> fewerKind = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryFeedbackEntriesCompanion.insert(
+                memoryKey: memoryKey,
+                hiddenAt: hiddenAt,
+                fewerKind: fewerKind,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MemoryFeedbackEntriesTable, MemoryFeedbackRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $MemoryFeedbackEntriesTable,
+                    MemoryFeedbackRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MemoryFeedbackEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $MemoryFeedbackEntriesTable,
+      MemoryFeedbackRow,
+      $$MemoryFeedbackEntriesTableFilterComposer,
+      $$MemoryFeedbackEntriesTableOrderingComposer,
+      $$MemoryFeedbackEntriesTableAnnotationComposer,
+      $$MemoryFeedbackEntriesTableCreateCompanionBuilder,
+      $$MemoryFeedbackEntriesTableUpdateCompanionBuilder,
+      (
+        MemoryFeedbackRow,
+        BaseReferences<
+          _$LocalDatabase,
+          $MemoryFeedbackEntriesTable,
+          MemoryFeedbackRow
+        >,
+      ),
+      MemoryFeedbackRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -5027,4 +5497,6 @@ class $LocalDatabaseManager {
       $$AudioFilesTableTableManager(_db, _db.audioFiles);
   $$AudioPinsTableTableManager get audioPins =>
       $$AudioPinsTableTableManager(_db, _db.audioPins);
+  $$MemoryFeedbackEntriesTableTableManager get memoryFeedbackEntries =>
+      $$MemoryFeedbackEntriesTableTableManager(_db, _db.memoryFeedbackEntries);
 }

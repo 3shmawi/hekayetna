@@ -43,6 +43,7 @@ class HomeView extends StatefulWidget {
     this.onRetry,
     this.questionSlot,
     this.anniversarySlot,
+    this.memoriesSlot,
     this.onCardExpanded,
     this.onPreviewOpened,
     this.onPlayingCardVisible,
@@ -85,6 +86,9 @@ class HomeView extends StatefulWidget {
 
   /// The anniversary cards (spec 09), under the header.
   final Widget? anniversarySlot;
+
+  /// The memories row (spec 15), under the people rail.
+  final Widget? memoriesSlot;
 
   /// The question-of-the-week card, between the new and earlier lists.
   final Widget? questionSlot;
@@ -277,6 +281,11 @@ class _HomeViewState extends State<HomeView> {
           ),
         ),
       ),
+      if (widget.memoriesSlot case final slot?)
+        SliverPadding(
+          padding: EdgeInsetsDirectional.only(top: AppDimens.homeGap),
+          sliver: SliverToBoxAdapter(child: slot),
+        ),
       SliverPadding(
         padding: side.copyWith(top: AppDimens.homeGap, bottom: bottom),
         sliver: SliverList(

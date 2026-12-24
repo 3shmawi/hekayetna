@@ -36,3 +36,4 @@ Start with [`../CLAUDE.md`](../CLAUDE.md) (rules + stack), then:
 - [Search stories](features/search.md)
 - [Remembrance (family who passed)](features/remembrance.md)
 - [Elder mode](features/elder_mode.md)
+- [Memories and gentle reminders](features/memories.md)

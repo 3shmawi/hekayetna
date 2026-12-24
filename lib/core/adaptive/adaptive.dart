@@ -159,6 +159,9 @@ abstract final class AdaptiveIcons {
   // the record icon is terracotta.
 
   /// The centre tab and recording: the mic.
+  static IconData reminders(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.bell : Icons.notifications_outlined;
+
   static IconData record(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.mic : Icons.mic_none;
 

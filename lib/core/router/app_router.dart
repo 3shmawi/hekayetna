@@ -18,6 +18,10 @@ import 'package:family_stories/features/family/presentation/family_screens.dart'
 import 'package:family_stories/features/family/presentation/family_tab_page.dart';
 import 'package:family_stories/features/family/presentation/invite_screen.dart';
 import 'package:family_stories/features/family/presentation/join_screen.dart';
+import 'package:family_stories/features/memories/data/memories_flag.dart';
+import 'package:family_stories/features/memories/domain/memory_link.dart';
+import 'package:family_stories/features/memories/presentation/memory_route_page.dart';
+import 'package:family_stories/features/memories/presentation/reminders_page.dart';
 import 'package:family_stories/features/onboarding/presentation/onboarding_page.dart';
 import 'package:family_stories/features/prompts/presentation/prompts_page.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_screen.dart';
@@ -188,6 +192,30 @@ final appRouter = GoRouter(
       builder: (context, state) =>
           PromptsPage(from: state.uri.queryParameters['from']),
     ),
+    // A memory's address (spec 15). Strictly checked: anything else, or a
+    // memory this member can't open, ends on Home.
+    GoRoute(
+      path: '${AppRoutes.memories}/:kind/:id',
+      name: 'memory',
+      redirect: (context, state) =>
+          memoryLink(
+                    state.pathParameters['kind'],
+                    state.pathParameters['id'],
+                  ) ==
+                  null ||
+              ProviderScope.containerOf(
+                    context,
+                  ).read(memoriesEnabledProvider).value ==
+                  false
+          ? AppRoutes.home
+          : null,
+      builder: (context, state) => MemoryRoutePage(
+        link: memoryLink(
+          state.pathParameters['kind'],
+          state.pathParameters['id'],
+        )!,
+      ),
+    ),
     GoRoute(
       path: AppRoutes.settings,
       name: 'settings',
@@ -203,6 +231,19 @@ final appRouter = GoRouter(
               ? AppRoutes.settings
               : null,
           builder: (context, state) => const StoragePage(),
+        ),
+        GoRoute(
+          path: 'reminders',
+          name: 'settings_reminders',
+          // Only with the `memories` flag (spec 15).
+          redirect: (context, state) =>
+              ProviderScope.containerOf(
+                    context,
+                  ).read(memoriesEnabledProvider).value ==
+                  false
+              ? AppRoutes.settings
+              : null,
+          builder: (context, state) => const RemindersPage(),
         ),
       ],
     ),

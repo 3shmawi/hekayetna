@@ -18,6 +18,7 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/ui/auth_chrome.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/photos/data/models.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
@@ -247,6 +248,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           }),
         );
         ref.invalidate(storyFeedProvider);
+        ref.read(reminderPromptProvider.notifier).storySent();
         showAppMessage(context, context.l10n.saveStorySaved);
         context.go(AppRoutes.storyDetail(value.id));
       case Failed(:final failure):
@@ -316,7 +318,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       unawaited(Analytics.capture('memory_recorded'));
     }
     if (!mounted) return;
-    ref.invalidate(storyFeedProvider);
+    ref
+      ..invalidate(storyFeedProvider)
+      ..read(reminderPromptProvider.notifier).storySent();
     context.go(AppRoutes.stories);
   }
 

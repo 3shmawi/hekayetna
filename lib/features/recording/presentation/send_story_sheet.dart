@@ -11,6 +11,7 @@ import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
 import 'package:family_stories/features/recording/presentation/send_story_view.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
@@ -214,7 +215,9 @@ class _SendStorySheetState extends ConsumerState<SendStorySheet> {
         ),
       );
       if (about != null) unawaited(Analytics.capture('memory_recorded'));
-      ref.invalidate(storyFeedProvider);
+      ref
+        ..invalidate(storyFeedProvider)
+        ..read(reminderPromptProvider.notifier).storySent();
       if (mounted) Navigator.of(context).pop(_SheetResult.sent);
     } on Object catch (e, st) {
       unawaited(Monitoring.captureException(e, st));

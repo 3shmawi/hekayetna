@@ -313,7 +313,8 @@ class LocalStore {
           await _db.delete(_db.listening).go() +
           await _db.delete(_db.transfers).go() +
           await _db.delete(_db.audioFiles).go() +
-          await _db.delete(_db.audioPins).go();
+          await _db.delete(_db.audioPins).go() +
+          await _db.delete(_db.memoryFeedbackEntries).go();
       // Announced only when something is different: a screen that syncs
       // for a missing story would otherwise reload and sync for ever.
       changed = first || removed > 0;

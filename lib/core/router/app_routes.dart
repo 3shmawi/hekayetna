@@ -23,6 +23,11 @@ abstract final class AppRoutes {
   static String joinWith(String code) => '/join/$code';
   static const prompts = '/prompts';
 
+  /// A memory (spec 15), from a notification or a link.
+  static const memories = '/memories';
+  static String memory(String kind, String id) => '$memories/$kind/$id';
+  static const reminders = '/settings/reminders';
+
   /// Elder mode (spec 08).
   static const elderHome = '/easy';
   static const elderListen = '/easy/listen';
@@ -57,5 +62,6 @@ abstract final class AppRoutes {
     join,
     prompts,
     elderHome,
+    memories,
   };
 }
