@@ -163,11 +163,22 @@ app (delete-after-failed-insert) or by its owner, who can always see and
 delete their own objects while still a member. Two cases outlive that path:
 the app dies between upload and row insert, and the uploader is removed from
 the space before cleaning up (membership gates even the owner branch, so a
-removed member's orphans become unreachable). Before production, add a
-scheduled janitor: a security-definer function or dashboard SQL run by the
-space owner that deletes storage objects whose `{story|photo}` path segment
-has no matching row after a grace period (e.g. 24 hours). Until that exists,
-these objects consume storage but are readable by no one.
+removed member's orphans become unreachable). They use storage but nobody can
+read them.
+
+`0014_orphan_media.sql` finds them and **deletes nothing**. In the Supabase SQL
+editor (or with the service role; app users are refused):
+
+```sql
+select * from public.orphan_media_counts();  -- files and bytes per bucket
+select * from public.orphan_media();         -- the list
+```
+
+Listed: files older than 7 days (never under 24 hours) whose story, photo or
+person row is gone. Other files of an existing story, and paths that aren't
+ours, are left out. Removing them is the next step and waits for the owner to
+look at the counts: it can't be undone, and it must go through the Storage API
+(deleting `storage.objects` rows in SQL leaves the files behind).
 
 ## AI-ready extension points (not built)
 

@@ -38,6 +38,10 @@ way for them to take everything home.
 - Uploads that the queue (spec 13) is still working on are younger than 24 h
   or have a pending job; the job re-uploads if its object disappeared.
 
+> **Built 2026-12-24 (first half):** `0014_orphan_media.sql` lists and counts
+> only, by hand, with a 7-day grace so late sends are safe. The daily job and
+> the deleting wait for the owner to see the counts (docs/features/database-design.md).
+
 ### 3. Backups (owner decision D1)
 
 Supabase database backups don't include Storage files. Proposal: a weekly
