@@ -16,22 +16,22 @@ void main() {
     tester,
   ) async {
     await app.main();
-    await tester.pumpAndSettle();
+    await settle(tester);
     await skipFirstLaunch(tester);
     await beat(tester, 1500);
     expect(find.byType(StoryFeedPage), findsOneWidget);
 
     await tester.tap(find.text('Sitto Amina (sample)').first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await beat(tester);
 
     // A cut title opens the card; an uncut one does nothing.
     await tester.tap(find.byKey(const Key('card_title')).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await beat(tester);
 
     await tester.longPress(find.byKey(const Key('card_title')).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await beat(tester);
 
     await tester.tap(find.text('Play'));
@@ -39,14 +39,14 @@ void main() {
     await beat(tester);
 
     await tester.longPress(find.byKey(const Key('card_title')).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Open story'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(StoryPage), findsOneWidget);
     await beat(tester);
 
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(StoryFeedPage), findsOneWidget);
     await beat(tester, 1500);
   });

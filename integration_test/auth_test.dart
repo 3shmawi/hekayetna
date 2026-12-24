@@ -19,13 +19,15 @@ void main() {
       debugPrint('[it] before app.main');
       await app.main();
       debugPrint('[it] app.main returned');
-      await tester.pumpAndSettle();
-      debugPrint('[it] first pumpAndSettle done');
+      await settle(tester);
+      debugPrint('[it] first settle done');
       await skipFirstLaunch(tester);
       await beat(tester);
 
-      await tester.tap(find.byKey(const Key('home_settings_button')));
-      await tester.pumpAndSettle();
+      // The tab bar's Settings (home_v2 is on in dev builds).
+      await waitFor(tester, find.text('Settings'));
+      await tester.tap(find.text('Settings'));
+      await settle(tester);
       await beat(tester);
 
       await tester.scrollUntilVisible(
@@ -33,7 +35,7 @@ void main() {
         200,
       );
       await tester.tap(find.byKey(const Key('settings_account')));
-      await tester.pumpAndSettle();
+      await settle(tester);
       // Diagnostic: what is on screen if the sign-in view is missing.
       if (find.byType(SignInView).evaluate().isEmpty) {
         final texts = tester
@@ -61,7 +63,7 @@ void main() {
         const Offset(0, -120),
       );
       await tester.tap(find.byKey(const Key('sign_in_submit')));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byKey(const Key('sign_in_email')), findsOneWidget);
       await beat(tester, 1500);
     });

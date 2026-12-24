@@ -19,15 +19,16 @@ void main() {
       debugPrint('[it] before app.main');
       await app.main();
       debugPrint('[it] app.main returned');
-      await tester.pumpAndSettle();
-      debugPrint('[it] first pumpAndSettle done');
+      await settle(tester);
+      debugPrint('[it] first settle done');
       await skipFirstLaunch(tester);
       await beat(tester, 1500);
 
       expect(find.byType(StoryFeedPage), findsOneWidget);
 
+      await waitFor(tester, find.text('Settings'));
       await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await beat(tester);
 
       expect(find.byType(SettingsView), findsOneWidget);
@@ -35,10 +36,10 @@ void main() {
 
       // Language: the row opens a sheet; Arabic turns the app right-to-left.
       await tester.tap(find.byKey(const Key('settings_language')));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await beat(tester);
       await tester.tap(find.byKey(const Key('settings_choice_2')));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(
         Directionality.of(tester.element(find.byType(SettingsView))),
         TextDirection.rtl,

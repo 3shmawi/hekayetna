@@ -16,30 +16,30 @@ void main() {
     tester,
   ) async {
     await app.main();
-    await tester.pumpAndSettle();
+    await settle(tester);
     await skipFirstLaunch(tester);
     // The Family tab opens the tree itself (no list-or-tree toggle).
     await tester.tap(find.text('Family').last);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(FamilyTreeCanvas), findsOneWidget);
     await beat(tester);
 
     await tester.tap(find.byTooltip('Zoom out'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byTooltip('Show the whole family'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await beat(tester);
 
     await tester.tap(find.textContaining('Sitto Amina').first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Play all'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await beat(tester);
 
     await tester.longPress(find.textContaining('Mama').first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.textContaining('Record'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(RecordPage), findsOneWidget);
     await beat(tester, 1500);
   });

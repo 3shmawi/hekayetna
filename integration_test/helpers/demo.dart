@@ -12,17 +12,51 @@ Future<void> beat(WidgetTester tester, [int milliseconds = 900]) async {
   await Future<void>.delayed(Duration(milliseconds: milliseconds));
 }
 
+/// Lets the screen finish what it is doing: pumps until no frame is waiting,
+/// or for [atMost]. Use it instead of `pumpAndSettle`, which waits for ever
+/// (10 minutes on a device) on Home, where the Record button's ring breathes
+/// without end.
+Future<void> settle(
+  WidgetTester tester, {
+  Duration atMost = const Duration(seconds: 2),
+}) async {
+  const step = Duration(milliseconds: 100);
+  var waited = Duration.zero;
+  do {
+    await tester.pump(step);
+    waited += step;
+  } while (tester.binding.hasScheduledFrame && waited < atMost);
+}
+
+/// Pumps until [finder] is on screen, for start-up and slow simulators.
+/// Fails with a normal "not found" when it never comes.
+Future<void> waitFor(
+  WidgetTester tester,
+  Finder finder, {
+  Duration atMost = const Duration(seconds: 30),
+}) async {
+  const step = Duration(milliseconds: 100);
+  var waited = Duration.zero;
+  while (finder.evaluate().isEmpty && waited < atMost) {
+    await tester.pump(step);
+    waited += step;
+  }
+  expect(finder, findsWidgets);
+}
+
 /// Gets past first-launch screens so every flow starts on home: the
 /// welcome step (onboarding step 0 has only a start button), the
 /// onboarding pages' skip button, and the usage-data question (only
 /// shown when the env file has an analytics key). Call it right after
-/// `app.main()` + `pumpAndSettle()`.
+/// `app.main()` + [settle].
 Future<void> skipFirstLaunch(WidgetTester tester) async {
   for (final key in ['onboarding_next', 'onboarding_skip', 'consent_deny']) {
     final button = find.byKey(Key(key));
     if (button.evaluate().isEmpty) continue;
+    await tester.ensureVisible(button);
+    await settle(tester);
     await tester.tap(button);
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 }
 
