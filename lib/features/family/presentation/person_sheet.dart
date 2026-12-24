@@ -15,6 +15,7 @@ import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
+import 'package:family_stories/features/stories/presentation/keep_person_switch.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -173,7 +174,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
                 ? null
                 : () {
                     unawaited(Analytics.capture('person_play_all'));
-                    unawaited(player.playQueue(mine));
+                    unawaited(player.playQueue(mine, from: 'person'));
                     Navigator.of(context).pop();
                   },
           ),
@@ -185,6 +186,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             onPressed: () => Navigator.of(context).pop(PersonAction.record),
           ),
         ),
+        KeepPersonSwitch(personId: person.id),
         if (topics.isNotEmpty) ...[
           SizedBox(height: AppDimens.lg),
           AppSectionLabel(l10n.personTopics),
@@ -228,7 +230,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             meta: s.topic == null ? null : topicLabel(l10n, s.topic!),
             duration: _mmss(s.durationSeconds),
             playLabel: l10n.storyPlay,
-            onPlay: () => unawaited(player.playStory(s)),
+            onPlay: () => unawaited(player.playStory(s, from: 'person')),
           ),
         if (mine.isEmpty) ...[
           Padding(

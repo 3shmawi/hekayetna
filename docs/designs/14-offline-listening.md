@@ -1,6 +1,6 @@
 # Spec 14 · Listen anywhere: an audio library on the phone
 
-Status: ready for review · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
+Status: built 2026-12-24 behind `audio_cache`, not yet checked on devices (see "Deviations") · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
 PR title: `feat: stories play offline — a recorder-style library on the phone`
 Branch: `feat/14-offline-listening` · Depends on: 12, 13 · Flag: `audio_cache`
 
@@ -111,3 +111,30 @@ hears buffering. Families also want "keep Sitto's stories on my phone".
 
 `audio_cached` {source, bytes_bucket}, `audio_cache_evicted` {count_bucket},
 `audio_pinned` {scope: story|person|all}, `story_played` {from, local: bool}.
+
+## Deviations
+
+- **AC-6 deferred: no background playback or lock-screen controls.** It needs
+  the `FOREGROUND_SERVICE_MEDIA_PLAYBACK` permission with a Play Console
+  declaration by the owner, an exported media service (the security rule
+  allows only the launcher activity) and device testing. No package was
+  added and no manifest permission changed.
+- AC-0b (start within 1 s on 4G) was not measured; nothing was run on a
+  device, so real downloads, airplane mode and iOS file protection are
+  untested there.
+- The design canvas (`R7Offline`) was not opened; the screens follow this
+  text and the existing components. **On this phone** is a chip at the end of
+  the people rail (the rail has no overflow menu) and filters whether online
+  or not.
+- Automatic downloads never remove older ones to make room: when the limit
+  is full, new stories arrive only by playing or keeping them.
+- A story removed with **Remove from this phone** or **Remove downloaded
+  stories** isn't downloaded again by itself until it is played or kept.
+- "Remove from this phone" isn't offered for a story kept through its person
+  or **Keep everything**, nor for your own recordings.
+- The card icon and menu are on the new Home (`home_v2`), not the old feed or
+  search results.
+- A corrupt file is found when loading or playing fails; files are checked by
+  size only (no hash).
+- The privacy policy (AC-7) is not updated: the repository has no `website/`.
+

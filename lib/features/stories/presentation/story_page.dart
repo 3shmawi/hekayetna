@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
@@ -10,6 +11,7 @@ import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/stories/data/listening_store.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/visibility_sentence.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
@@ -90,7 +92,18 @@ class _Loaded extends ConsumerWidget {
       familyCount: members.length,
     );
 
+    final resumeFrom = resumePoint(
+      ref.watch(resumePositionProvider(story.id)).value,
+      Duration(seconds: story.durationSeconds),
+    );
+
     return StoryView(
+      resumeFrom: resumeFrom,
+      onContinue: resumeFrom == null
+          ? null
+          : () => unawaited(
+              controller.playStory(story, from: 'story', at: resumeFrom),
+            ),
       story: story,
       player: player,
       narratorName: narrator.isEmpty ? s.feedNarratorFallback : narrator.first,
@@ -113,7 +126,7 @@ class _Loaded extends ConsumerWidget {
       onToggle: () => unawaited(
         player.storyId == story.id
             ? controller.toggle()
-            : controller.playStory(story),
+            : controller.playStory(story, from: 'story'),
       ),
       onSeek: (to) {
         if (player.storyId == story.id) unawaited(controller.seek(to));

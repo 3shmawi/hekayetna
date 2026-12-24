@@ -17,6 +17,7 @@ import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/presentation/people_members_view.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:family_stories/features/photos/data/models.dart';
+import 'package:family_stories/features/stories/presentation/keep_person_switch.dart';
 import 'package:family_stories/features/stories/presentation/no_space_view.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -197,6 +198,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                   ),
                 ),
               ],
+              KeepPersonSwitch(personId: person.id),
               SizedBox(height: AppDimens.lg),
               AppButton.secondary(
                 onPressed: () => _editPerson(

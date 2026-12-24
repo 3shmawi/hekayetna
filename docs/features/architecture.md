@@ -3,7 +3,8 @@
 Status (2026-12-24): **spec 12 is built** — stories and family can be read
 from the phone and synced, behind the `local_first` flag (on in dev and
 staging, off in prod until a week in staging). Spec 13 is built behind
-`fast_send`; with it off, media is still as below ("What exists"). Before spec 12 the app was network-first.
+`fast_send`; with it off, media is still as below ("What exists"). Spec 14 is built
+behind `audio_cache`. Before spec 12 the app was network-first.
 **Plan v2** moves the app to local-first data and a background media
 pipeline: decision in [ADR 0002](../decisions/0002-local-first-and-fast-media.md),
 built by specs 12–18 (`docs/designs/README.md` → "Plan v2"). Update this
@@ -38,7 +39,7 @@ Plan v2 adds (each in its spec's PR): `drift` + `drift_flutter` (12),
 
 With `local_first` on (read once at start-up; never in demo mode):
 
-- `lib/core/local_db/`: drift database `<app support>/local/`, schema v2 since spec 13.
+- `lib/core/local_db/`: drift database `<app support>/local/`, schema v3 since spec 14.
   One table of JSON rows (kind, id, space, manifest stamp, body), an outbox,
   a meta table (whose data, last pull) and listening positions.
   `LocalStore` is the only reader and writer and announces what changed.
@@ -75,6 +76,21 @@ and on reconnect by `SyncTriggers`), `AudioCompressor` (platform channel
 the network). The queue writes the story row itself, after draining the
 outbox. Providers: `lib/app/transfer_providers.dart`. The package needs
 iOS 14 (the app's minimum moved from 13).
+
+## Offline listening (spec 14, built 2026-12-24)
+
+With `audio_cache` on (needs `local_first`; on in dev and staging):
+
+- `lib/core/media/audio_library.dart`: `AudioLibrary` keeps stories on the
+  phone. It downloads what is played, new and kept stories (two at a time),
+  checks each file's size, evicts, and deletes on access loss.
+- `download_plan.dart` and `eviction_plan.dart`: the two decisions, pure.
+- `audio_downloader.dart`: `background_downloader` `DownloadTask`, group
+  `story-audio`, task id `audio-<story id>`, into `<story id>.part`.
+- `lib/app/audio_providers.dart`: the library, the shelf the screens read,
+  and resume positions (`ListeningStore`, table `listening`).
+- A successful sync (`SyncEngine.completed`) and Wi-Fi coming back
+  (`connectionKindProvider`) start the automatic downloads.
 
 ## Target (plan v2)
 

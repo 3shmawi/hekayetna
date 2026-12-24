@@ -7,6 +7,7 @@ also a deep link.
 |---|---|
 | `/` | Home |
 | `/settings` | Settings |
+| `/settings/storage` | Storage: space used, limit, automatic downloads. Takes no parameters; opens Settings while the `audio_cache` flag is off or nobody is signed in |
 | `/sign-in` | Sign in / create account (`?from=<path inside the app>`) |
 | `/account` | Account — signed-in only |
 | `/new-password` | Set a new password after a reset link — signed-in only |

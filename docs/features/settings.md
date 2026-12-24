@@ -13,6 +13,12 @@ an icon, its label at the start, the current value at the end and a chevron
 - **Appearance:** Language and Theme show the current choice and open a
   sheet to pick (`showSettingsChoice`, `SettingsChoiceRow` with a check).
   Closing the sheet changes nothing.
+- **Storage** (only with the `audio_cache` flag, spec 14): opens
+  `/settings/storage` (`storage_page.dart` / `storage_view.dart`): space
+  used, the limit (500 MB, 1 GB default, 2 GB, 5 GB), Keep everything,
+  Download automatically (Wi-Fi default, Wi-Fi and mobile data, Never) and
+  Remove downloaded stories (asks once). Limit and policy are saved on the
+  device; Keep everything is a pin in the local database.
 - **About:** the version (reads left to right in Arabic too, `1.2.3 (45)`),
   the privacy policy and terms (the `website/` pages, `LegalLinks` in
   `lib/core/legal/legal_links.dart`; hidden until the website has an https

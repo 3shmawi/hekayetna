@@ -119,6 +119,16 @@ abstract final class AdaptiveIcons {
   static IconData info(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.info_circle : Icons.info_outline;
 
+  /// A story kept on the phone: an arrow down to a line.
+  static IconData onPhone(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.arrow_down_to_line
+      : Icons.download_outlined;
+
+  /// Settings › Storage.
+  static IconData storage(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.tray_arrow_down
+      : Icons.sd_storage_outlined;
+
   /// The update sheet / forced-update screen.
   static IconData update(BuildContext context) => context.isCupertino
       ? CupertinoIcons.arrow_down_circle

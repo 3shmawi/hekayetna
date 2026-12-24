@@ -1,5 +1,7 @@
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/core/auth/auth.dart';
+import 'package:family_stories/core/media/audio_library.dart';
 import 'package:family_stories/core/router/app_redirect.dart';
 import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/router/not_found_page.dart';
@@ -9,6 +11,10 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
+import 'package:family_stories/features/settings/data/settings_repository.dart';
+import 'package:family_stories/features/settings/presentation/settings_controller.dart';
+import 'package:family_stories/features/settings/presentation/settings_page.dart';
+import 'package:family_stories/features/settings/presentation/storage_page.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/features/stories/presentation/story_search_page.dart';
@@ -17,21 +23,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/fake_library.dart';
 
 /// Deep links are untrusted input: unknown or crafted paths must land on a
 /// safe screen, never crash or open something unexpected.
 void main() {
-  setUp(() => demoModeSignedInOverride = false);
+  late SettingsRepository settings;
+
+  setUp(() async {
+    demoModeSignedInOverride = false;
+    SharedPreferences.setMockInitialValues({});
+    settings = SettingsRepository(await SharedPreferences.getInstance());
+  });
   tearDown(() => demoModeSignedInOverride = null);
 
-  Future<void> pumpRouter(WidgetTester tester) async {
+  Future<void> pumpRouter(WidgetTester tester, {FakeLibrary? library}) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [draftStoreProvider.overrideWithValue(MemoryDraftStore())],
+        overrides: [
+          draftStoreProvider.overrideWithValue(MemoryDraftStore()),
+          settingsRepositoryProvider.overrideWithValue(settings),
+          if (library != null) audioLibraryProvider.overrideWithValue(library),
+        ],
         child: AppUi.testWrap(
           ScreenUtilInit(
             designSize: AppDimens.designSize,
@@ -138,6 +157,38 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(StoryFeedPage), findsOneWidget, reason: from);
       }
+    });
+
+    testWidgets('storage opens settings while the feature is off', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'user-1');
+      await pumpRouter(tester);
+
+      for (final path in [
+        '/settings/storage',
+        '/settings/storage?redirect=https://evil.example.com',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsPage), findsOneWidget, reason: path);
+        expect(find.byType(StoragePage), findsNothing, reason: path);
+      }
+    });
+
+    testWidgets('storage opens when on; crafted paths do not', (tester) async {
+      await pumpRouter(tester, library: FakeLibrary(const AudioShelf()));
+
+      appRouter.go('/settings/storage?limit=999999&from=//evil.example.com');
+      await tester.pumpAndSettle();
+      expect(find.byType(StoragePage), findsOneWidget);
+
+      appRouter.go('/settings/storage/../../account');
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInPage), findsOneWidget);
+      appRouter.go('/settings/storage/delete');
+      await tester.pumpAndSettle();
+      expect(find.byType(NotFoundPage), findsOneWidget);
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:family_stories/core/di/dependencies.dart';
+import 'package:family_stories/core/media/download_plan.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +32,12 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setShowPrompts({required bool value}) =>
       _update(state.copyWith(showPrompts: value));
+
+  void setStorageLimit(StorageLimit limit) =>
+      _update(state.copyWith(storageLimit: limit));
+
+  void setDownloadPolicy(DownloadPolicy policy) =>
+      _update(state.copyWith(downloadPolicy: policy));
 
   void _update(AppSettings next) {
     if (next == state) return;

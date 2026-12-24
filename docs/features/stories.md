@@ -87,3 +87,44 @@ and sending or offline card states are out of scope (specs 12-14).
   rail, and a quick menu on long press.
 - Caption (AR, Egyptian): الشاشة الرئيسية الجديدة لحكايتنا: كروت زجاجية، شريط للعيلة، وقايمة سريعة لما تدوس ضغطة طويلة.
 - Hashtags: #Hekayetna #FamilyStories #Flutter #BuildInPublic
+
+## Listen anywhere (spec 14)
+Behind the `audio_cache` flag (needs `local_first`; on in dev and staging).
+Flag off: nothing below shows or happens.
+
+- Playing a story that isn't on the phone streams it and downloads it at the
+  same time (any connection). The next play is from the phone.
+- New and kept stories download by themselves: newest first, two at a time,
+  up to 100 MB per run, following **Download automatically** and never past
+  the storage limit (kept ones are not held by the limit).
+- Above the limit the least recently played downloads are removed. Own
+  recordings and kept stories never are.
+- A card shows an icon when its audio is on the phone. The preview offers
+  **Keep on this phone** / **Remove from this phone**; a person has **Keep
+  their stories on this phone**; Home's rail ends with an **On this phone**
+  chip; Settings has **Storage** (see [settings.md](settings.md)).
+- The story page offers **Continue from 4:51** when the last listen stopped
+  after 5 s and more than 30 s before the end. The position is saved at
+  pause, stop, story change, every 10 s and when the app is left.
+- Not built: lock-screen controls and background playback (spec "Deviations").
+
+Code: `lib/core/media/` (`audio_library.dart`, `download_plan.dart`,
+`eviction_plan.dart`, `audio_downloader.dart`), `lib/app/audio_providers.dart`.
+
+**Analytics**: `audio_cached` {source: played/auto, bytes_bucket},
+`audio_cache_evicted` {count_bucket}, `audio_pinned` {scope},
+`story_played` {from: home/story/person/other, local}. With the flag on the
+player is the only sender of `story_played`. No names, titles or ids.
+
+**Tests**: `test/core/media/`, `test/features/stories/player/audio_player_offline_test.dart`,
+`test/features/stories/presentation/offline_ui_test.dart`,
+`test/features/settings/presentation/storage_screen_test.dart`,
+`test/golden/offline_golden_test.dart`, `integration_test/offline_test.dart`.
+
+**Demo & post (spec 14)**
+- Hook: "Sitto's stories, even with no internet."
+- Scenario: play a story, see it stay on the phone, keep it, filter "On this
+  phone", open Storage (`integration_test/offline_test.dart`).
+- Caption (EN): Press play once and the story stays with you, online or not.
+- Caption (AR, Egyptian): شغّل الحكاية مرة وهتفضل معاك، بالنت أو من غيره.
+- Hashtags: #Hekayetna #FamilyStories #Flutter #BuildInPublic

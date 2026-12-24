@@ -1,3 +1,4 @@
+import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_motion.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
@@ -34,8 +35,12 @@ class VoiceStrip extends StatefulWidget {
     this.isLoading = false,
     this.showRing = false,
     this.ring,
+    this.onPhone = false,
     super.key,
   });
+
+  /// The audio is on this phone: a small icon after the time (spec 14).
+  final bool onPhone;
 
   final int durationSeconds;
 
@@ -170,6 +175,16 @@ class _VoiceStripState extends State<VoiceStrip>
               ),
               SizedBox(width: AppDimens.cardGapH),
               time,
+              if (widget.onPhone) ...[
+                SizedBox(width: AppDimens.xs),
+                Icon(
+                  AdaptiveIcons.onPhone(context),
+                  key: const Key('on_phone_icon'),
+                  size: AppDimens.iconSm,
+                  color: context.hk.inkSoft,
+                  semanticLabel: s.onThisPhone,
+                ),
+              ],
               SizedBox(width: AppDimens.stripPad),
             ],
           ),

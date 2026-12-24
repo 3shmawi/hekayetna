@@ -53,9 +53,12 @@ class LocalStore {
   void addStoryRemovalListener(Future<void> Function(Set<String>? ids) l) =>
       _storyRemovals.add(l);
 
+  void removeStoryRemovalListener(Future<void> Function(Set<String>? ids) l) =>
+      _storyRemovals.remove(l);
+
   Future<void> _storiesRemoved(Set<String>? ids) async {
     if (ids != null && ids.isEmpty) return;
-    for (final listener in _storyRemovals) {
+    for (final listener in List.of(_storyRemovals)) {
       try {
         await listener(ids);
       } on Object catch (error, stackTrace) {
@@ -309,7 +312,8 @@ class LocalStore {
           await _db.delete(_db.outboxEntries).go() +
           await _db.delete(_db.listening).go() +
           await _db.delete(_db.transfers).go() +
-          await _db.delete(_db.audioFiles).go();
+          await _db.delete(_db.audioFiles).go() +
+          await _db.delete(_db.audioPins).go();
       // Announced only when something is different: a screen that syncs
       // for a missing story would otherwise reload and sync for ever.
       changed = first || removed > 0;

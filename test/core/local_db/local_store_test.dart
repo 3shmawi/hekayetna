@@ -247,11 +247,11 @@ void main() {
     expect(await store.hasPulled(), isFalse);
   });
 
-  test('schema v2 created from scratch matches the tables (AC-7)', () async {
+  test('schema v3 created from scratch matches the tables (AC-7)', () async {
     final db = LocalDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
     await db.validateDatabaseSchema();
   });
 
@@ -274,6 +274,7 @@ void main() {
         );
     await db.customStatement('DROP TABLE transfers');
     await db.customStatement('DROP TABLE audio_files');
+    await db.customStatement('DROP TABLE audio_pins');
     await db.customStatement('PRAGMA user_version = 1');
     await db.close();
 
@@ -286,5 +287,55 @@ void main() {
     expect(await db.select(db.transfers).get(), isEmpty);
     expect(await db.select(db.audioFiles).get(), isEmpty);
     await db.validateDatabaseSchema();
+  });
+
+  test('upgrading from v2 keeps the audio files and adds the pins', () async {
+    // Arrange: a version 2 file, which had no pins.
+    final dir = Directory.systemTemp.createTempSync('migration_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    var db = LocalDatabase(NativeDatabase(file));
+    await db
+        .into(db.audioFiles)
+        .insert(
+          AudioFilesCompanion.insert(
+            storyId: 's1',
+            path: 'audio/s1.m4a',
+            bytes: 3,
+            source: 'own',
+            createdAt: 1,
+          ),
+        );
+    await db.customStatement('DROP TABLE audio_pins');
+    await db.customStatement('PRAGMA user_version = 2');
+    await db.close();
+
+    // Act
+    db = LocalDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    // Assert
+    expect((await db.select(db.audioFiles).get()).single.storyId, 's1');
+    expect(await db.select(db.audioPins).get(), isEmpty);
+    await db.validateDatabaseSchema();
+  });
+
+  test('wipe and a lost family both forget the pins', () async {
+    Future<void> pin() => store.database
+        .into(store.database.audioPins)
+        .insert(
+          AudioPinsCompanion.insert(scope: 'all', targetId: '', createdAt: 1),
+        );
+    Future<int> pins() async =>
+        (await store.database.select(store.database.audioPins).get()).length;
+
+    await pin();
+    await store.wipe();
+    final afterWipe = await pins();
+    await pin();
+    await store.applyNoSpace();
+
+    expect(afterWipe, 0);
+    expect(await pins(), 0);
   });
 }

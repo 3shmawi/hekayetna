@@ -48,10 +48,14 @@ class _Player extends AudioPlayerController {
   @override
   PlayerState build() => const PlayerState();
   @override
-  Future<void> playQueue(List<Story> stories) async =>
+  Future<void> playQueue(List<Story> stories, {String from = 'other'}) async =>
       queued.addAll(stories.map((s) => s.id));
   @override
-  Future<void> playStory(Story story) async => played.add(story.id);
+  Future<void> playStory(
+    Story story, {
+    String from = 'other',
+    Duration at = Duration.zero,
+  }) async => played.add(story.id);
 }
 
 void main() {

@@ -26,7 +26,7 @@ The access tests are `supabase/tests/family_access.test.sql` and
   takes their access away; a family story that stays a family story keeps
   its original snapshot.
 
-## On the device (schema v2)
+## On the device (schema v3)
 
 The drift database (`lib/core/local_db/`) is not the server schema. Version 1
 (spec 12) has `local_rows`, `outbox_entries`, `sync_meta` and `listening`.
@@ -36,6 +36,18 @@ Version 2 (spec 13) adds, with an upgrade that keeps version 1 data:
 |---|---|---|
 | `transfers` | story being sent | story_id (key), draft_id (unique), space_id, story (JSON), wav_path, file_path, content_type, bytes, storage_path, compressed, stage, attempts, next_try_at, last_error_kind, reuploaded, created_at, updated_at |
 | `audio_files` | audio file kept | story_id (key), path, bytes, source (`own`/`downloaded`), pinned, last_played_at, created_at |
+
+Version 3 (spec 14) adds `audio_pins`, emptied with the rest:
+
+| Table | One row per | Columns |
+|---|---|---|
+| `audio_pins` | thing to keep on the phone | scope (`story`/`person`/`all`), target_id (`''` for `all`), created_at; key (scope, target_id) |
+
+Whether a downloaded file is kept is computed from `audio_pins` alone;
+`audio_files.pinned` only marks the member's own recordings. `listening`
+now holds resume positions, and `sync_meta` keys `audio_skip:<story id>`
+mark stories the member removed, so they aren't downloaded again by
+themselves.
 
 Paths are relative to the app support directory (the iOS container moves
 between updates). No URL or token is stored. No server change.

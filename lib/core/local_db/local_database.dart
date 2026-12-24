@@ -114,6 +114,22 @@ class AudioFiles extends Table {
   Set<Column<Object>> get primaryKey => {storyId};
 }
 
+/// What the member asked to keep on this phone (spec 14). Whether a
+/// downloaded file is kept is read from here alone, never from
+/// `audio_files.pinned` (that column only marks the member's own recordings).
+@DataClassName('AudioPinRow')
+class AudioPins extends Table {
+  /// `story`, `person` or `all`.
+  TextColumn get scope => text()();
+
+  /// The story or person id; empty for `all`.
+  TextColumn get targetId => text()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {scope, targetId};
+}
+
 /// The on-device database (ADR 0002). It only ever holds what the server
 /// returned to the signed-in member, and is emptied when they sign out.
 @DriftDatabase(
@@ -124,6 +140,7 @@ class AudioFiles extends Table {
     Listening,
     Transfers,
     AudioFiles,
+    AudioPins,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -158,7 +175,7 @@ class LocalDatabase extends _$LocalDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -169,6 +186,8 @@ class LocalDatabase extends _$LocalDatabase {
         await m.createTable(transfers);
         await m.createTable(audioFiles);
       }
+      // v3 (spec 14): what to keep on the phone.
+      if (from < 3) await m.createTable(audioPins);
     },
   );
 }

@@ -1,13 +1,16 @@
 import 'dart:async';
 
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/media/transfer_queue.dart';
+import 'package:family_stories/core/network/connectivity.dart';
 import 'package:family_stories/core/network/connectivity_provider.dart';
 import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/sync/outbox_op.dart';
 import 'package:family_stories/core/sync/sync_engine.dart';
 import 'package:family_stories/core/ui/app_message.dart';
+import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +36,7 @@ class _SyncTriggersState extends ConsumerState<SyncTriggers> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _sync);
+    _lifecycle = AppLifecycleListener(onResume: _sync, onPause: _leave);
   }
 
   @override
@@ -41,6 +44,12 @@ class _SyncTriggersState extends ConsumerState<SyncTriggers> {
     _lifecycle.dispose();
     unawaited(_refused?.cancel());
     super.dispose();
+  }
+
+  /// Where the member stopped, in case the app is not opened again.
+  void _leave() {
+    if (ref.read(audioLibraryProvider) == null) return;
+    ref.read(audioPlayerControllerProvider.notifier).savePosition();
   }
 
   void _sync() {
@@ -89,6 +98,18 @@ class _SyncTriggersState extends ConsumerState<SyncTriggers> {
           (_) => unawaited(queue.resume()),
         );
       }
+    }
+    // Watched so it hears the engine's first run.
+    final library = engine == null ? null : ref.watch(audioLibraryProvider);
+    if (library != null) {
+      ref.listen(connectionKindProvider, (previous, next) {
+        final before = previous?.value;
+        if (before != null &&
+            before != ConnectionKind.wifi &&
+            next.value == ConnectionKind.wifi) {
+          unawaited(library.afterSync());
+        }
+      });
     }
     if (engine != null) {
       ref.listen(onlineProvider, (previous, next) {

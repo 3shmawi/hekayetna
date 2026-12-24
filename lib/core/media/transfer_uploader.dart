@@ -73,7 +73,10 @@ class BackgroundUploader implements Uploader {
   @override
   Stream<UploadEvent> get events => _events.stream;
 
-  void _register() {
+  /// Call at start-up, before anything reconciles: the package hands over
+  /// missed updates once, for all groups, and drops those of a group nobody
+  /// listens to yet.
+  void register() {
     if (_registered) return;
     _registered = true;
     _downloader.registerCallbacks(
@@ -180,7 +183,7 @@ class BackgroundUploader implements Uploader {
     required String url,
     required String contentType,
   }) async {
-    _register();
+    register();
     _ended.remove(storyId);
     final task = await taskFor(
       storyId: storyId,
@@ -197,21 +200,21 @@ class BackgroundUploader implements Uploader {
 
   @override
   Future<void> cancel(String storyId) async {
-    _register();
+    register();
     await _downloader.cancelTaskWithId(storyId);
     _ended.remove(storyId);
   }
 
   @override
   Future<void> cancelAll() async {
-    _register();
+    register();
     await _downloader.cancelAll(group: group);
     _ended.clear();
   }
 
   @override
   Future<Map<String, UploadOutcome>> reconcile() async {
-    _register();
+    register();
     await _downloader.resumeFromBackground();
     final running = await _downloader.allTaskIds(group: group);
     return {..._ended, for (final id in running) id: UploadOutcome.running};

@@ -2981,6 +2981,273 @@ class AudioFilesCompanion extends UpdateCompanion<AudioFileRow> {
   }
 }
 
+class $AudioPinsTable extends AudioPins
+    with TableInfo<$AudioPinsTable, AudioPinRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioPinsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _scopeMeta = const VerificationMeta('scope');
+  @override
+  late final GeneratedColumn<String> scope = GeneratedColumn<String>(
+    'scope',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [scope, targetId, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_pins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioPinRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('scope')) {
+      context.handle(
+        _scopeMeta,
+        scope.isAcceptableOrUnknown(data['scope']!, _scopeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {scope, targetId};
+  @override
+  AudioPinRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioPinRow(
+      scope: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AudioPinsTable createAlias(String alias) {
+    return $AudioPinsTable(attachedDatabase, alias);
+  }
+}
+
+class AudioPinRow extends DataClass implements Insertable<AudioPinRow> {
+  /// `story`, `person` or `all`.
+  final String scope;
+
+  /// The story or person id; empty for `all`.
+  final String targetId;
+  final int createdAt;
+  const AudioPinRow({
+    required this.scope,
+    required this.targetId,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['scope'] = Variable<String>(scope);
+    map['target_id'] = Variable<String>(targetId);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  AudioPinsCompanion toCompanion(bool nullToAbsent) {
+    return AudioPinsCompanion(
+      scope: Value(scope),
+      targetId: Value(targetId),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AudioPinRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioPinRow(
+      scope: serializer.fromJson<String>(json['scope']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'scope': serializer.toJson<String>(scope),
+      'targetId': serializer.toJson<String>(targetId),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  AudioPinRow copyWith({String? scope, String? targetId, int? createdAt}) =>
+      AudioPinRow(
+        scope: scope ?? this.scope,
+        targetId: targetId ?? this.targetId,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  AudioPinRow copyWithCompanion(AudioPinsCompanion data) {
+    return AudioPinRow(
+      scope: data.scope.present ? data.scope.value : this.scope,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioPinRow(')
+          ..write('scope: $scope, ')
+          ..write('targetId: $targetId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(scope, targetId, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioPinRow &&
+          other.scope == this.scope &&
+          other.targetId == this.targetId &&
+          other.createdAt == this.createdAt);
+}
+
+class AudioPinsCompanion extends UpdateCompanion<AudioPinRow> {
+  final Value<String> scope;
+  final Value<String> targetId;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const AudioPinsCompanion({
+    this.scope = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioPinsCompanion.insert({
+    required String scope,
+    required String targetId,
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : scope = Value(scope),
+       targetId = Value(targetId),
+       createdAt = Value(createdAt);
+  static Insertable<AudioPinRow> custom({
+    Expression<String>? scope,
+    Expression<String>? targetId,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (scope != null) 'scope': scope,
+      if (targetId != null) 'target_id': targetId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioPinsCompanion copyWith({
+    Value<String>? scope,
+    Value<String>? targetId,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return AudioPinsCompanion(
+      scope: scope ?? this.scope,
+      targetId: targetId ?? this.targetId,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (scope.present) {
+      map['scope'] = Variable<String>(scope.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioPinsCompanion(')
+          ..write('scope: $scope, ')
+          ..write('targetId: $targetId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -2990,6 +3257,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $ListeningTable listening = $ListeningTable(this);
   late final $TransfersTable transfers = $TransfersTable(this);
   late final $AudioFilesTable audioFiles = $AudioFilesTable(this);
+  late final $AudioPinsTable audioPins = $AudioPinsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3001,6 +3269,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     listening,
     transfers,
     audioFiles,
+    audioPins,
   ];
 }
 
@@ -4569,6 +4838,177 @@ typedef $$AudioFilesTableProcessedTableManager =
       AudioFileRow,
       PrefetchHooks Function()
     >;
+typedef $$AudioPinsTableCreateCompanionBuilder =
+    AudioPinsCompanion Function({
+      required String scope,
+      required String targetId,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$AudioPinsTableUpdateCompanionBuilder =
+    AudioPinsCompanion Function({
+      Value<String> scope,
+      Value<String> targetId,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$AudioPinsTableFilterComposer
+    extends Composer<_$LocalDatabase, $AudioPinsTable> {
+  $$AudioPinsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AudioPinsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $AudioPinsTable> {
+  $$AudioPinsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AudioPinsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $AudioPinsTable> {
+  $$AudioPinsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get scope =>
+      $composableBuilder(column: $table.scope, builder: (column) => column);
+
+  GeneratedColumn<String> get targetId =>
+      $composableBuilder(column: $table.targetId, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AudioPinsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $AudioPinsTable,
+          AudioPinRow,
+          $$AudioPinsTableFilterComposer,
+          $$AudioPinsTableOrderingComposer,
+          $$AudioPinsTableAnnotationComposer,
+          $$AudioPinsTableCreateCompanionBuilder,
+          $$AudioPinsTableUpdateCompanionBuilder,
+          (
+            AudioPinRow,
+            BaseReferences<_$LocalDatabase, $AudioPinsTable, AudioPinRow>,
+          ),
+          AudioPinRow,
+          PrefetchHooks Function()
+        > {
+  $$AudioPinsTableTableManager(_$LocalDatabase db, $AudioPinsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AudioPinsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AudioPinsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioPinsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> scope = const Value.absent(),
+                Value<String> targetId = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioPinsCompanion(
+                scope: scope,
+                targetId: targetId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String scope,
+                required String targetId,
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AudioPinsCompanion.insert(
+                scope: scope,
+                targetId: targetId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AudioPinsTable, AudioPinRow>(table),
+                  BaseReferences<_$LocalDatabase, $AudioPinsTable, AudioPinRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AudioPinsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $AudioPinsTable,
+      AudioPinRow,
+      $$AudioPinsTableFilterComposer,
+      $$AudioPinsTableOrderingComposer,
+      $$AudioPinsTableAnnotationComposer,
+      $$AudioPinsTableCreateCompanionBuilder,
+      $$AudioPinsTableUpdateCompanionBuilder,
+      (
+        AudioPinRow,
+        BaseReferences<_$LocalDatabase, $AudioPinsTable, AudioPinRow>,
+      ),
+      AudioPinRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -4585,4 +5025,6 @@ class $LocalDatabaseManager {
       $$TransfersTableTableManager(_db, _db.transfers);
   $$AudioFilesTableTableManager get audioFiles =>
       $$AudioFilesTableTableManager(_db, _db.audioFiles);
+  $$AudioPinsTableTableManager get audioPins =>
+      $$AudioPinsTableTableManager(_db, _db.audioPins);
 }

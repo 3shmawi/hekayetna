@@ -47,6 +47,10 @@ class HomeView extends StatefulWidget {
     this.onPlayingCardVisible,
     this.waitingIds = const {},
     this.sending = const {},
+    this.onPhoneIds = const {},
+    this.onPhoneOnly,
+    this.onToggleOnPhone,
+    this.keepOptions,
     super.key,
   });
 
@@ -94,6 +98,16 @@ class HomeView extends StatefulWidget {
 
   /// Stories being sent, by id (spec 13).
   final Map<String, CardSending> sending;
+
+  /// Stories whose audio is on this phone (spec 14).
+  final Set<String> onPhoneIds;
+
+  /// Whether only those are shown; null hides the chip.
+  final bool? onPhoneOnly;
+  final VoidCallback? onToggleOnPhone;
+
+  /// Whether the preview offers to keep a story or to remove it.
+  final ({bool keep, bool remove}) Function(Story story)? keepOptions;
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -214,8 +228,14 @@ class _HomeViewState extends State<HomeView> {
     }
     final s = context.l10n;
     final locale = Localizations.localeOf(context);
+    final onPhoneOnly = widget.onPhoneOnly ?? false;
     final sections = HomeSections.build(
-      stories: data,
+      stories: onPhoneOnly
+          ? [
+              for (final s in data)
+                if (widget.onPhoneIds.contains(s.id)) s,
+            ]
+          : data,
       lastVisit: widget.lastVisit,
       narratorId: widget.selectedNarratorId,
     );
@@ -243,6 +263,8 @@ class _HomeViewState extends State<HomeView> {
             people: rail,
             selectedId: widget.selectedNarratorId,
             onSelect: widget.onPerson,
+            onPhoneOnly: widget.onPhoneOnly,
+            onToggleOnPhone: widget.onToggleOnPhone,
           ),
         ),
       ),
@@ -252,7 +274,7 @@ class _HomeViewState extends State<HomeView> {
           delegate: SliverChildListDelegate([
             if (shown == 0)
               EmptyView(
-                message: s.noStoriesBody,
+                message: onPhoneOnly ? s.nothingOnPhone : s.noStoriesBody,
                 icon: AdaptiveIcons.stories(context),
               ),
             if (hasNew) ...[
@@ -312,6 +334,7 @@ class _HomeViewState extends State<HomeView> {
       key: isThis ? _playingKey : ValueKey(story.id),
       title: story.title,
       sending: widget.sending[story.id],
+      onPhone: widget.onPhoneIds.contains(story.id),
       narratorName: narrator,
       subtitle: subtitle,
       durationSeconds: story.durationSeconds,
@@ -342,6 +365,7 @@ class _HomeViewState extends State<HomeView> {
     List<CardPerson> people,
   ) async {
     widget.onPreviewOpened?.call(via);
+    final keep = widget.keepOptions?.call(story);
     final action = await showStoryPreview(
       context,
       StoryPreviewData(
@@ -351,6 +375,8 @@ class _HomeViewState extends State<HomeView> {
             '${homeDuration(context, story.durationSeconds)}',
         title: story.title,
         people: people,
+        canKeep: keep?.keep ?? false,
+        canRemove: keep?.remove ?? false,
         isCreator:
             widget.currentUserId != null &&
             story.createdBy == widget.currentUserId,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/router/app_redirect.dart';
@@ -20,6 +21,7 @@ import 'package:family_stories/features/recording/presentation/continue_recordin
 import 'package:family_stories/features/recording/presentation/record_page.dart';
 import 'package:family_stories/features/recording/presentation/save_story_page.dart';
 import 'package:family_stories/features/settings/presentation/settings_page.dart';
+import 'package:family_stories/features/settings/presentation/storage_page.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/mini_player.dart';
@@ -162,6 +164,19 @@ final appRouter = GoRouter(
       path: AppRoutes.settings,
       name: 'settings',
       builder: (context, state) => const SettingsPage(),
+      routes: [
+        GoRoute(
+          path: 'storage',
+          name: 'settings_storage',
+          // Only while stories are kept on the phone (flag `audio_cache`).
+          redirect: (context, state) =>
+              ProviderScope.containerOf(context).read(audioLibraryProvider) ==
+                  null
+              ? AppRoutes.settings
+              : null,
+          builder: (context, state) => const StoragePage(),
+        ),
+      ],
     ),
     GoRoute(
       path: AppRoutes.signIn,

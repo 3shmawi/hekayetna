@@ -33,6 +33,7 @@ class HomeStoryCard extends StatefulWidget {
     this.isLoading = false,
     this.onExpandedChanged,
     this.sending,
+    this.onPhone = false,
     super.key,
   });
 
@@ -62,6 +63,9 @@ class HomeStoryCard extends StatefulWidget {
 
   /// Set while the story is being sent (spec 13).
   final CardSending? sending;
+
+  /// Its audio is on this phone (spec 14).
+  final bool onPhone;
 
   @override
   State<HomeStoryCard> createState() => _HomeStoryCardState();
@@ -204,6 +208,7 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
           onPlay: widget.onPlay,
           showRing: widget.sending?.hasRing ?? false,
           ring: widget.sending?.ring,
+          onPhone: widget.onPhone,
         ),
         if (widget.sending case final sending?) ...[
           SizedBox(height: AppDimens.cardGap),

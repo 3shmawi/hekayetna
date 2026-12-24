@@ -26,6 +26,8 @@ class PeopleRail extends StatelessWidget {
     required this.people,
     required this.selectedId,
     required this.onSelect,
+    this.onPhoneOnly,
+    this.onToggleOnPhone,
     super.key,
   });
 
@@ -34,6 +36,11 @@ class PeopleRail extends StatelessWidget {
   /// The filtered person, or null for All.
   final String? selectedId;
   final ValueChanged<String?> onSelect;
+
+  /// The "On this phone" chip at the end of the rail (spec 14); null hides
+  /// it.
+  final bool? onPhoneOnly;
+  final VoidCallback? onToggleOnPhone;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +73,20 @@ class PeopleRail extends StatelessWidget {
                 selected: selectedId == p.id,
                 hasNew: p.hasNew,
                 onTap: () => onSelect(selectedId == p.id ? null : p.id),
+              ),
+            if (onPhoneOnly != null)
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: AppDimens.sm,
+                  top: AppDimens.sm,
+                ),
+                child: AppChip(
+                  key: const Key('rail_on_phone'),
+                  style: AppChipStyle.filter,
+                  label: s.onThisPhone,
+                  selected: onPhoneOnly!,
+                  onTap: () => onToggleOnPhone?.call(),
+                ),
               ),
           ],
         ),

@@ -10,6 +10,7 @@ abstract final class AppRoutes {
   static const record = '/record';
   static const family = '/family';
   static const settings = '/settings';
+  static const storage = '/settings/storage';
   static const signIn = '/sign-in';
   static const account = '/account';
   static const newPassword = '/new-password';

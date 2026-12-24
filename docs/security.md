@@ -109,7 +109,7 @@ Built (spec 12):
   returned to this member (family name and invite codes, members, people,
   relationships, stories and their recipients, photo details), the outbox of
   unsent changes and listening positions. No tokens: the session stays with
-  the Supabase client. No audio yet.
+  the Supabase client. Audio is in separate files (specs 13 and 14).
 - **Whose it is**: bound to one member. Another member signing in wipes it
   before anything is read; leaving or being removed from the family empties
   it at the next sync.
@@ -147,7 +147,25 @@ Built (spec 13, flag `fast_send`):
   the system can bind (`BIND_JOB_SERVICE`), and a receiver and provider
   that are not exported.
 
-Planned (specs 14–18): downloaded audio, notifications cleared on sign-out.
+Built (spec 14, flag `audio_cache`):
+
+- **Downloaded stories** are files in the same `<app support>/audio/`
+  directory: in the app sandbox, excluded from backups, iOS file protection
+  `completeUntilFirstUserAuthentication`, not separately encrypted.
+- **Only what the member may hear**: a file is registered only if its story
+  row is still on the phone, checked in the same database transaction. A
+  story that leaves the phone (revoked, deleted, other family) takes its
+  file with it and cancels its download; sign-out cancels all of them and
+  deletes the folder. A revoked share keeps playing from the phone until
+  the next sync, which is longer than a signed URL's 15 minutes.
+- **Signed download URLs** (15 minutes) are asked for right before each
+  download. The app never logs, stores or reports them. As for uploads,
+  `background_downloader`'s native store holds the URL while the task runs,
+  and its task database stays off.
+- Story ids name files only when they are plain (`[A-Za-z0-9_-]`); the file
+  extension is taken from the path only if it is plain too.
+
+Planned (specs 15–18): notifications cleared on sign-out.
 
 - **Notifications** show no names or titles on the lock screen unless the
   user turns names on (spec 15 D1); push payloads carry ids only (spec 17).

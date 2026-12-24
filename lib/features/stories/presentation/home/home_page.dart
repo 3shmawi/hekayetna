@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
+import 'package:family_stories/core/media/audio_library.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
@@ -44,6 +46,7 @@ class _HomePageState extends ConsumerState<HomePage>
   late final HomeVisitController _visit;
   late final PlayingCardVisible _cardVisible;
   String? _narratorId;
+  bool _onPhoneOnly = false;
   bool _away = false;
   bool _viewedReported = false;
 
@@ -119,6 +122,8 @@ class _HomePageState extends ConsumerState<HomePage>
           lastVisit != null && data.any((s) => s.createdAt.isAfter(lastVisit));
       unawaited(Analytics.capture('home_viewed', {'has_new': hasNew}));
     }
+    final library = ref.watch(audioLibraryProvider);
+    final shelf = ref.watch(audioShelfProvider)?.value;
     return HomeView(
       stories: stories,
       now: now,
@@ -139,6 +144,12 @@ class _HomePageState extends ConsumerState<HomePage>
         unawaited(Analytics.capture('home_person_filtered'));
       },
       onPlay: _play,
+      onPhoneIds: shelf?.onPhone ?? const {},
+      onPhoneOnly: library == null ? null : _onPhoneOnly,
+      onToggleOnPhone: () => setState(() => _onPhoneOnly = !_onPhoneOnly),
+      keepOptions: library == null || shelf == null
+          ? null
+          : (story) => _keepOptions(shelf, story),
       onOpen: _open,
       onMenuAction: _onMenu,
       onRefresh: () =>
@@ -164,11 +175,31 @@ class _HomePageState extends ConsumerState<HomePage>
 
   void _play(Story story) {
     final player = ref.read(audioPlayerControllerProvider);
-    if (!(player.storyId == story.id && player.isPlaying)) {
+    // With the audio library the player reports it, with where it played from.
+    if (ref.read(audioLibraryProvider) == null &&
+        !(player.storyId == story.id && player.isPlaying)) {
       unawaited(Analytics.capture('story_played', {'from': 'home'}));
     }
     unawaited(
-      ref.read(audioPlayerControllerProvider.notifier).playStory(story),
+      ref
+          .read(audioPlayerControllerProvider.notifier)
+          .playStory(story, from: 'home'),
+    );
+  }
+
+  /// What the preview offers: keeping, or removing from this phone. Own
+  /// recordings are always here.
+  ({bool keep, bool remove}) _keepOptions(AudioShelf shelf, Story story) {
+    if (shelf.own.contains(story.id)) return (keep: false, remove: false);
+    final kept =
+        shelf.keepEverything ||
+        shelf.pinnedStories.contains(story.id) ||
+        story.narratorIds.any(shelf.pinnedPeople.contains);
+    return (
+      keep: !kept,
+      remove:
+          shelf.pinnedStories.contains(story.id) ||
+          (shelf.onPhone.contains(story.id) && !kept),
     );
   }
 
@@ -185,6 +216,8 @@ class _HomePageState extends ConsumerState<HomePage>
           StoryMenuActionV2.open => 'open',
           StoryMenuActionV2.whoCanListen => 'who_can_listen',
           StoryMenuActionV2.shareFamily => 'share_family',
+          StoryMenuActionV2.keep => 'keep',
+          StoryMenuActionV2.removeFromPhone => 'remove',
         },
       }),
     );
@@ -198,6 +231,12 @@ class _HomePageState extends ConsumerState<HomePage>
         unawaited(_whoCanListen(story));
       case StoryMenuActionV2.shareFamily when mine:
         unawaited(_shareWithFamily(story));
+      case StoryMenuActionV2.keep:
+        unawaited(
+          ref.read(audioLibraryProvider)?.pin(PinScope.story, story.id),
+        );
+      case StoryMenuActionV2.removeFromPhone:
+        unawaited(ref.read(audioLibraryProvider)?.removeFromPhone(story.id));
       case _:
         break;
     }

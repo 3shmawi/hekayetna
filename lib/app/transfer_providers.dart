@@ -23,9 +23,15 @@ final fastSendProvider = Provider<bool>(
       ref.watch(transferQueueProvider) != null,
 );
 
-/// The audio files kept on this phone; null without the send queue.
+/// What keeping stories on the phone needs; null while `audio_cache` is off.
+final audioSetupProvider = Provider<AudioSetup?>((ref) => Dependencies.audio);
+
+/// The audio files kept on this phone; null without the send queue and
+/// without `audio_cache`.
 final audioCacheProvider = Provider<AudioCache?>(
-  (ref) => ref.watch(transferSetupProvider)?.cache,
+  (ref) =>
+      ref.watch(transferSetupProvider)?.cache ??
+      ref.watch(audioSetupProvider)?.cache,
 );
 
 final audioCompressorProvider = Provider<AudioCompressor>(
