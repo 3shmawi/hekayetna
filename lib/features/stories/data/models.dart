@@ -60,6 +60,35 @@ class Story {
     waveform: (j['waveform'] as List?)?.map((v) => (v as num).toInt()).toList(),
   );
 
+  /// The shape the backend sends, so [Story.fromJson] reads it back.
+  Map<String, dynamic> toRow() => {
+    'id': id,
+    'space_id': spaceId,
+    'title': title,
+    'description': description,
+    'topic': topic,
+    'approx_date_label': approxDateLabel,
+    'approx_year': approxYear,
+    'visibility': visibility.name,
+    'audio_path': audioPath,
+    'duration_seconds': durationSeconds,
+    'created_by': createdBy,
+    'created_at': createdAt.toIso8601String(),
+    'waveform': waveform,
+    'story_narrators': [
+      for (final p in narratorIds) {'person_id': p},
+    ],
+    'story_people': [
+      for (final p in peopleIds) {'person_id': p},
+    ],
+    'story_photos': [
+      for (final p in photoIds) {'photo_id': p},
+    ],
+    'story_recipients': [
+      for (final u in recipientUserIds) {'grantee_user_id': u},
+    ],
+  };
+
   Story copyWith({
     String? title,
     String? Function()? description,

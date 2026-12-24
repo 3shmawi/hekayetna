@@ -1,3 +1,5 @@
+import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/app/sync_triggers.dart';
 import 'package:family_stories/core/privacy/consent_sheet.dart';
 import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
@@ -8,6 +10,7 @@ import 'package:family_stories/features/recording/presentation/launch_recovery_l
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// The MaterialApp, configured once: screen scaling, themes, localization
@@ -37,7 +40,14 @@ class AppShell extends StatelessWidget {
           child: ConsentListener(
             child: LaunchRecoveryListener(
               router: appRouter,
-              child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+              child: SyncTriggers(
+                child: Consumer(
+                  builder: (context, ref, _) => OfflineBanner(
+                    localFirst: ref.watch(syncEngineProvider) != null,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

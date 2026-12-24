@@ -83,7 +83,13 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
     final feed = storyFeedProvider(const StoryFilter());
     final query = _settled;
     final selection = _selection;
-    final results = ref.watch(feed).whenData((all) {
+    final loaded = ref.watch(feed);
+    // While a background sync reloads the feed, keep searching what is here
+    // (`whenData` alone would drop it and flash the skeleton).
+    final source = loaded.isLoading && loaded.value != null
+        ? AsyncData(loaded.value!)
+        : loaded;
+    final results = source.whenData((all) {
       // With no words typed, the chips alone list their stories.
       final found = normalizeForSearch(query).isEmpty
           ? (selection.isAll ? const <Story>[] : all)

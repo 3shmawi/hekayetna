@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -92,6 +93,8 @@ class _Loaded extends ConsumerWidget {
       player: player,
       narratorName: narrator.isEmpty ? s.feedNarratorFallback : narrator.first,
       recordedBy: recordedBy == null ? null : s.storyRecordedBy(recordedBy),
+      waitingToSend:
+          ref.watch(waitingToSendProvider).value?.contains(story.id) ?? false,
       isCreator: me != null && me == story.createdBy,
       visibilityNote: note(story.visibility),
       people: [

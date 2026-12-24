@@ -12,27 +12,73 @@ import 'package:flutter/material.dart';
 /// await save();
 /// message(l10n.saved);
 /// ```
-void Function(String message) appMessenger(BuildContext context) {
+///
+/// With [actionLabel] the message carries one button; tapping it closes the
+/// message and calls [onAction].
+void Function(String message) appMessenger(
+  BuildContext context, {
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
-  return (message) {
-    if (overlay == null || !overlay.mounted || message.isEmpty) return;
-    late final OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => _AppMessage(message: message, onDone: entry.remove),
-    );
-    overlay.insert(entry);
-  };
+  return (message) => showOverlayMessage(
+    overlay,
+    message,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 }
 
 /// [appMessenger] when nothing is awaited first.
-void showAppMessage(BuildContext context, String message) =>
-    appMessenger(context)(message);
+void showAppMessage(
+  BuildContext context,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+}) => appMessenger(context, actionLabel: actionLabel, onAction: onAction)(
+  message,
+);
+
+/// For callers above the navigator (app/sync_triggers.dart), which have its
+/// [overlay] but no context under it.
+void showOverlayMessage(
+  OverlayState? overlay,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  if (overlay == null || !overlay.mounted || message.isEmpty) return;
+  late final OverlayEntry entry;
+  var shown = true;
+  void close() {
+    if (!shown) return;
+    shown = false;
+    entry.remove();
+  }
+
+  entry = OverlayEntry(
+    builder: (_) => _AppMessage(
+      message: message,
+      onDone: close,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    ),
+  );
+  overlay.insert(entry);
+}
 
 class _AppMessage extends StatefulWidget {
-  const _AppMessage({required this.message, required this.onDone});
+  const _AppMessage({
+    required this.message,
+    required this.onDone,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final String message;
   final VoidCallback onDone;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   State<_AppMessage> createState() => _AppMessageState();
@@ -43,7 +89,8 @@ class _AppMessageState extends State<_AppMessage>
   // Fade in, stay, fade out: one animation, so tests settle on their own.
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 4),
+    // Longer when there is something to tap.
+    duration: Duration(seconds: widget.actionLabel == null ? 4 : 8),
   )..forward().whenComplete(widget.onDone);
 
   late final Animation<double> _opacity = TweenSequence<double>([
@@ -75,16 +122,43 @@ class _AppMessageState extends State<_AppMessage>
             borderRadius: BorderRadius.circular(AppDimens.radiusMd),
             child: Padding(
               padding: EdgeInsets.all(AppDimens.lg),
-              child: Text(
-                widget.message,
-                style: AppTextStyles.body.copyWith(
-                  color: scheme.onInverseSurface,
-                ),
-              ),
+              child: _content(scheme),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _content(ColorScheme scheme) {
+    final text = Text(
+      widget.message,
+      style: AppTextStyles.body.copyWith(color: scheme.onInverseSurface),
+    );
+    final label = widget.actionLabel;
+    if (label == null) return text;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        text,
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton(
+            key: const Key('app_message_action'),
+            style: TextButton.styleFrom(
+              foregroundColor: scheme.inversePrimary,
+              minimumSize: Size.square(AppDimens.targetMin),
+              textStyle: AppTextStyles.label,
+            ),
+            onPressed: () {
+              widget.onDone();
+              widget.onAction?.call();
+            },
+            child: Text(label),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -50,4 +50,9 @@ abstract final class Flags {
   /// the floating tab bar. On in dev and staging; the owner turns it on in
   /// production from the PostHog dashboard.
   static const homeV2 = 'home_v2';
+
+  /// Stories and family are read from the on-device database and synced
+  /// (spec 12). On in dev and staging; the owner turns it on in production
+  /// from the PostHog dashboard. Read once at start-up.
+  static const localFirst = 'local_first';
 }

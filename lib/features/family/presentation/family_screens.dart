@@ -37,6 +37,7 @@ class FamilyHomeScreen extends ConsumerWidget {
     return ref
         .watch(currentSpaceProvider)
         .when(
+          skipLoadingOnReload: true,
           loading: () => AppScaffold(
             title: s.familyManageTitle,
             body: const LoadingView(),

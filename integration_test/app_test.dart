@@ -1,3 +1,5 @@
+import 'package:family_stories/core/local_db/local_database.dart';
+import 'package:family_stories/core/local_db/local_store.dart';
 import 'package:family_stories/features/settings/presentation/settings_view.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/main.dart' as app;
@@ -43,5 +45,21 @@ void main() {
       );
       await beat(tester, 1500);
     });
+  });
+
+  testWidgets('the on-device database survives being closed (spec 12)', (
+    tester,
+  ) async {
+    var store = LocalStore(LocalDatabase.onDevice());
+    await store.wipe();
+    await store.putSaved(RowKind.story, 's1', 'sp', {'title': 'حكاية'});
+    await store.close();
+
+    store = LocalStore(LocalDatabase.onDevice());
+    expect(await store.row(RowKind.story, 's1'), {'title': 'حكاية'});
+
+    await store.wipe();
+    expect(await store.rows(RowKind.story), isEmpty);
+    await store.close();
   });
 }

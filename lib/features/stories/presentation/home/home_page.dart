@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
@@ -147,6 +148,7 @@ class _HomePageState extends ConsumerState<HomePage>
       onPreviewOpened: (via) =>
           unawaited(Analytics.capture('story_preview_opened', {'via': via})),
       onPlayingCardVisible: (visible) => _cardVisible.set(visible: visible),
+      waitingIds: ref.watch(waitingToSendProvider).value ?? const {},
     );
   }
 

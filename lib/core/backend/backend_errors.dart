@@ -73,4 +73,9 @@ bool backendOutage(Object error) => switch (error) {
   _ => false,
 };
 
+/// The database refused the data itself (a missing parent row, a broken
+/// rule): sending the same thing again can't work.
+bool backendRefusedData(Object? error) =>
+    error is PostgrestException && (error.code?.startsWith('23') ?? false);
+
 const _down = {'502', '503', '504'};

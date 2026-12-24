@@ -6,9 +6,18 @@ import 'package:flutter/material.dart';
 
 /// Shows a slim banner at the bottom of every screen while offline.
 class OfflineBanner extends StatelessWidget {
-  const OfflineBanner({required this.child, this.onlineChanges, super.key});
+  const OfflineBanner({
+    required this.child,
+    this.onlineChanges,
+    this.localFirst = false,
+    super.key,
+  });
 
   final Widget child;
+
+  /// The stories are on the phone (spec 12), so the banner says what still
+  /// works instead of warning about old content.
+  final bool localFirst;
 
   /// Defaults to the device connectivity; tests pass their own stream.
   final Stream<bool>? onlineChanges;
@@ -46,7 +55,9 @@ class OfflineBanner extends StatelessWidget {
                               SizedBox(width: AppDimens.sm),
                               Expanded(
                                 child: Text(
-                                  context.l10n.offlineBanner,
+                                  localFirst
+                                      ? context.l10n.offlineBannerLocal
+                                      : context.l10n.offlineBanner,
                                   style: AppTextStyles.body.copyWith(
                                     color: scheme.onInverseSurface,
                                   ),

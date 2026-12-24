@@ -543,5 +543,9 @@
   "storyMenuWhoCanListen": "مين يقدر يسمعها",
   "storyMenuShareFamily": "شاركها مع العيلة",
   "storySharedWithFamily": "اتشاركت مع العيلة كلها",
-  "promptsWeekMore": "أسئلة أكتر"
+  "promptsWeekMore": "أسئلة أكتر",
+  "offlineBannerLocal": "أنت غير متصل بالإنترنت. الحكايات اللي عندك موجودة، والتعديلات هتتبعت بعدين.",
+  "waitingToSend": "مستنية تتبعت",
+  "changeNotSaved": "ماقدرناش نحفظ تعديلك على «{title}».",
+  "changeNotSavedGeneric": "ماقدرناش نحفظ آخر تعديل."
 }

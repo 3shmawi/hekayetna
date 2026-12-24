@@ -1,6 +1,6 @@
 # Spec 12 · Local-first data: instant, offline, always in step
 
-Status: ready for review · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
+Status: built (2026-12-24), behind `local_first` · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
 PR title: `feat: stories and family open instantly and work offline (local database and sync)`
 Branch: `feat/12-local-first-data` · Depends on: 11 · Flag: `local_first` (dev/staging on; prod off until a release has run a week in staging)
 
@@ -154,3 +154,19 @@ touched.
 
 Sending new stories (13), audio cache (14), push-triggered sync (17),
 Realtime subscriptions (not planned).
+
+## Deviations (as built, 2026-12-24)
+
+- (a) One generic table of JSON rows instead of one table per entity, so a
+  new backend column needs no local migration; filters run in Dart.
+- (b) Repository reads stay `Future<Result<T>>` and providers run again on
+  the store's change events, instead of `Stream` getters.
+- (c) Demo mode keeps its in-memory repositories.
+- (d) Photos are created online only.
+- (e) On a refused change the message carries the **Retry** action instead of
+  the item.
+- (f) Pull-to-refresh is on Home and the story feed; the Family tab and a
+  person's page have none yet (they update with each sync).
+
+Not yet measured: AC-2's 300 ms on a real Android phone.
+

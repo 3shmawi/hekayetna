@@ -91,6 +91,10 @@ abstract final class Auth {
 
   static AuthService service = const UnconfiguredAuthService();
 
+  /// Runs before the session ends (sign-out, account deletion): sends what
+  /// is still waiting and erases what this phone keeps for the member.
+  static Future<void> Function()? beforeSignOut;
+
   static bool get isSignedIn => user.value != null;
 
   /// Everything the router's redirect depends on.

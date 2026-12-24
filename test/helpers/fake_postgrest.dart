@@ -39,6 +39,14 @@ class FakeQuery<T> extends Fake implements PostgrestFilterBuilder<T> {
       _next('eq', [column, value]);
 
   @override
+  PostgrestFilterBuilder<T> inFilter(String column, List<dynamic> values) =>
+      _next('inFilter', [column, values]);
+
+  @override
+  Future<T> timeout(Duration timeLimit, {FutureOr<T> Function()? onTimeout}) =>
+      then<T>((value) => value).timeout(timeLimit, onTimeout: onTimeout);
+
+  @override
   PostgrestFilterBuilder<T> gte(String column, Object value) =>
       _next('gte', [column, value]);
 

@@ -1,6 +1,8 @@
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/core/config/app_flavor.dart';
 import 'package:family_stories/core/feature_flags/feature_flags.dart';
+import 'package:family_stories/core/local_db/local_store.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/domain/family_graph.dart';
@@ -18,9 +20,11 @@ final familyTreeGraphEnabledProvider = FutureProvider<bool>(
 
 // ignore: specify_nonobvious_property_types, the family type is inferred
 final relationshipsProvider = FutureProvider.family<List<Relationship>, String>(
-  (ref, spaceId) async =>
-      (await ref.watch(familyRepositoryProvider).listRelationships(spaceId))
-          .unwrap(),
+  (ref, spaceId) async {
+    refreshOnChange(ref, {RowKind.relationship});
+    final repo = ref.watch(familyRepositoryProvider);
+    return (await repo.listRelationships(spaceId)).unwrap();
+  },
 );
 
 /// The whole family as a graph: people, confirmed and pending
