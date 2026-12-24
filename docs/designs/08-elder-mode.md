@@ -1,6 +1,6 @@
 # Spec 08 · Elder mode (الوضع السهل)
 
-Status: ready for review · PR title: `feat: elder mode with two big buttons`
+Status: implemented behind `elder_mode` (not yet checked on a device) · PR title: `feat: elder mode with two big buttons`
 Branch: `feat/08-elder-mode` · Depends on: 01–04, 07 · Flag: `elder_mode`
 
 ## Why
@@ -91,3 +91,17 @@ tap plays/pauses inline, newest first, "new" badge on unheard ones (local
 
 `elder_mode_enabled`, `elder_mode_disabled`, `elder_story_recorded`
 {shared: bool}, `elder_listen_played`.
+
+## Deviations
+- The greeting uses the person's full name: there is no family nickname field.
+- "asked you a new question" is left out: the question of the week does not
+  target a person.
+- "New" lasts until a story is played to the end (the listening store does not
+  record 80 %).
+- The record screen also has Back (an iPhone has no system back).
+- The turn-off confirmation uses large buttons, so every target stays ≥ 72.
+- Screen readers turn the mode off with a custom action on the name.
+- The welcome and new-password screens stay reachable (their redirects would
+  otherwise loop).
+- The mode is also cleared on sign-out and when the person leaves the family.
+- The design canvas was not available; the screens follow this text.

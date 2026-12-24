@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -200,6 +202,17 @@ abstract final class AppDimens {
   /// The empty state's mic circle (72) and numbered step circles (28).
   static double get emptyIcon => 72.r;
   static double get stepCircle => 28.r;
+
+  // ---- Elder mode (spec 08). The spec's sizes are minimums: they scale up
+  // on big screens and never down on small ones. ----
+
+  static double get elderTarget => math.max(72, 72.r);
+  static double get elderAvatar => math.max(64, 64.r);
+  static double get elderTell => math.max(250, 250.h);
+  static double get elderListen => math.max(200, 200.h);
+  static double get elderIcon => math.max(72, 72.r);
+  static double get elderProgress => math.max(10, 10.h);
+  static const Duration elderLongPress = Duration(seconds: 2);
 
   /// The glass mini player above the floating tab bar.
   static double get miniPlayerRadius => 26.r;

@@ -19,6 +19,7 @@ class SettingsView extends StatelessWidget {
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
     this.onOpenStorage,
+    this.onElderMode,
     this.onOpenPrivacy,
     this.onOpenTerms,
     this.onOpenLicenses,
@@ -31,6 +32,9 @@ class SettingsView extends StatelessWidget {
 
   /// Settings › Storage (spec 14); hidden while null.
   final VoidCallback? onOpenStorage;
+
+  /// Elder mode setup (spec 08); hidden while null (flag off).
+  final VoidCallback? onElderMode;
 
   /// The privacy policy and terms on the website; each row is hidden while
   /// its callback is null.
@@ -114,6 +118,20 @@ class SettingsView extends StatelessWidget {
                   label: l10n.storageTitle,
                   icon: AdaptiveIcons.storage(context),
                   onTap: onOpenStorage,
+                ),
+              ],
+            ),
+          ],
+          if (onElderMode != null) ...[
+            SettingsSectionHeader(l10n.settingsElderTitle),
+            SettingsGroup(
+              children: [
+                SettingsLinkRow(
+                  key: const Key('settings_elder'),
+                  label: l10n.settingsElderTitle,
+                  hint: l10n.settingsElderHint,
+                  icon: AdaptiveIcons.profile(context),
+                  onTap: onElderMode!,
                 ),
               ],
             ),

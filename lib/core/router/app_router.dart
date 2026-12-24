@@ -11,6 +11,9 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/new_password_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
+import 'package:family_stories/features/elder/presentation/elder_home_page.dart';
+import 'package:family_stories/features/elder/presentation/elder_listen_page.dart';
+import 'package:family_stories/features/elder/presentation/elder_record_page.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/family/presentation/family_tab_page.dart';
 import 'package:family_stories/features/family/presentation/invite_screen.dart';
@@ -159,6 +162,24 @@ final appRouter = GoRouter(
       name: 'join_family',
       builder: (context, state) =>
           JoinScreen(rawCode: state.pathParameters['code'] ?? ''),
+    ),
+    // Elder mode (spec 08): no tab bar, two big buttons.
+    GoRoute(
+      path: AppRoutes.elderHome,
+      name: 'elder_home',
+      builder: (context, state) => const ElderHomePage(),
+      routes: [
+        GoRoute(
+          path: 'listen',
+          name: 'elder_listen',
+          builder: (context, state) => const ElderListenPage(),
+        ),
+        GoRoute(
+          path: 'record',
+          name: 'elder_record',
+          builder: (context, state) => const ElderRecordPage(),
+        ),
+      ],
     ),
     GoRoute(
       path: AppRoutes.prompts,

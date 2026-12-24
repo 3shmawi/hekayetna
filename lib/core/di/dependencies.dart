@@ -11,6 +11,7 @@ import 'package:family_stories/core/media/transfer_store.dart';
 import 'package:family_stories/core/media/transfer_uploader.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/review/review_prompt.dart';
+import 'package:family_stories/features/elder/data/elder_mode.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:family_stories/features/recording/data/draft_recovery.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
@@ -87,6 +88,13 @@ abstract final class Dependencies {
     ).timeout(const Duration(seconds: 1), onTimeout: () => false);
   }
 
+  static Future<bool> _elderMode() async {
+    if (!AppFlavor.current.isProd) return true;
+    return await FeatureFlags.isEnabled(
+      Flags.elderMode,
+    ).timeout(const Duration(seconds: 1), onTimeout: () => false);
+  }
+
   static Future<void> _initMedia(LocalStore store) async {
     try {
       // Created even with the flags off: signing out must delete the files.
@@ -148,6 +156,10 @@ abstract final class Dependencies {
     settingsRepository = SettingsRepository(prefs);
     await ReviewPrompt.recordLaunch(prefs);
     Onboarding.load(prefs);
+    // Set before the first frame, so an elder's phone never flashes the
+    // normal app.
+    ElderMode.active.value =
+        settingsRepository.load().elderPersonId != null && await _elderMode();
     final docs = await getApplicationDocumentsDirectory();
     draftStore = FileDraftStore(directoryPath: '${docs.path}/drafts');
     // Spec 02: a take cut off by a kill becomes `interrupted`, never lost.

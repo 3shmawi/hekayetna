@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/core/legal/legal_links.dart';
 import 'package:family_stories/core/router/app_routes.dart';
+import 'package:family_stories/features/elder/data/elder_mode.dart';
+import 'package:family_stories/features/elder/presentation/elder_setup_sheet.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/settings/presentation/settings_view.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +24,9 @@ class SettingsPage extends ConsumerWidget {
       onOpenStorage: ref.watch(audioLibraryProvider) == null
           ? null
           : () => unawaited(context.push<void>(AppRoutes.storage)),
+      onElderMode: (ref.watch(elderModeEnabledProvider).value ?? false)
+          ? () => unawaited(turnOnElderMode(context, ref))
+          : null,
       onOpenPrivacy: _open(LegalLinks.privacy),
       onOpenTerms: _open(LegalLinks.terms),
       onOpenLicenses: () => showLicensePage(context: context),

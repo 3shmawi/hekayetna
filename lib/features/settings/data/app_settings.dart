@@ -11,6 +11,8 @@ class AppSettings {
     this.showPrompts = true,
     this.storageLimit = StorageLimit.gb1,
     this.downloadPolicy = DownloadPolicy.wifi,
+    this.elderPersonId,
+    this.elderSetByName,
   });
 
   /// `null` means "follow the device language".
@@ -30,6 +32,11 @@ class AppSettings {
   /// "Download automatically" (spec 14).
   final DownloadPolicy downloadPolicy;
 
+  /// Elder mode (spec 08): whose phone this is, and who set it up. Device
+  /// only, never synced; both null while the mode is off.
+  final String? elderPersonId;
+  final String? elderSetByName;
+
   AppSettings copyWith({
     ValueGetter<Locale?>? locale,
     ThemeMode? themeMode,
@@ -37,6 +44,8 @@ class AppSettings {
     bool? showPrompts,
     StorageLimit? storageLimit,
     DownloadPolicy? downloadPolicy,
+    ValueGetter<String?>? elderPersonId,
+    ValueGetter<String?>? elderSetByName,
   }) {
     return AppSettings(
       locale: locale != null ? locale() : this.locale,
@@ -47,6 +56,12 @@ class AppSettings {
       showPrompts: showPrompts ?? this.showPrompts,
       storageLimit: storageLimit ?? this.storageLimit,
       downloadPolicy: downloadPolicy ?? this.downloadPolicy,
+      elderPersonId: elderPersonId != null
+          ? elderPersonId()
+          : this.elderPersonId,
+      elderSetByName: elderSetByName != null
+          ? elderSetByName()
+          : this.elderSetByName,
     );
   }
 
@@ -59,7 +74,9 @@ class AppSettings {
           other.lastNarratorId == lastNarratorId &&
           other.showPrompts == showPrompts &&
           other.storageLimit == storageLimit &&
-          other.downloadPolicy == downloadPolicy;
+          other.downloadPolicy == downloadPolicy &&
+          other.elderPersonId == elderPersonId &&
+          other.elderSetByName == elderSetByName;
 
   @override
   int get hashCode => Object.hash(
@@ -69,5 +86,7 @@ class AppSettings {
     showPrompts,
     storageLimit,
     downloadPolicy,
+    elderPersonId,
+    elderSetByName,
   );
 }

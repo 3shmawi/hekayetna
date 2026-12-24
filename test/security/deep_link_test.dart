@@ -10,10 +10,13 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
+import 'package:family_stories/features/elder/data/elder_mode.dart';
+import 'package:family_stories/features/elder/presentation/elder_home_page.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/recording/presentation/record_page.dart';
+import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/settings/presentation/settings_page.dart';
@@ -102,6 +105,69 @@ void main() {
     // Signed out, the app lands on its own sign-in screen: the crafted
     // query never leaves the app.
     expect(find.byType(SignInPage), findsOneWidget);
+  });
+
+  group('elder mode', () {
+    tearDown(() {
+      ElderMode.active.value = false;
+      Auth.user.value = null;
+    });
+
+    testWidgets('on: crafted links land on the elder screens or nowhere', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      ElderMode.active.value = true;
+      await settings.save(const AppSettings(elderPersonId: 'p-sitto'));
+      await pumpRouter(tester);
+
+      for (final path in [
+        '/stories/s1',
+        '/record/new-story/d1',
+        '/family/manage',
+        '/settings?redirect=https://evil.example.com',
+        '/easy/../settings',
+        '/easy/settings',
+        '/easygoing',
+        '/easy/%2e%2e/account',
+        '/join/<script>',
+        '/easy?from=//evil.example.com',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(ElderHomePage), findsOneWidget, reason: path);
+        expect(find.byType(SettingsPage), findsNothing, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+    });
+
+    testWidgets('signed out: the elder screens ask to sign in', (tester) async {
+      ElderMode.active.value = true;
+      await pumpRouter(tester);
+
+      for (final path in ['/easy', '/easy/record', '/easy/listen']) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(SignInPage), findsOneWidget, reason: path);
+        expect(find.byType(ElderHomePage), findsNothing, reason: path);
+      }
+    });
+
+    testWidgets('off: elder links open the normal app', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      for (final path in [
+        '/easy',
+        '/easy/record',
+        '/easy/listen?id=../../account',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(StoryFeedPage), findsOneWidget, reason: path);
+        expect(find.byType(ElderHomePage), findsNothing, reason: path);
+      }
+    });
   });
 
   group('sign-in', () {

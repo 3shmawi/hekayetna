@@ -23,6 +23,11 @@ abstract final class AppRoutes {
   static String joinWith(String code) => '/join/$code';
   static const prompts = '/prompts';
 
+  /// Elder mode (spec 08).
+  static const elderHome = '/easy';
+  static const elderListen = '/easy/listen';
+  static const elderRecord = '/easy/record';
+
   /// Nested paths (used with `context.push`, never as branch roots).
   static String storyDetail(String id) => '/stories/$id';
   static String recordNewStory(String draftId) => '/record/new-story/$draftId';
@@ -51,5 +56,6 @@ abstract final class AppRoutes {
     newPassword,
     join,
     prompts,
+    elderHome,
   };
 }

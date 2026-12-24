@@ -39,6 +39,17 @@ class SettingsController extends Notifier<AppSettings> {
   void setDownloadPolicy(DownloadPolicy policy) =>
       _update(state.copyWith(downloadPolicy: policy));
 
+  void setElderMode(String personId, {String? setByName}) => _update(
+    state.copyWith(
+      elderPersonId: () => personId,
+      elderSetByName: () => setByName,
+    ),
+  );
+
+  void clearElderMode() => _update(
+    state.copyWith(elderPersonId: () => null, elderSetByName: () => null),
+  );
+
   void _update(AppSettings next) {
     if (next == state) return;
     state = next;

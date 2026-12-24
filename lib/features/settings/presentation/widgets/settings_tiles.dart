@@ -119,6 +119,71 @@ class SettingsRow extends StatelessWidget {
   }
 }
 
+/// A row that opens something, with a sentence under its label.
+class SettingsLinkRow extends StatelessWidget {
+  const SettingsLinkRow({
+    required this.label,
+    required this.hint,
+    required this.icon,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final String hint;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: AppPressable(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: AppDimens.buttonHeight),
+          child: Padding(
+            padding: EdgeInsetsDirectional.symmetric(
+              horizontal: AppDimens.lg,
+              vertical: AppDimens.sm,
+            ),
+            child: Row(
+              spacing: AppDimens.md,
+              children: [
+                Icon(icon, size: AppDimens.iconMd, color: scheme.primary),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: AppTextStyles.label.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        hint,
+                        style: AppTextStyles.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  AdaptiveIcons.forward(context),
+                  size: AppDimens.iconMd,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A settings row with an on/off switch at the end; tapping anywhere on the
 /// row flips it.
 class SettingsSwitchRow extends StatelessWidget {

@@ -19,6 +19,9 @@ an icon, its label at the start, the current value at the end and a chevron
   Download automatically (Wi-Fi default, Wi-Fi and mobile data, Never) and
   Remove downloaded stories (asks once). Limit and policy are saved on the
   device; Keep everything is a pin in the local database.
+- **Elder mode** (only with the `elder_mode` flag, spec 08): asks whose
+  phone this is and turns on the two-button app; see
+  [elder_mode.md](elder_mode.md). Kept on this phone only.
 - **About:** the version (reads left to right in Arabic too, `1.2.3 (45)`),
   the privacy policy and terms (the `website/` pages, `LegalLinks` in
   `lib/core/legal/legal_links.dart`; hidden until the website has an https

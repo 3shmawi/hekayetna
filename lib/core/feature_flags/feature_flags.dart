@@ -71,4 +71,9 @@ abstract final class Flags {
   /// (spec 09). On in dev and staging; the owner turns it on in production
   /// from the PostHog dashboard after reviewing the copy.
   static const remembrance = 'remembrance';
+
+  /// Elder mode (spec 08): two big buttons on a grandparent's own phone. On
+  /// in dev and staging; the owner turns it on in production from the
+  /// PostHog dashboard after reviewing the copy.
+  static const elderMode = 'elder_mode';
 }

@@ -8,6 +8,7 @@ also a deep link.
 | `/` | Home |
 | `/settings` | Settings |
 | `/settings/storage` | Storage: space used, limit, automatic downloads. Takes no parameters; opens Settings while the `audio_cache` flag is off or nobody is signed in |
+| `/easy`, `/easy/listen`, `/easy/record` | Elder mode home, listen and record (spec 08; signed-in only). Take no parameters. While elder mode is on, every other link except sign-in, `/new-password` and `/welcome` lands on `/easy`; while it is off (or the `elder_mode` flag is), these open Home |
 | `/sign-in` | Sign in / create account (`?from=<path inside the app>`) |
 | `/account` | Account — signed-in only |
 | `/new-password` | Set a new password after a reset link — signed-in only |

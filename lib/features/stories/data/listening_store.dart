@@ -21,6 +21,14 @@ class ListeningStore {
         : Duration(milliseconds: row.positionMs);
   }
 
+  /// Every story heard to the end at least once.
+  Future<Set<String>> finished() async {
+    final rows = await (_db.select(
+      _db.listening,
+    )..where((t) => t.finishedAt.isNotNull())).get();
+    return {for (final r in rows) r.storyId};
+  }
+
   Future<void> save(String storyId, Duration position) => _db
       .into(_db.listening)
       .insertOnConflictUpdate(
