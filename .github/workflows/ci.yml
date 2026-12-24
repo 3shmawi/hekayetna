@@ -232,19 +232,16 @@ jobs:
 
       # The first file includes the Xcode build (4 to 9 min on this runner,
       # "flutter test" took 536 s once and the old 10 min cap killed a run
-      # whose tests had passed), so it gets more room than the second.
+      # whose tests had passed), so it gets more room than the second. Both
+      # have room for one more try at connecting (see the script).
       - name: Integration test, app_test.dart
-        timeout-minutes: 20
-        run: |
-          set -o pipefail
-          flutter test -v --reporter expanded integration_test/app_test.dart -d "$UDID" --flavor dev --dart-define-from-file=env/example.json --dart-define=BOOT_TRACE=true 2>&1 | tee integration-app.log
+        timeout-minutes: 25
+        run: ./scripts/ios_integration_test.sh integration_test/app_test.dart "$UDID" integration-app.log
 
       - name: Integration test, auth_test.dart
         if: always()
-        timeout-minutes: 10
-        run: |
-          set -o pipefail
-          flutter test -v --reporter expanded integration_test/auth_test.dart -d "$UDID" --flavor dev --dart-define-from-file=env/example.json --dart-define=BOOT_TRACE=true 2>&1 | tee integration-auth.log
+        timeout-minutes: 15
+        run: ./scripts/ios_integration_test.sh integration_test/auth_test.dart "$UDID" integration-auth.log
 
       - name: Collect the integration logs
         if: always()
