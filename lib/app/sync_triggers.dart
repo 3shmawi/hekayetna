@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
+import 'package:family_stories/core/media/transfer_queue.dart';
 import 'package:family_stories/core/network/connectivity_provider.dart';
 import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/sync/outbox_op.dart';
@@ -26,6 +28,7 @@ class _SyncTriggersState extends ConsumerState<SyncTriggers> {
   late final AppLifecycleListener _lifecycle;
   SyncEngine? _engine;
   StreamSubscription<OutboxOp>? _refused;
+  TransferQueue? _queue;
 
   @override
   void initState() {
@@ -40,7 +43,10 @@ class _SyncTriggersState extends ConsumerState<SyncTriggers> {
     super.dispose();
   }
 
-  void _sync() => unawaited(_engine?.sync());
+  void _sync() {
+    unawaited(_engine?.sync());
+    unawaited(_queue?.resume());
+  }
 
   /// A new member brings a new engine.
   void _follow(SyncEngine? engine) {
@@ -75,6 +81,15 @@ class _SyncTriggersState extends ConsumerState<SyncTriggers> {
     final engine = ref.watch(syncEngineProvider);
     _follow(engine);
     // Without an engine the connectivity plugin is left alone.
+    final queue = ref.watch(transferQueueProvider);
+    if (!identical(queue, _queue)) {
+      _queue = queue;
+      if (queue != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => unawaited(queue.resume()),
+        );
+      }
+    }
     if (engine != null) {
       ref.listen(onlineProvider, (previous, next) {
         if (previous?.value == false && next.value == true) _sync();

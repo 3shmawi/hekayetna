@@ -38,6 +38,10 @@ dependencies:
   http: ^1.7.0
   drift: 2.35.4
   drift_flutter: 0.3.1
+  # Uploads that keep going without the app (spec 13): a background
+  # URLSession on iOS, WorkManager on Android; needs iOS 14. Exact pin,
+  # checked 2026-12-24.
+  background_downloader: 9.7.1
 
 dev_dependencies:
   flutter_test:

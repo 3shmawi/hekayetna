@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -12,6 +13,7 @@ import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/visibility_sentence.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
+import 'package:family_stories/features/stories/presentation/sending_state.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_screens.dart';
 import 'package:family_stories/features/stories/presentation/story_sheets.dart';
@@ -95,6 +97,10 @@ class _Loaded extends ConsumerWidget {
       recordedBy: recordedBy == null ? null : s.storyRecordedBy(recordedBy),
       waitingToSend:
           ref.watch(waitingToSendProvider).value?.contains(story.id) ?? false,
+      sending: cardSending(
+        ref.watch(transferStatesProvider)[story.id],
+        () => unawaited(ref.read(transferQueueProvider)?.retry(story.id)),
+      ),
       isCreator: me != null && me == story.createdBy,
       visibilityNote: note(story.visibility),
       people: [

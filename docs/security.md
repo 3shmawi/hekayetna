@@ -124,11 +124,31 @@ Built (spec 12):
 - **Access loss**: the manifest sync deletes rows the server no longer
   returns. A revoked share disappears at the next sync.
 
-Planned (specs 13–18): audio files in `audio/` removed with their rows,
-pending transfers and notifications cleared on sign-out.
+Built (spec 13, flag `fast_send`):
 
-- **Uploads** use signed upload URLs created by the signed-in user (storage
-  insert policies apply); the URL is never logged or sent to analytics.
+- **Audio files** in `<app support>/audio/`: the member's own sent
+  recordings, kept after sending. Removed with their story row, and all of
+  them on sign-out, account deletion, another member signing in or loss of
+  the family. Excluded from backups (iOS `isExcludedFromBackup`, Android
+  both XML files). The send jobs are two more tables in the database above.
+  Drafts stay on the phone on sign-out, as before.
+- **Signed upload URLs** are created by the signed-in user, so the storage
+  insert policies apply. A new one for every attempt. The URL carries a
+  token: the app never logs it, stores it, or puts it in analytics or
+  monitoring, and it does not switch on `background_downloader`'s task
+  database (`trackTasks`).
+- **The uploader's native store does hold the URL** while an upload runs:
+  Android keeps the task in `databases/com.bbflight.background_downloader.db`
+  (excluded from backups) and iOS in the URLSession task and Application
+  Support. Android removes the entry when the task ends; a final update the
+  app has not collected yet keeps the task until the next start. The token
+  is good for one object path and expires after two hours.
+- **New Android components** come with the package: a job service that only
+  the system can bind (`BIND_JOB_SERVICE`), and a receiver and provider
+  that are not exported.
+
+Planned (specs 14–18): downloaded audio, notifications cleared on sign-out.
+
 - **Notifications** show no names or titles on the lock screen unless the
   user turns names on (spec 15 D1); push payloads carry ids only (spec 17).
 - **Push secrets** (Firebase service account) live only in Supabase

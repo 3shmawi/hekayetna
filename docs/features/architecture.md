@@ -2,8 +2,8 @@
 
 Status (2026-12-24): **spec 12 is built** — stories and family can be read
 from the phone and synced, behind the `local_first` flag (on in dev and
-staging, off in prod until a week in staging). Media is still as below
-("What exists"). Before spec 12 the app was network-first.
+staging, off in prod until a week in staging). Spec 13 is built behind
+`fast_send`; with it off, media is still as below ("What exists"). Before spec 12 the app was network-first.
 **Plan v2** moves the app to local-first data and a background media
 pipeline: decision in [ADR 0002](../decisions/0002-local-first-and-fast-media.md),
 built by specs 12–18 (`docs/designs/README.md` → "Plan v2"). Update this
@@ -38,7 +38,7 @@ Plan v2 adds (each in its spec's PR): `drift` + `drift_flutter` (12),
 
 With `local_first` on (read once at start-up; never in demo mode):
 
-- `lib/core/local_db/`: drift database `<app support>/local/`, schema v1.
+- `lib/core/local_db/`: drift database `<app support>/local/`, schema v2 since spec 13.
   One table of JSON rows (kind, id, space, manifest stamp, body), an outbox,
   a meta table (whose data, last pull) and listening positions.
   `LocalStore` is the only reader and writer and announces what changed.
@@ -63,6 +63,18 @@ Analytics: `sync_completed` {`ms_bucket`, `changed_bucket`}, `sync_failed`
 
 Differences from the spec: `docs/designs/12-local-first-data.md` →
 "Deviations".
+
+## Send in one tap (spec 13, built 2026-12-24)
+
+With `fast_send` on (needs `local_first`): `lib/core/media/` holds
+`TransferQueue` (stages stored in the database, resumed at start, on resume
+and on reconnect by `SyncTriggers`), `AudioCompressor` (platform channel
+`com.mohager.hekayetna/audio_compressor`), `faststart` (MP4 index first),
+`BackgroundUploader` (`background_downloader`, signed upload URL),
+`TransferRemote` and `AudioCache` (the files; the player uses them before
+the network). The queue writes the story row itself, after draining the
+outbox. Providers: `lib/app/transfer_providers.dart`. The package needs
+iOS 14 (the app's minimum moved from 13).
 
 ## Target (plan v2)
 

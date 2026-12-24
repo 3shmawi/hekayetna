@@ -235,6 +235,12 @@ abstract final class AdaptiveIcons {
   static IconData offline(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.wifi_slash : Icons.wifi_off_outlined;
 
+  /// A story waiting for the internet. SF Symbols' cloud-with-a-slash has
+  /// no `CupertinoIcons` glyph, so iOS shows the slashed Wi-Fi.
+  static IconData waitingToUpload(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.wifi_slash
+      : Icons.cloud_off_outlined;
+
   /// Something went wrong.
   static IconData problem(BuildContext context) => context.isCupertino
       ? CupertinoIcons.exclamationmark_circle

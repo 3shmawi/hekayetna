@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
@@ -17,6 +18,7 @@ import 'package:family_stories/features/stories/presentation/home/home_controlle
 import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/home/home_view.dart';
 import 'package:family_stories/features/stories/presentation/home/widgets/story_preview.dart';
+import 'package:family_stories/features/stories/presentation/sending_state.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_visibility_actions.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -149,6 +151,14 @@ class _HomePageState extends ConsumerState<HomePage>
           unawaited(Analytics.capture('story_preview_opened', {'via': via})),
       onPlayingCardVisible: (visible) => _cardVisible.set(visible: visible),
       waitingIds: ref.watch(waitingToSendProvider).value ?? const {},
+      sending: {
+        for (final MapEntry(key: id, value: state)
+            in ref.watch(transferStatesProvider).entries)
+          id: ?cardSending(
+            state,
+            () => unawaited(ref.read(transferQueueProvider)?.retry(id)),
+          ),
+      },
     );
   }
 

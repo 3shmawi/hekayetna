@@ -26,6 +26,20 @@ The access tests are `supabase/tests/family_access.test.sql` and
   takes their access away; a family story that stays a family story keeps
   its original snapshot.
 
+## On the device (schema v2)
+
+The drift database (`lib/core/local_db/`) is not the server schema. Version 1
+(spec 12) has `local_rows`, `outbox_entries`, `sync_meta` and `listening`.
+Version 2 (spec 13) adds, with an upgrade that keeps version 1 data:
+
+| Table | One row per | Columns |
+|---|---|---|
+| `transfers` | story being sent | story_id (key), draft_id (unique), space_id, story (JSON), wav_path, file_path, content_type, bytes, storage_path, compressed, stage, attempts, next_try_at, last_error_kind, reuploaded, created_at, updated_at |
+| `audio_files` | audio file kept | story_id (key), path, bytes, source (`own`/`downloaded`), pinned, last_played_at, created_at |
+
+Paths are relative to the app support directory (the iOS container moves
+between updates). No URL or token is stored. No server change.
+
 ## Entity map
 
 ```

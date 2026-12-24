@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:family_stories/core/local_db/local_database.dart';
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/sync/outbox_op.dart';
 
 typedef JsonMap = Map<String, dynamic>;
@@ -42,7 +43,32 @@ class LocalStore {
   /// The kinds of rows that just changed.
   Stream<Set<RowKind>> get changes => _changes.stream;
 
+  /// For the other users of the same database (the send queue, the audio
+  /// cache).
+  LocalDatabase get database => _db;
+
+  /// Told when stories leave the phone: their ids, or null for everything.
+  final _storyRemovals = <Future<void> Function(Set<String>? ids)>[];
+
+  void addStoryRemovalListener(Future<void> Function(Set<String>? ids) l) =>
+      _storyRemovals.add(l);
+
+  Future<void> _storiesRemoved(Set<String>? ids) async {
+    if (ids != null && ids.isEmpty) return;
+    for (final listener in _storyRemovals) {
+      try {
+        await listener(ids);
+      } on Object catch (error, stackTrace) {
+        // A file that can't be deleted must not stop a sync or a sign-out.
+        unawaited(Monitoring.captureException(error, stackTrace));
+      }
+    }
+  }
+
   int get _now => _clock().millisecondsSinceEpoch;
+
+  /// Tells the screens that rows of [kinds] changed.
+  void announce(Set<RowKind> kinds) => _announce(kinds);
 
   void _announce(Set<RowKind> kinds) {
     if (kinds.isNotEmpty && !_changes.isClosed) _changes.add(kinds);
@@ -69,6 +95,7 @@ class LocalStore {
         await _db.delete(table).go();
       }
     });
+    await _storiesRemoved(null);
     _announce(RowKind.values.toSet());
   }
 
@@ -131,6 +158,17 @@ class LocalStore {
         ),
       );
 
+  /// Writes a row without announcing it: for a caller inside its own
+  /// transaction, which calls [announce] after it.
+  Future<void> writeRow(
+    RowKind kind,
+    String id,
+    String spaceId,
+    JsonMap body,
+  ) => _put(kind, id, spaceId, body);
+
+  Future<void> deleteRow(RowKind kind, String id) => _delete(kind, id);
+
   Future<void> _delete(RowKind kind, String id) => (_db.delete(
     _db.localRows,
   )..where((t) => t.kind.equals(kind.name) & t.id.equals(id))).go();
@@ -169,7 +207,12 @@ class LocalStore {
                   ),
                 );
           })
-          .then((_) => _announce({op.rowKind}));
+          .then((_) async {
+            if (body == null && op.rowKind == RowKind.story) {
+              await _storiesRemoved({op.rowId});
+            }
+            _announce({op.rowKind});
+          });
 
   // ---------- pull ----------
 
@@ -191,11 +234,23 @@ class LocalStore {
   }) async {
     final spaceId = space['id'] as String;
     final changed = <RowKind>{};
+    final removedStories = <String>{};
     await _db.transaction(() async {
       // The first pull ever: whatever failed to load before reads again.
       if (!await hasPulled()) changed.addAll(RowKind.values);
 
       // One family per phone: a different one replaces everything.
+      final otherStories =
+          await (_db.select(_db.localRows)..where(
+                (t) =>
+                    t.spaceId.equals(spaceId).not() &
+                    t.kind.equals(RowKind.story.name),
+              ))
+              .get();
+      removedStories.addAll([for (final r in otherStories) r.id]);
+      await (_db.delete(
+        _db.transfers,
+      )..where((t) => t.spaceId.equals(spaceId).not())).go();
       final other = await (_db.delete(
         _db.localRows,
       )..where((t) => t.spaceId.equals(spaceId).not())).go();
@@ -205,8 +260,11 @@ class LocalStore {
       if (before?.body != jsonEncode(space)) changed.add(RowKind.space);
       await _put(RowKind.space, spaceId, spaceId, space);
 
+      // A story still being sent is as untouchable as an unsent change.
       final pending = {
         for (final op in await pendingOps()) (op.rowKind, op.rowId),
+        for (final job in await _db.select(_db.transfers).get())
+          (RowKind.story, job.storyId),
       };
       for (final MapEntry(key: kind, value: rows) in fetched.entries) {
         for (final r in rows) {
@@ -228,11 +286,15 @@ class LocalStore {
                         ),
                   ))
                   .go();
-          if (removed > 0) changed.add(kind);
+          if (removed > 0) {
+            changed.add(kind);
+            if (kind == RowKind.story) removedStories.add(id);
+          }
         }
       }
       await _setMeta(_pulledKey, '$_now');
     });
+    await _storiesRemoved(removedStories);
     _announce(changed);
   }
 
@@ -245,12 +307,15 @@ class LocalStore {
       final removed =
           await _db.delete(_db.localRows).go() +
           await _db.delete(_db.outboxEntries).go() +
-          await _db.delete(_db.listening).go();
+          await _db.delete(_db.listening).go() +
+          await _db.delete(_db.transfers).go() +
+          await _db.delete(_db.audioFiles).go();
       // Announced only when something is different: a screen that syncs
       // for a missing story would otherwise reload and sync for ever.
       changed = first || removed > 0;
       await _setMeta(_pulledKey, '$_now');
     });
+    await _storiesRemoved(null);
     if (changed) _announce(RowKind.values.toSet());
   }
 

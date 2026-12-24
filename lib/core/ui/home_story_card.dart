@@ -32,6 +32,7 @@ class HomeStoryCard extends StatefulWidget {
     this.isPlaying = false,
     this.isLoading = false,
     this.onExpandedChanged,
+    this.sending,
     super.key,
   });
 
@@ -58,6 +59,9 @@ class HomeStoryCard extends StatefulWidget {
   final VoidCallback onMore;
   final VoidCallback onLongPress;
   final ValueChanged<bool>? onExpandedChanged;
+
+  /// Set while the story is being sent (spec 13).
+  final CardSending? sending;
 
   @override
   State<HomeStoryCard> createState() => _HomeStoryCardState();
@@ -198,7 +202,13 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
           isPlaying: widget.isPlaying,
           isLoading: widget.isLoading,
           onPlay: widget.onPlay,
+          showRing: widget.sending?.hasRing ?? false,
+          ring: widget.sending?.ring,
         ),
+        if (widget.sending case final sending?) ...[
+          SizedBox(height: AppDimens.cardGap),
+          SendingLine(sending: sending),
+        ],
         if (widget.people.isNotEmpty) ...[
           if (!button) SizedBox(height: AppDimens.cardGap),
           _grow(

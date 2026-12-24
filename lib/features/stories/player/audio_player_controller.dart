@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
+import 'package:family_stories/core/media/audio_cache.dart';
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -82,6 +85,12 @@ final audioPlayerControllerProvider =
 class AudioPlayerController extends Notifier<PlayerState> {
   final _subs = <StreamSubscription<Object?>>[];
   DateTime? _urlFetchedAt;
+
+  /// Playing a file on the phone, which never expires.
+  var _local = false;
+
+  /// The story's local file failed: use the network.
+  var _skipLocal = false;
   String? _audioPath;
   var _refreshing = false;
   var _queue = <Story>[];
@@ -136,6 +145,8 @@ class AudioPlayerController extends Notifier<PlayerState> {
       speed: state.speed,
     );
     _audioPath = story.audioPath;
+    _local = false;
+    _skipLocal = false;
     final loaded = await _load(Duration.zero);
     if (!loaded || state.storyId != story.id) return;
     await _engine.setSpeed(state.speed);
@@ -214,6 +225,7 @@ class AudioPlayerController extends Notifier<PlayerState> {
     state = PlayerState(speed: state.speed);
     _audioPath = null;
     _urlFetchedAt = null;
+    _local = false;
     await _engine.stop();
   }
 
@@ -252,13 +264,51 @@ class AudioPlayerController extends Notifier<PlayerState> {
   }
 
   bool get _urlExpired {
+    if (_local) return false;
     final at = _urlFetchedAt;
     return at == null ||
         ref.read(playerClockProvider)().difference(at) >= signedUrlLifetime;
   }
 
-  /// Fetches a fresh signed URL and loads it at [position].
+  /// Loads the file on the phone when there is one (spec 13).
+  Future<bool> _loadLocal(Duration position) async {
+    _local = false;
+    final cache = ref.read(audioCacheProvider);
+    final id = state.storyId;
+    if (cache == null || id == null || _skipLocal) return false;
+    try {
+      final file =
+          await cache.localPath(id) ??
+          await ref.read(transferQueueProvider)?.previewPath(id);
+      if (file == null) return false;
+      await _engine.load(file, position: position);
+      _local = true;
+      unawaited(cache.touch(id));
+      return true;
+    } on Object catch (error, stackTrace) {
+      unawaited(Monitoring.captureException(error, stackTrace));
+      await _dropLocal(id);
+      return false;
+    }
+  }
+
+  /// A downloaded copy that doesn't play is deleted. Our own recording is
+  /// never removed: it may be the only copy.
+  Future<void> _dropLocal(String storyId) async {
+    _skipLocal = true;
+    final cache = ref.read(audioCacheProvider);
+    if ((await cache?.entry(storyId))?.source == AudioCache.downloaded) {
+      await cache?.remove(storyId);
+    }
+  }
+
+  /// Loads the file on the phone, or a fresh signed URL, at [position].
   Future<bool> _load(Duration position) async {
+    if (await _loadLocal(position)) {
+      final d = _engine.duration;
+      if (d != null) state = state.copyWith(duration: d);
+      return true;
+    }
     final path = _audioPath;
     if (path == null) return false;
     final urlResult = await ref
@@ -296,6 +346,7 @@ class AudioPlayerController extends Notifier<PlayerState> {
     try {
       final position = _engine.position;
       final wasPlaying = state.status == PlayerStatus.playing;
+      if (_local) await _dropLocal(state.storyId!);
       final ok = await _load(position);
       if (!ok) return;
       await _engine.setSpeed(state.speed);

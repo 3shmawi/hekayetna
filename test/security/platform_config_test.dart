@@ -57,6 +57,25 @@ void main() {
       );
     });
 
+    test('recordings and upload tasks stay out of backups', () {
+      const uploaderDb = 'com.bbflight.background_downloader.db';
+      final excludes = [
+        '<exclude domain="file" path="audio"/>',
+        for (final suffix in ['', '-wal', '-shm', '-journal'])
+          '<exclude domain="database" path="$uploaderDb$suffix"/>',
+      ];
+      final transfer = File(
+        'android/app/src/main/res/xml/data_extraction_rules.xml',
+      ).readAsStringSync();
+      final backup = File(
+        'android/app/src/main/res/xml/backup_rules.xml',
+      ).readAsStringSync();
+      for (final exclude in excludes) {
+        expect(exclude.allMatches(transfer), hasLength(2), reason: exclude);
+        expect(backup, contains(exclude));
+      }
+    });
+
     test('only the launcher activity is exported', () {
       final exported = RegExp('android:exported="true"').allMatches(manifest);
       expect(exported.length, 1);

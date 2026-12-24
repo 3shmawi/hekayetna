@@ -32,6 +32,7 @@ class StoryView extends StatelessWidget {
     this.people = const [],
     this.photos,
     this.onPersonTap,
+    this.sending,
     super.key,
   });
 
@@ -55,6 +56,9 @@ class StoryView extends StatelessWidget {
   final VoidCallback onSpeed;
   final ValueChanged<StoryMenuAction> onMenu;
   final ValueChanged<Person>? onPersonTap;
+
+  /// Set while the story is being sent (spec 13).
+  final CardSending? sending;
 
   bool get _mine => player.storyId == story.id;
 
@@ -128,6 +132,10 @@ class StoryView extends StatelessWidget {
                 color: scheme.onSurfaceVariant,
               ),
             ),
+          ],
+          if (sending case final sending?) ...[
+            SizedBox(height: AppDimens.sm),
+            SendingLine(sending: sending),
           ],
           SizedBox(height: AppDimens.section),
           AudioPlayerCard(

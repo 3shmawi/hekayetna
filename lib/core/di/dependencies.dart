@@ -5,6 +5,9 @@ import 'package:family_stories/core/config/app_flavor.dart';
 import 'package:family_stories/core/feature_flags/feature_flags.dart';
 import 'package:family_stories/core/local_db/local_database.dart';
 import 'package:family_stories/core/local_db/local_store.dart';
+import 'package:family_stories/core/media/audio_cache.dart';
+import 'package:family_stories/core/media/transfer_store.dart';
+import 'package:family_stories/core/media/transfer_uploader.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/review/review_prompt.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
@@ -15,6 +18,21 @@ import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// The long-lived parts of sending in the background.
+class TransferSetup {
+  const TransferSetup({
+    required this.cache,
+    required this.uploader,
+    required this.fastSend,
+  });
+
+  final AudioCache cache;
+  final Uploader uploader;
+
+  /// Whether new stories are sent this way.
+  final bool fastSend;
+}
 
 /// Composition root: long-lived objects created once at start-up.
 /// Add new repositories / services here.
@@ -28,6 +46,10 @@ abstract final class Dependencies {
   /// backend is configured.
   static LocalStore? localStore;
 
+  /// What sending in the background needs (spec 13); null without the local
+  /// database, and when `fast_send` is off with nothing left to send.
+  static TransferSetup? transfers;
+
   /// Decided once per start, so a flag change can't swap the data source
   /// under a running app.
   static Future<bool> _localFirst() async {
@@ -36,6 +58,44 @@ abstract final class Dependencies {
     return await FeatureFlags.isEnabled(
       Flags.localFirst,
     ).timeout(const Duration(seconds: 1), onTimeout: () => false);
+  }
+
+  static Future<bool> _fastSend() async {
+    if (!AppFlavor.current.isProd) return true;
+    return await FeatureFlags.isEnabled(
+      Flags.fastSend,
+    ).timeout(const Duration(seconds: 1), onTimeout: () => false);
+  }
+
+  static Future<void> _initTransfers(LocalStore store) async {
+    try {
+      // Created even with the flag off: signing out must delete the files.
+      final cache = AudioCache(
+        store: store,
+        root: await getApplicationSupportDirectory(),
+      );
+      final fastSend = await _fastSend();
+      // Turning the flag off never strands a story that is being sent.
+      if (!fastSend && (await TransferStore(store).all()).isEmpty) return;
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await cache.excludeFromBackup();
+      }
+      final uploader = BackgroundUploader(apiKey: Backend.publishableKey);
+      store.addStoryRemovalListener((ids) async {
+        if (ids == null) return await uploader.cancelAll();
+        for (final id in ids) {
+          await uploader.cancel(id);
+        }
+      });
+      transfers = TransferSetup(
+        cache: cache,
+        uploader: uploader,
+        fastSend: fastSend,
+      );
+    } on Object catch (error, stackTrace) {
+      // The app then saves stories the way it always did.
+      await Monitoring.captureException(error, stackTrace);
+    }
   }
 
   static Future<void> init() async {
@@ -56,6 +116,7 @@ abstract final class Dependencies {
         }
       }
       localStore = LocalStore(LocalDatabase.onDevice());
+      await _initTransfers(localStore!);
     }
     await Auth.start(BackendAuthService());
   }

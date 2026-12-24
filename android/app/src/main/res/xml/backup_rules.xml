@@ -2,4 +2,11 @@
 <!-- Android 11 and lower; see data_extraction_rules.xml. -->
 <full-backup-content>
   <exclude domain="file" path="local"/>
+  <!-- Recordings kept on the phone, and the uploader's task list, which
+       holds a signed upload URL while an upload runs (spec 13). -->
+  <exclude domain="file" path="audio"/>
+  <exclude domain="database" path="com.bbflight.background_downloader.db"/>
+  <exclude domain="database" path="com.bbflight.background_downloader.db-wal"/>
+  <exclude domain="database" path="com.bbflight.background_downloader.db-shm"/>
+  <exclude domain="database" path="com.bbflight.background_downloader.db-journal"/>
 </full-backup-content>

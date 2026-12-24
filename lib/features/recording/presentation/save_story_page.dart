@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
@@ -126,6 +127,8 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
   void _maybePrepare() {
     final draft = _draft;
     if (draft == null || _prepareStarted || !mounted) return;
+    // The send queue uploads by itself (spec 13).
+    if (ref.read(fastSendProvider)) return;
     if (ref.read(onlineProvider).value != true) return;
     _prepareStarted = true;
     unawaited(_prepare(draft));
@@ -189,6 +192,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       _failure = null;
     });
     if (validateStoryForm(_input).isNotEmpty) return;
+    if (ref.read(fastSendProvider)) return await _send(draft);
     setState(() {
       _busy = true;
       _phase = SavePhase.preparing;
@@ -248,6 +252,60 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
         });
     }
   }
+
+  /// With `fast_send` the queue takes the story from here (spec 13).
+  Future<void> _send(m.StoryDraft draft) async {
+    setState(() => _busy = true);
+    try {
+      await _player?.stop();
+      final space = await ref.read(currentSpaceProvider.future);
+      if (space == null) throw const NotFoundFailure();
+      unawaited(
+        Analytics.capture('story_send_tapped', {
+          'has_title': true,
+          'visibility': _visibility.name,
+        }),
+      );
+      await ref
+          .read(transferQueueProvider)!
+          .send(
+            draft,
+            m.Story(
+              id: '',
+              spaceId: space.id,
+              title: _title.text.trim(),
+              description: _nullIfBlank(_description.text),
+              topic: _topic,
+              approxDateLabel: _nullIfBlank(_dateLabel.text),
+              approxYear: _input.year,
+              visibility: _visibility,
+              audioPath: '',
+              durationSeconds: draft.durationSeconds,
+              createdBy: '',
+              createdAt: draft.createdAt,
+              narratorIds: _narrators.toList(),
+              peopleIds: _people.toList(),
+              photoIds: _photos.toList(),
+              recipientUserIds: _recipients.toList(),
+            ),
+          );
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _failure = AppFailure.from(e);
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    ref.invalidate(storyFeedProvider);
+    context.go(AppRoutes.stories);
+  }
+
+  static String? _nullIfBlank(String text) =>
+      text.trim().isEmpty ? null : text.trim();
 
   void _waitForSave() {
     if (mounted) showAppMessage(context, context.l10n.saveStoryWaitForSave);
@@ -398,6 +456,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
   Widget build(BuildContext context) {
     final s = context.l10n;
     final online = ref.watch(onlineProvider).value ?? true;
+    final fastSend = ref.watch(fastSendProvider);
     ref.listen(onlineProvider, (_, next) {
       if (next.value ?? false) _maybePrepare();
     });
@@ -446,7 +505,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!online)
+            if (!online && !fastSend)
               Padding(
                 padding: EdgeInsets.only(bottom: AppDimens.sm),
                 child: Text(
@@ -476,7 +535,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
             AppButton.primary(
               label: _failure != null ? s.retry : s.saveStoryButton,
               busy: _busy,
-              onPressed: online && _draft != null && !_busy ? _save : null,
+              onPressed: (online || fastSend) && _draft != null && !_busy
+                  ? _save
+                  : null,
             ),
           ],
         ),

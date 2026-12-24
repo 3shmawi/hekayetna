@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:family_stories/core/local_db/local_database.dart';
@@ -245,11 +247,44 @@ void main() {
     expect(await store.hasPulled(), isFalse);
   });
 
-  test('schema v1 created from scratch matches the tables (AC-7)', () async {
+  test('schema v2 created from scratch matches the tables (AC-7)', () async {
     final db = LocalDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
+    await db.validateDatabaseSchema();
+  });
+
+  test('upgrading from v1 keeps the rows and adds the v2 tables', () async {
+    // Arrange: a version 1 file, which had neither table, with one row.
+    final dir = Directory.systemTemp.createTempSync('migration_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    var db = LocalDatabase(NativeDatabase(file));
+    await db
+        .into(db.localRows)
+        .insert(
+          LocalRowsCompanion.insert(
+            kind: 'story',
+            id: 's1',
+            spaceId: 'sp',
+            body: '{}',
+            writtenAt: 1,
+          ),
+        );
+    await db.customStatement('DROP TABLE transfers');
+    await db.customStatement('DROP TABLE audio_files');
+    await db.customStatement('PRAGMA user_version = 1');
+    await db.close();
+
+    // Act
+    db = LocalDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    // Assert
+    expect((await db.select(db.localRows).get()).single.id, 's1');
+    expect(await db.select(db.transfers).get(), isEmpty);
+    expect(await db.select(db.audioFiles).get(), isEmpty);
     await db.validateDatabaseSchema();
   });
 }

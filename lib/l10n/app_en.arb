@@ -772,5 +772,44 @@
       }
     }
   },
-  "changeNotSavedGeneric": "Couldn't save your last change."
+  "changeNotSavedGeneric": "Couldn't save your last change.",
+  "sendSheetTitle": "Send your story",
+  "sendTitleLabel": "Title (optional)",
+  "sendTitleSuggestion": "{narrator} · {date}",
+  "@sendTitleSuggestion": {
+    "placeholders": {
+      "narrator": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sendVisFamily": "The family",
+  "sendVisChoose": "Choose people",
+  "sendButton": "Send",
+  "sendMoreDetails": "Add more details",
+  "sendingPreparing": "Preparing",
+  "sendingNow": "Sending",
+  "sendingProgress": "Sending · {percent}",
+  "@sendingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sendingPercent": "{value}%",
+  "@sendingPercent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sendingWaiting": "Will send when you're online",
+  "sendingFailed": "Couldn't send",
+  "sendingRetry": "Try again",
+  "sendingSent": "Sent"
 }

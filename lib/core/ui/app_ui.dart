@@ -30,6 +30,7 @@ export 'package:family_stories/core/ui/people_line.dart';
 export 'package:family_stories/core/ui/person_avatar.dart';
 export 'package:family_stories/core/ui/play_pause_icon.dart';
 export 'package:family_stories/core/ui/record_button.dart';
+export 'package:family_stories/core/ui/sending_line.dart';
 export 'package:family_stories/core/ui/skeleton_card.dart';
 export 'package:family_stories/core/ui/story_card.dart';
 export 'package:family_stories/core/ui/visibility_picker.dart';

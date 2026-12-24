@@ -32,6 +32,8 @@ class VoiceStrip extends StatefulWidget {
     this.positionSeconds,
     this.isPlaying = false,
     this.isLoading = false,
+    this.showRing = false,
+    this.ring,
     super.key,
   });
 
@@ -45,6 +47,11 @@ class VoiceStrip extends StatefulWidget {
   final bool isPlaying;
   final bool isLoading;
   final VoidCallback onPlay;
+
+  /// A ring round the play button while the story is being sent; [ring] is
+  /// how far (0 to 1), or null while that isn't known.
+  final bool showRing;
+  final double? ring;
 
   @override
   State<VoiceStrip> createState() => _VoiceStripState();
@@ -139,6 +146,8 @@ class _VoiceStripState extends State<VoiceStrip>
                     ? s.loading
                     : (widget.isPlaying ? s.storyPause : s.storyPlay),
                 onPlay: widget.onPlay,
+                showRing: widget.showRing,
+                ring: widget.ring,
               ),
               SizedBox(width: AppDimens.cardGapH - AppDimens.xs),
               Expanded(
@@ -177,8 +186,12 @@ class _PlayButton extends StatelessWidget {
     required this.loading,
     required this.label,
     required this.onPlay,
+    required this.showRing,
+    required this.ring,
   });
 
+  final bool showRing;
+  final double? ring;
   final bool playing;
   final bool loading;
   final String label;
@@ -197,21 +210,33 @@ class _PlayButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimens.targetMin),
         child: SizedBox.square(
           dimension: AppDimens.targetMin,
-          child: Center(
-            child: Container(
-              width: AppDimens.stripPlay,
-              height: AppDimens.stripPlay,
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                shape: BoxShape.circle,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (showRing)
+                Positioned.fill(
+                  child: CircularProgressIndicator(
+                    key: const Key('sending_ring'),
+                    strokeWidth: 2,
+                    // With Reduce Motion nothing spins: a still arc.
+                    value: ring ?? (AppMotion.reduced(context) ? 0.25 : null),
+                  ),
+                ),
+              Container(
+                width: AppDimens.stripPlay,
+                height: AppDimens.stripPlay,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: PlayPauseIcon(
+                  playing: playing,
+                  loading: loading,
+                  color: scheme.onPrimary,
+                  size: AppDimens.iconSm,
+                ),
               ),
-              child: PlayPauseIcon(
-                playing: playing,
-                loading: loading,
-                color: scheme.onPrimary,
-                size: AppDimens.iconSm,
-              ),
-            ),
+            ],
           ),
         ),
       ),

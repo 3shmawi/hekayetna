@@ -63,9 +63,69 @@ class Listening extends Table {
   Set<Column<Object>> get primaryKey => {storyId};
 }
 
+/// One story being sent (spec 13). The queue keeps its stage here before it
+/// does anything, so a kill at any point resumes. File paths are relative to
+/// the app support directory: the iOS container path changes between
+/// launches and updates.
+@DataClassName('TransferRow')
+class Transfers extends Table {
+  TextColumn get storyId => text()();
+  TextColumn get draftId => text().unique()();
+  TextColumn get spaceId => text()();
+
+  /// The story as JSON, in the shape of the backend row.
+  TextColumn get story => text()();
+
+  /// The joined WAV, while there is one (the player can use it).
+  TextColumn get wavPath => text().nullable()();
+  TextColumn get filePath => text().nullable()();
+  TextColumn get contentType => text().nullable()();
+  IntColumn get bytes => integer().nullable()();
+  TextColumn get storagePath => text().nullable()();
+  BoolColumn get compressed => boolean().withDefault(const Constant(false))();
+  TextColumn get stage => text()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  IntColumn get nextTryAt => integer().withDefault(const Constant(0))();
+  TextColumn get lastErrorKind => text().nullable()();
+  BoolColumn get reuploaded => boolean().withDefault(const Constant(false))();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {storyId};
+}
+
+/// The audio files kept on this phone (spec 14, the part spec 13 needs).
+@DataClassName('AudioFileRow')
+class AudioFiles extends Table {
+  TextColumn get storyId => text()();
+
+  /// Relative to the app support directory.
+  TextColumn get path => text()();
+  IntColumn get bytes => integer()();
+
+  /// `own` (recorded here) or `downloaded`.
+  TextColumn get source => text()();
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  IntColumn get lastPlayedAt => integer().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {storyId};
+}
+
 /// The on-device database (ADR 0002). It only ever holds what the server
 /// returned to the signed-in member, and is emptied when they sign out.
-@DriftDatabase(tables: [LocalRows, OutboxEntries, SyncMeta, Listening])
+@DriftDatabase(
+  tables: [
+    LocalRows,
+    OutboxEntries,
+    SyncMeta,
+    Listening,
+    Transfers,
+    AudioFiles,
+  ],
+)
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.e);
 
@@ -98,5 +158,17 @@ class LocalDatabase extends _$LocalDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      // v2 (spec 13): the send queue and the audio kept on the phone.
+      if (from < 2) {
+        await m.createTable(transfers);
+        await m.createTable(audioFiles);
+      }
+    },
+  );
 }

@@ -55,4 +55,10 @@ abstract final class Flags {
   /// (spec 12). On in dev and staging; the owner turns it on in production
   /// from the PostHog dashboard. Read once at start-up.
   static const localFirst = 'local_first';
+
+  /// Send in one tap: stories are compressed on the phone and uploaded in
+  /// the background (spec 13). Needs `local_first`. On in dev and staging;
+  /// the owner turns it on in production from the PostHog dashboard. Read
+  /// once at start-up.
+  static const fastSend = 'fast_send';
 }

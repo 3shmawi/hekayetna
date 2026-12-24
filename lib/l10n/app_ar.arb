@@ -547,5 +547,20 @@
   "offlineBannerLocal": "أنت غير متصل بالإنترنت. الحكايات اللي عندك موجودة، والتعديلات هتتبعت بعدين.",
   "waitingToSend": "مستنية تتبعت",
   "changeNotSaved": "ماقدرناش نحفظ تعديلك على «{title}».",
-  "changeNotSavedGeneric": "ماقدرناش نحفظ آخر تعديل."
+  "changeNotSavedGeneric": "ماقدرناش نحفظ آخر تعديل.",
+  "sendSheetTitle": "ابعت حكايتك",
+  "sendTitleLabel": "العنوان (لو حبيت)",
+  "sendTitleSuggestion": "{narrator} · {date}",
+  "sendVisFamily": "العيلة",
+  "sendVisChoose": "اختار ناس",
+  "sendButton": "ابعت",
+  "sendMoreDetails": "ضيف تفاصيل أكتر",
+  "sendingPreparing": "بنجهزها",
+  "sendingNow": "بتتبعت",
+  "sendingProgress": "بتتبعت · {percent}",
+  "sendingPercent": "{value}٪",
+  "sendingWaiting": "هتتبعت لما النت يرجع",
+  "sendingFailed": "ما اتبعتتش",
+  "sendingRetry": "جرّب تاني",
+  "sendingSent": "اتبعتت"
 }

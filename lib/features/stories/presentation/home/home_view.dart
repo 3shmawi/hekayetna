@@ -46,6 +46,7 @@ class HomeView extends StatefulWidget {
     this.onPreviewOpened,
     this.onPlayingCardVisible,
     this.waitingIds = const {},
+    this.sending = const {},
     super.key,
   });
 
@@ -90,6 +91,9 @@ class HomeView extends StatefulWidget {
 
   /// Stories with a change the server doesn't have yet (spec 12).
   final Set<String> waitingIds;
+
+  /// Stories being sent, by id (spec 13).
+  final Map<String, CardSending> sending;
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -307,6 +311,7 @@ class _HomeViewState extends State<HomeView> {
     return HomeStoryCard(
       key: isThis ? _playingKey : ValueKey(story.id),
       title: story.title,
+      sending: widget.sending[story.id],
       narratorName: narrator,
       subtitle: subtitle,
       durationSeconds: story.durationSeconds,

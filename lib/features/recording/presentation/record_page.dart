@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -19,6 +20,7 @@ import 'package:family_stories/features/recording/data/segmented_recorder_servic
 import 'package:family_stories/features/recording/presentation/continue_recording_screen.dart';
 import 'package:family_stories/features/recording/presentation/mic_permission.dart';
 import 'package:family_stories/features/recording/presentation/record_view.dart';
+import 'package:family_stories/features/recording/presentation/send_story_sheet.dart';
 import 'package:family_stories/features/recording/presentation/upload_recording.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
@@ -180,7 +182,7 @@ class _RecordPageState extends ConsumerState<RecordPage> {
     if (!mounted) return;
     setState(() => _uploading = false);
     if (draft != null) {
-      unawaited(context.push(AppRoutes.recordNewStory(draft.id)));
+      await _finishTake(draft.id);
     }
   }
 
@@ -188,8 +190,23 @@ class _RecordPageState extends ConsumerState<RecordPage> {
     final recorder = ref.read(recorderServiceProvider);
     await recorder.stop();
     final id = _currentDraftId ?? recorder.state.draftId;
-    if (id != null && mounted) {
-      unawaited(context.push(AppRoutes.recordNewStory(id)));
+    if (id != null && mounted) await _finishTake(id);
+  }
+
+  /// The take is finished: the send sheet (flag `fast_send`), else the save
+  /// screen.
+  Future<void> _finishTake(String draftId) async {
+    if (!ref.read(fastSendProvider)) {
+      unawaited(context.push(AppRoutes.recordNewStory(draftId)));
+      return;
+    }
+    final sent = await showSendStorySheet(context, draftId);
+    if (!mounted) return;
+    // Closed any other way: the full form, so the take is never stranded.
+    if (sent) {
+      context.go(AppRoutes.stories);
+    } else {
+      unawaited(context.push(AppRoutes.recordNewStory(draftId)));
     }
   }
 
