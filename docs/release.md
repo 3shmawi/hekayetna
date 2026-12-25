@@ -251,14 +251,166 @@ pull requests".
 
 Always review the PR: kit changes can add packages or change workflows.
 
-## Crash symbols (Sentry)
+## Crash reports and symbols (Sentry)
+Nothing is sent until `SENTRY_DSN` is set. Checked 2026-12-25: Sentry's
+auth-token and server-side scrubbing docs (their GitHub sources) and the
+source of `sentry_flutter` 9.30.2 and `sentry_dart_plugin` 3.7.0. The Flutter
+setup and symbol pages could not be fetched: check them while doing this.
+
+Owner steps (once):
+1. Create a Sentry account and a **Flutter** project. Choose the data region
+   (EU or US) first: it can't be changed later.
+2. Project settings → Security & Privacy: keep **Data Scrubber** on and turn
+   on the setting that stops storing IP addresses.
+3. Put the project's DSN in `env/prod.json` and `env/staging.json`
+   (`SENTRY_DSN`; publishable), then update the `ENV_PROD_JSON` and
+   `ENV_STAGING_JSON` secrets.
+4. Create an **organization token** (Organization Settings → Developer
+   Settings; its fixed scope `org:ci` covers releases and debug files) and set the secrets `SENTRY_AUTH_TOKEN`,
+   `SENTRY_ORG`, `SENTRY_PROJECT` (slugs). `tool/setup_secrets.sh` can do
+   steps 3–4 from `~/.app-secrets/shared.env`; creating the project that way
+   needs a token with more scopes than the upload does.
+5. EU organization: if the upload is refused, `sentry-cli` may need
+   `SENTRY_URL=https://de.sentry.io` added to the upload steps (not verified).
+
 Release builds are obfuscated; `scripts/upload_symbols.sh` sends the symbols
-to Sentry after the store upload so stack traces stay readable. It never
-fails the release: if Sentry rejects the upload, the run shows a **Sentry
-symbols** warning with Sentry's error, and the tag and GitHub release still
-happen. Commit linking is off (`commits: false` under `sentry:` in
-`pubspec.yaml`); turn it on only after connecting the Sentry GitHub
-integration.
+(Sentry Dart Plugin) after the store upload so stack traces stay readable.
+Without the secrets it prints a notice and does nothing. It never fails the
+release: if Sentry rejects the upload, the run shows a **Sentry symbols**
+warning with Sentry's error, and the tag and GitHub release still happen.
+Commit linking is off (`commits: false` under `sentry:` in `pubspec.yaml`);
+turn it on only after connecting the Sentry GitHub integration. Staging
+builds are not obfuscated and upload nothing.
+
+The app was wired by hand (the kit repository was out of reach): the kit
+should get this module (`add_module.sh monitoring=sentry` with the privacy
+filter). `.project-kit.env` keeps `MONITORING=none` on purpose: `kit_sync.sh`
+merges against the kit's files rendered from those answers, and `sentry`
+would claim this code started from the kit's Sentry files.
+
+## Backups
+Weekly (Sundays 02:41 UTC) `backup.yml` runs `scripts/backup.sh`: database
+dump plus both storage buckets, encrypted with
+[age](https://github.com/FiloSottile/age), stored in Cloudflare R2. Until
+every value below exists the run is green and says "Backup not set up".
+Scheduled workflows run only from the default branch. What is stored and who
+can read it: security.md → "Backups".
+
+Checked 2026-12-25: Supabase "Backup and Restore using the CLI" and "S3
+Authentication", Cloudflare R2 "Authentication" and "rclone" (read from the
+docs' GitHub sources), age 1.4.0, rclone 1.76.1, Supabase CLI 2.120.0.
+
+Layout: each stored file is uploaded once
+(`files/<bucket>/<path>.<size>-<time>.age`), so a week costs only what is new.
+Each run adds `runs/<id>/` with the encrypted dump, the list of files it saw
+and its counts. Kept: 8 weekly and 6 monthly runs; a file goes when no kept
+run lists it. A run stops, writing and deleting nothing, when a count
+(stories, accounts, audio files, photos) fell to zero; if you deleted them on
+purpose, run it by hand with **allow_fewer**.
+
+### Owner steps (once)
+1. **Key pair**, on your own computer: `age-keygen -o hekayetna-backup.key`
+   (age 1.3 or newer makes a long `age1pq1…` public key; that is expected).
+   Keep the file in your password manager **and** a second offline place.
+   Lose it and every backup is unreadable. Never put it in GitHub.
+2. **R2**: Cloudflare → R2 (needs a payment method) → create a private bucket,
+   e.g. `hekayetna-backup`. R2 → Manage API Tokens → token with **Object Read
+   & Write**, limited to that bucket only. Note the access key id, the secret
+   and the endpoint `https://<account-id>.r2.cloudflarestorage.com` (with
+   `.eu.` before `r2` for an EU-jurisdiction bucket). Recommended: a bucket
+   lock rule of 30 days, so a stolen token can't erase recent backups.
+3. **Supabase** → Storage → S3 configuration: enable it, create access keys,
+   copy the endpoint (`https://<ref>.storage.supabase.co/storage/v1/s3`) and
+   region.
+4. **Database URL**: Connect → **Session pooler** (GitHub runners have no
+   IPv6), **without the password**:
+   `postgresql://postgres.<ref>@aws-<n>-<region>.pooler.supabase.com:5432/postgres`.
+5. Repository → Settings → Secrets and variables → Actions:
+
+| Name | Kind | Value |
+|---|---|---|
+| `BACKUP_DB_URL` | secret | session pooler URL without password |
+| `SUPABASE_DB_PASSWORD` | secret | database password (already set for deploys) |
+| `BACKUP_STORAGE_ENDPOINT` | secret | Supabase S3 endpoint |
+| `BACKUP_STORAGE_REGION` | secret | Supabase S3 region |
+| `BACKUP_STORAGE_ACCESS_KEY_ID` | secret | Supabase S3 access key |
+| `BACKUP_STORAGE_SECRET_ACCESS_KEY` | secret | Supabase S3 secret key |
+| `BACKUP_R2_ENDPOINT` | secret | R2 S3 endpoint |
+| `BACKUP_R2_BUCKET` | secret | bucket name |
+| `BACKUP_R2_ACCESS_KEY_ID` | secret | R2 token access key |
+| `BACKUP_R2_SECRET_ACCESS_KEY` | secret | R2 token secret |
+| `BACKUP_AGE_RECIPIENT` | **variable** | the `age1…` **public** key |
+
+6. Actions → **Backup** → Run workflow, then run the restore drill.
+
+The first run copies every file (timeout 2 h); a run cut short continues
+where it stopped. GitHub turns schedules off in a repository with no activity
+for 60 days: check monthly that the last run is recent.
+
+### Restore drill — NOT YET RUN
+Always into a **new, empty** Supabase project. Never restore over production.
+Needs `age`, `rclone` 1.76+, `psql` 17, and your private key. Write down the
+date and what went wrong the first time you run it.
+
+1. Make a **new** project (same region). Keep its session pooler URL as
+   `NEW_DB` and set up S3 access keys for it (rclone remote `new`). Set up an
+   rclone remote `r2` with a **read-only** R2 token (`rclone config`, provider
+   Cloudflare, `no_check_bucket = true`).
+2. Fetch and unpack the newest run (`rclone lsf r2:hekayetna-backup/runs`):
+```bash
+B=r2:hekayetna-backup RUN=<id>
+mkdir -p restore/db restore/out && cd restore
+rclone copy "$B/runs/$RUN" .
+age -d -i ~/hekayetna-backup.key db.tar.age | tar -x -C db
+(cd db && shasum -a 256 -c SHA256SUMS)
+```
+3. Database (the official guide's command; see its notes if a `supabase_admin`
+   or `cli_login_postgres` line is refused):
+```bash
+psql --single-transaction --variable ON_ERROR_STOP=1 \
+  --file db/roles.sql --file db/schema.sql \
+  --command 'SET session_replication_role = replica' \
+  --file db/data.sql --dbname "$NEW_DB"
+psql --single-transaction --variable ON_ERROR_STOP=1 \
+  --file db/history_schema.sql --file db/history_data.sql --dbname "$NEW_DB"
+```
+4. The dump has no `auth` / `storage` schema objects. From the repository,
+   put back the sign-up trigger and the storage policies:
+```bash
+awk '/^(drop|create) policy/{p=1} p; p && /;[[:space:]]*$/{p=0}' \
+  <repo>/supabase/migrations/0005_family_storage.sql > policies.sql
+psql -v ON_ERROR_STOP=1 -f policies.sql "$NEW_DB"
+psql -v ON_ERROR_STOP=1 "$NEW_DB" -c 'drop trigger if exists on_auth_user_created on auth.users;
+  create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();'
+```
+5. Files. Uploading can clear who owns a file, which the access rules use, so
+   save the owners first:
+```bash
+psql "$NEW_DB" -c 'create table public.restore_owners as
+  select bucket_id, name, owner, owner_id from storage.objects;'
+while IFS= read -r key; do
+  rel=${key#files/}; rel=${rel%.*.age}
+  mkdir -p "out/$(dirname "$rel")"
+  rclone cat "$B/$key" | age -d -i ~/hekayetna-backup.key > "out/$rel"
+done < files.txt
+rclone copy out/story-audio new:story-audio --include '*.m4a' \
+  --header-upload 'Content-Type: audio/mp4'
+rclone copy out/story-audio new:story-audio --exclude '*.m4a'
+rclone copy out/family-photos new:family-photos
+psql "$NEW_DB" -c 'update storage.objects o
+  set owner = r.owner, owner_id = r.owner_id from public.restore_owners r
+  where o.bucket_id = r.bucket_id and o.name = r.name;
+  drop table public.restore_owners;'
+```
+6. Check: counts match `manifest.json`; point a **dev** build at the new
+   project, sign in (passwords are kept, sessions are not), play a story, open
+   a photo, delete a test story you added.
+7. Not in the backup: Edge Functions and their secrets (deploy from the
+   repo), Auth settings (email templates, SMTP, redirect URLs), `pg_cron`
+   jobs. A real recovery also needs the new URL and key in `env/*.json`, CI
+   secrets and a new app release.
+8. Delete the drill project and `restore/` (it holds everything unencrypted).
 
 ## Pinned tools
 Actions are pinned to commits and kept current by Dependabot. These tools
@@ -273,6 +425,10 @@ are pinned by hand — bump them here and in the kit together:
 | OSV-Scanner | CI `security` job | v2.7.0 |
 | Supabase CLI | Supabase workflows, CI RLS tests | 2.120.0 |
 | firebase-tools | Firebase deploy, `firebase/tests` | 15.37.0 |
+| rclone | `scripts/backup_tools.sh` (with its SHA-256) | 1.76.1 |
+| age | `scripts/backup_tools.sh` (with its SHA-256) | 1.4.0 |
+| Supabase CLI for backups | `scripts/backup_tools.sh` (with its SHA-256) | 2.120.0 |
+| `sentry_dart_plugin` | `pubspec.yaml` | 3.7.0 |
 | Flutter | `.fvmrc` (all workflows) | 3.47.9 |
 | Gradle / AGP / Kotlin | `android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle.kts`. Flutter 3.47 needs at least Gradle 8.14, AGP 8.11.1 and Kotlin 2.2.20. AGP 9 needs the new DSL migration | 8.14.8 / 8.13.2 / 2.3.20 |
 | EGM plugin (`google/elephant-goldfish-model`) | `.claude/settings.json` (`ref`), design reviews | v0.1.1 |

@@ -98,6 +98,73 @@ from Google's test devices, and real phones sent only outages
   errors aren't a `SocketException`/`TimeoutException`: add its 502/503/504
   to `backendOutage` (or `apiOutage`) with a test.
 
+## What monitoring sends (spec 18)
+
+Off until `SENTRY_DSN` is in the env file, and always off on Google's test
+devices: then Sentry is never initialised and nothing is sent. The code is
+`lib/core/monitoring/`; nothing else imports Sentry. Sentry Flutter docs and
+SDK source read 2026-12-25 (9.30.2).
+
+| Sent | Never sent |
+|---|---|
+| Error type, a fixed category with a backend or platform code (`server (23505)`), stack trace (function, `package:` file, line) | Exception messages, HTTP URLs, bodies or headers |
+| Device model, OS, app version, environment | User, IP, device name, install hash, contexts not on the list |
+| Screen changes by route name; app resumed / paused | Console output, taps, typed text, network or system breadcrumbs |
+| Session start and end (crash-free rate) | Screenshots, view hierarchy, session replay, logs, metrics |
+| With usage-data consent: 20 % of the traces below | Ids, titles or values on a trace |
+
+- **Consent**: crash reports don't wait for the usage-data question (they
+  hold no usage data, `core/privacy/consent.dart`). Traces say what the app
+  was used for, so they are sampled only after "Allow".
+- **Clean-up**: `SentryPrivacy` runs as `beforeSend`,
+  `beforeSendTransaction` and `beforeBreadcrumb`; if it throws, the event is
+  dropped. `Scrubber` removes URLs, tokens, emails, ids, invite codes, file
+  paths, quoted text and Arabic text from the strings that remain. Tested
+  with hostile input in `test/core/monitoring/`.
+- **Limit — native crashes**: a crash in Kotlin, Java, Swift or Objective-C
+  (and an Android ANR or iOS app hang) is written and sent by the native SDK
+  and does **not** pass through `SentryPrivacy`. It has no automatic
+  breadcrumbs (they are off) but can carry the native exception message, and
+  the SDK may add a random installation id. Turn on Sentry's server-side
+  data scrubbing and "Prevent storing of IP addresses" (release.md).
+- **Traces**: `app_start` (Dart start to first frame, not the native launch),
+  `home_first_frame` (start to Home showing stories from the phone's
+  database; new Home only), `sync_run`, `send_prepare`, `send_upload` (hands
+  the file to the system uploader, not the transfer itself), `send_verify`,
+  `send_save_row`.
+
+## Backups (spec 18)
+
+`.github/workflows/backup.yml` + `scripts/backup.sh`, weekly; does nothing
+until every secret exists. Setup and restore: release.md → "Backups".
+
+- **Flow**: Supabase (database dump with the CLI; both buckets listed and
+  read over its S3 endpoint) → the runner → `age` encryption → Cloudflare R2.
+  Nothing unencrypted leaves the runner, and no artifact is uploaded.
+- **What is in it**: accounts (emails, password hashes), profiles, family
+  data, every recording and photo.
+- **Keys**: CI has only the `age` **public** key. The private key stays with
+  the owner; without it the backup can't be read by anyone, the owner
+  included.
+- **Readable in R2 without the key**: file paths (random ids), sizes and
+  dates, and each run's counts (`manifest.json`, `files.txt`).
+- **Credentials**: Supabase has no read-only S3 key — its S3 access keys
+  have full access to every bucket and bypass row level security; the script
+  only lists and reads with it. The database password is the project's main
+  one. Both live only in Actions secrets, passed through `env:`. The R2 token
+  is limited to the one backup bucket (it must delete for retention, so a
+  stolen token could delete backups; an R2 bucket lock prevents that).
+- **The log is public**: counts and sizes only. Tool output goes to a file
+  on the runner that is never printed.
+- **Deleted data** (a story, an account) stays in the backup until the last
+  run that saw it is pruned: up to about 6 months.
+
+For the privacy policy (`website/` doesn't exist in this repo yet; add when
+it does): "If the app crashes, a report without your name, content or IP
+address is sent to Sentry, our error-tracking provider. We keep encrypted
+backups of your family's stories and account data with Cloudflare for up to
+six months, including for a time after you delete them."
+
 ## Data on the device (plan v2, ADR 0002)
 
 From spec 12 (`local_first`) the phone keeps a copy of what the user can see,
@@ -191,8 +258,7 @@ Planned (specs 17–18):
 - **Notifications** show no names or titles on the lock screen unless the
   user turns names on (spec 15 D1); push payloads carry ids only (spec 17).
 - **Push secrets** (Firebase service account) live only in Supabase
-  function secrets (spec 17); backup credentials only in GitHub Actions
-  secrets through `env:` (spec 18).
+  function secrets (spec 17).
 
 ## If a key leaks (log, chat, commit)
 1. **Revoke or rotate it first**, then clean up. Logs can be copied in the

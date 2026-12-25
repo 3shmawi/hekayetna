@@ -392,10 +392,22 @@ class TransferQueue {
   Future<bool> _step(TransferJob job) async {
     try {
       return await switch (job.stage) {
-        TransferStage.queued || TransferStage.compressing => _prepare(job),
-        TransferStage.ready => _upload(job),
-        TransferStage.uploaded => _verify(job),
-        TransferStage.savingRow => _saveRow(job),
+        TransferStage.queued || TransferStage.compressing => Monitoring.trace(
+          MonitoredSpan.sendPrepare,
+          () => _prepare(job),
+        ),
+        TransferStage.ready => Monitoring.trace(
+          MonitoredSpan.sendUpload,
+          () => _upload(job),
+        ),
+        TransferStage.uploaded => Monitoring.trace(
+          MonitoredSpan.sendVerify,
+          () => _verify(job),
+        ),
+        TransferStage.savingRow => Monitoring.trace(
+          MonitoredSpan.sendSaveRow,
+          () => _saveRow(job),
+        ),
         TransferStage.done => _cleanUp(job),
         // Waiting for an event, the connection or the user.
         TransferStage.uploading ||

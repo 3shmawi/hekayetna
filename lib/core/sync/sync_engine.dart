@@ -93,7 +93,11 @@ class SyncEngine {
   Future<AppFailure?> _start() {
     if (_disposed) return Future.value();
     _retry?.cancel();
-    return _running = _run().whenComplete(() => _running = null);
+    return _running = Monitoring.trace(
+      MonitoredSpan.syncRun,
+      _run,
+      failed: (failure) => failure != null,
+    ).whenComplete(() => _running = null);
   }
 
   /// Waits for the current run, then stops for good (sign-out).

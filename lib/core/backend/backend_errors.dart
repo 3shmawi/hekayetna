@@ -78,4 +78,14 @@ bool backendOutage(Object error) => switch (error) {
 bool backendRefusedData(Object? error) =>
     error is PostgrestException && (error.code?.startsWith('23') ?? false);
 
+/// The status or database code of a backend error, never its message. For
+/// crash reports.
+String? backendErrorCode(Object error) => switch (error) {
+  PostgrestException(:final code) => code,
+  StorageException(:final statusCode) => statusCode,
+  AuthException(:final code) => code,
+  FunctionException(:final status) => '$status',
+  _ => null,
+};
+
 const _down = {'502', '503', '504'};
