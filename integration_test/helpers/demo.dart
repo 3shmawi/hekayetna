@@ -44,6 +44,21 @@ Future<void> waitFor(
   expect(finder, findsWidgets);
 }
 
+/// Scrolls [list] to [finder], then taps it.
+/// `scrollUntilVisible` and `dragUntilVisible` end with a jump that no frame
+/// has drawn yet, so a tap right after them lands on the old position, which
+/// can be below the screen.
+Future<void> scrollToAndTap(
+  WidgetTester tester,
+  Finder finder, {
+  required Finder list,
+}) async {
+  await tester.dragUntilVisible(finder, list, const Offset(0, -120));
+  await settle(tester);
+  await tester.tap(finder);
+  await settle(tester);
+}
+
 /// Gets past first-launch screens so every flow starts on home: the
 /// welcome step (onboarding step 0 has only a start button), the
 /// onboarding pages' skip button, and the usage-data question (only

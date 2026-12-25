@@ -30,12 +30,11 @@ void main() {
       await settle(tester);
       await beat(tester);
 
-      await tester.scrollUntilVisible(
+      await scrollToAndTap(
+        tester,
         find.byKey(const Key('settings_account')),
-        200,
+        list: find.byType(ListView).last,
       );
-      await tester.tap(find.byKey(const Key('settings_account')));
-      await settle(tester);
       // Dev builds start with an emailed code (flag `email_code`).
       final usePassword = find.byKey(const Key('email_code_password'));
       if (usePassword.evaluate().isNotEmpty) {
@@ -65,13 +64,11 @@ void main() {
       await beat(tester);
       // The form is a lazy list: with the keyboard up the button can be
       // below the built area, so scroll to it before tapping.
-      await tester.dragUntilVisible(
+      await scrollToAndTap(
+        tester,
         find.byKey(const Key('sign_in_submit')),
-        find.byType(ListView).first,
-        const Offset(0, -120),
+        list: find.byType(ListView).first,
       );
-      await tester.tap(find.byKey(const Key('sign_in_submit')));
-      await settle(tester);
       expect(find.byKey(const Key('sign_in_email')), findsOneWidget);
       await beat(tester, 1500);
     });

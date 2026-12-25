@@ -67,6 +67,7 @@ void main() {
       await tap(find.byKey(const Key('search_words_s-om-ali')));
       await beat(tester, 1500);
       await tester.ensureVisible(find.byKey(const Key('story_words')));
+      await settle();
       await tap(find.byKey(const Key('story_words')));
       expect(find.byType(TranscriptPage), findsOneWidget);
       await beat(tester, 1500);
