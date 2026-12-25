@@ -127,6 +127,12 @@ enum AuthFailureReason {
   /// sign-in first.
   recentLoginRequired,
 
+  /// The emailed sign-in code is wrong or too old.
+  wrongCode,
+
+  /// Too many emails or attempts: wait a while.
+  tooManyRequests,
+
   /// The user closed the Apple / Google sheet: show nothing.
   cancelled,
 

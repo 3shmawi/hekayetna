@@ -19,6 +19,10 @@ concurrency:
 
 jobs:
   deploy:
+    # The site is not complete yet (docs/release.md → "Website"): a merge
+    # deploys nothing until the owner sets the repository variable
+    # WEBSITE_DEPLOY to true. Running it by hand always deploys.
+    if: github.event_name == 'workflow_dispatch' || vars.WEBSITE_DEPLOY == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

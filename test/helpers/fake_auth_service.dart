@@ -64,6 +64,25 @@ class FakeAuthService implements AuthService {
   Future<Result<void>> sendSignInLink(String email) =>
       _result('sendSignInLink:$email', null);
 
+  /// The code [verifyEmailCode] accepts.
+  String validCode = '123456';
+
+  @override
+  Future<Result<void>> sendEmailCode(String email) =>
+      _result('sendEmailCode:$email', null);
+
+  @override
+  Future<Result<void>> verifyEmailCode(String email, String code) async {
+    if (code != validCode) {
+      nextFailure ??= const AuthFailure(AuthFailureReason.wrongCode);
+    }
+    final result = await _result<void>('verifyEmailCode', null);
+    if (result is Success<void>) {
+      Auth.user.value = AppUser(id: 'user-1', email: email);
+    }
+    return result;
+  }
+
   @override
   Future<Result<void>> updatePassword(String password) =>
       _result('updatePassword', null);

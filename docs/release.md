@@ -174,6 +174,58 @@ Changes under `supabase/` merged to `main` are deployed by the backend's
 workflow; PRs touching it run the access-rules tests first. What is
 deployed and the secrets it needs: [backend.md](backend.md) → "Deploys".
 
+## Email sign-in codes (spec 16, flag `email_code`)
+The app asks the person to type a 6-digit code from the mail. The code is in
+the mail only when the templates contain `{{ .Token }}`. `supabase db push`
+(the Backend deploy) does **not** send auth settings to the hosted project, so
+the owner does this once in the Supabase dashboard (checked against the repo's
+`supabase/config.toml` format, 25 Dec 2026; check Supabase's own email
+template docs while doing it):
+1. Authentication → Emails → Templates → **Magic Link**: paste
+   `supabase/templates/magic_link.html`, subject
+   `رمز الدخول · Your Hekayetna code`.
+2. Same place → **Confirm signup**: paste
+   `supabase/templates/confirmation.html`, subject
+   `أكّد إيميلك · Confirm your email`. A new address gets this one, not Magic
+   Link, so both are needed. Both keep the link, so password sign-up and the
+   sign-in link work as before.
+3. Authentication → Sign In / Providers → Email: **Email OTP length** = 6,
+   expiration 3600 s.
+4. Your own SMTP server (the built-in mailer is heavily rate-limited), and
+   Authentication → Rate Limits to match.
+5. Send a code to a new and to an existing address, sign in with each, then
+   turn the PostHog flag `email_code` on.
+
+Sign in with Apple and Google are not built: they need the owner's Apple
+Services ID and key and Google OAuth clients first
+(`scripts/add_module.sh auth=social`).
+
+## Invite links and the website (spec 16, flag `join_links`)
+Until a domain exists the app shares the code (and `familystories://join/<code>`
+in the QR code). To turn on https links, in this order:
+1. Own the domain. Serve `website/` at its root with a rewrite `/j/*` →
+   `/j.html` (status 200). GitHub Pages cannot rewrite: either use a host that
+   can (Cloudflare Pages, Netlify) or also serve a copy of `j.html` as
+   `404.html` (the link then works but answers 404).
+2. Send these headers if the host allows: `Referrer-Policy: no-referrer`,
+   `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`. The host's
+   access logs will contain `/j/<code>`: keep them short or off.
+3. In `website/j.html` put the two store addresses in `APP_STORE_URL` and
+   `PLAY_STORE_URL` (marked `OWNER-PLACEHOLDER`; the buttons stay hidden while
+   empty). The script's hash is in the page's Content-Security-Policy: update
+   it (`test/security/invite_page_web_test.dart` prints the expected value
+   when it fails).
+4. Add the app links: deep_links.md → "https links".
+5. Add `"LINK_HOST": "<domain>"` to `ENV_STAGING_JSON` / `ENV_PROD_JSON`
+   (not a secret) and release. Placeholders such as `example.com` are ignored.
+
+### Website
+`.github/workflows/website.yml` deploys `website/` to GitHub Pages. The folder
+now holds only `j.html` (no landing, privacy or terms pages yet), so a merge
+deploys nothing until the repository variable `WEBSITE_DEPLOY` is `true`
+(Settings → Secrets and variables → Actions → Variables). Running the workflow
+by hand always deploys.
+
 ## Store listing
 Texts and images in `store/`, uploaded by Actions → **Store listing**
 (fastlane supply/deliver) — see `store/README.md`.

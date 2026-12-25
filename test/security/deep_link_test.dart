@@ -16,8 +16,12 @@ import 'package:family_stories/features/export/data/export_flag.dart';
 import 'package:family_stories/features/export/data/story_exporter.dart';
 import 'package:family_stories/features/export/presentation/export_page.dart';
 import 'package:family_stories/features/export/presentation/export_providers.dart';
+import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
+import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
+import 'package:family_stories/features/family/presentation/join_entry_screen.dart';
+import 'package:family_stories/features/family/presentation/join_screen.dart';
 import 'package:family_stories/features/memories/data/memories_flag.dart';
 import 'package:family_stories/features/memories/presentation/reminders_page.dart';
 import 'package:family_stories/features/prompts/data/prompt_library_loader.dart';
@@ -40,6 +44,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/elder_app.dart' show elderPrompts;
 import '../helpers/fake_library.dart';
+import '../helpers/pump_app.dart' show l10nEn;
 
 /// Deep links are untrusted input: unknown or crafted paths must land on a
 /// safe screen, never crash or open something unexpected.
@@ -508,6 +513,75 @@ void main() {
       appRouter.go('/settings/storage/delete');
       await tester.pumpAndSettle();
       expect(find.byType(NotFoundPage), findsOneWidget);
+    });
+
+    testWidgets('/j/<code> is the join flow; hostile codes go nowhere', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      appRouter.go('/j/7K4QM9X');
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinScreen), findsOneWidget);
+
+      for (final path in [
+        '/j/%3Cscript%3Ealert(1)%3C%2Fscript%3E',
+        '/j/${'A' * 3000}',
+        '/j/7K4QM9X?redirect=https://evil.example.com&via=%3Cx%3E',
+        'familystories://join/..%2F..%2Fetc',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(JoinScreen), findsOneWidget, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+      for (final path in ['/j', '/j/a/b', 'familystories://evil.example.com']) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(NotFoundPage), findsOneWidget, reason: path);
+      }
+    });
+
+    testWidgets('signed out, an invite link asks to sign in first', (
+      tester,
+    ) async {
+      Auth.user.value = null;
+      await pumpRouter(tester);
+
+      for (final path in ['/j/7K4QM9X', 'familystories://join/7K4QM9X']) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(SignInPage), findsOneWidget, reason: path);
+      }
+    });
+
+    testWidgets('/join opens Home while the flag is off', (tester) async {
+      Auth.user.value = const AppUser(id: 'user-1');
+      await pumpRouter(tester);
+
+      appRouter.go('/join');
+      await tester.pumpAndSettle();
+      expect(find.byType(StoryFeedPage), findsOneWidget);
+
+      PendingJoin.enabled = true;
+      addTearDown(PendingJoin.reset);
+      appRouter.go('/join?code=%3Cscript%3E&from=//evil.example.com');
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinEntryScreen), findsOneWidget);
+
+      // A stored invite opens its confirm screen; Cancel forgets it.
+      PendingJoin.load(await SharedPreferences.getInstance(), enabled: true);
+      PendingJoin.save(const ShortInviteCode('7K4QM9X'));
+      appRouter.go('/settings');
+      await tester.pumpAndSettle();
+      appRouter.go('/join');
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinScreen), findsOneWidget);
+      await tester.tap(find.text(l10nEn.cancel));
+      await tester.pumpAndSettle();
+      expect(PendingJoin.code, isNull);
+      expect(find.byType(StoryFeedPage), findsOneWidget);
     });
   });
 }

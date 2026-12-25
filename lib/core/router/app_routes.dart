@@ -24,6 +24,9 @@ abstract final class AppRoutes {
   static const familyManage = '/family/manage';
   static const join = '/join';
   static String joinWith(String code) => '/join/$code';
+
+  /// The short form of [join] in invite links (spec 16).
+  static const joinShort = '/j';
   static const prompts = '/prompts';
 
   /// A memory (spec 15), from a notification or a link.
@@ -63,6 +66,7 @@ abstract final class AppRoutes {
     account,
     newPassword,
     join,
+    joinShort,
     prompts,
     elderHome,
     memories,

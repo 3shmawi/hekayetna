@@ -88,6 +88,17 @@ class BackendAuthService implements AuthService {
   );
 
   @override
+  Future<Result<void>> sendEmailCode(String email) =>
+      // No redirect: the person types the code from the mail.
+      _call(() => _auth.signInWithOtp(email: email.trim()));
+
+  @override
+  Future<Result<void>> verifyEmailCode(String email, String code) => _call(
+    () =>
+        _auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email),
+  );
+
+  @override
   Future<Result<void>> updatePassword(String password) => _call(() async {
     await _auth.updateUser(UserAttributes(password: password));
     Auth.passwordRecovery.value = false;

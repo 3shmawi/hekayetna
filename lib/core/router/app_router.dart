@@ -16,9 +16,11 @@ import 'package:family_stories/features/elder/presentation/elder_listen_page.dar
 import 'package:family_stories/features/elder/presentation/elder_record_page.dart';
 import 'package:family_stories/features/export/data/export_flag.dart';
 import 'package:family_stories/features/export/presentation/export_page.dart';
+import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/family/presentation/family_tab_page.dart';
 import 'package:family_stories/features/family/presentation/invite_screen.dart';
+import 'package:family_stories/features/family/presentation/join_entry_screen.dart';
 import 'package:family_stories/features/family/presentation/join_screen.dart';
 import 'package:family_stories/features/memories/data/memories_flag.dart';
 import 'package:family_stories/features/memories/domain/memory_link.dart';
@@ -163,9 +165,29 @@ final appRouter = GoRouter(
         ),
       ],
     ),
+    // "Paste your invite" (spec 16); only with the `join_links` flag.
+    GoRoute(
+      path: AppRoutes.join,
+      name: 'join_entry',
+      redirect: (context, state) => PendingJoin.enabled
+          ? switch (PendingJoin.code) {
+              final code? => AppRoutes.joinWith(code),
+              null => null,
+            }
+          : AppRoutes.home,
+      builder: (context, state) => const JoinEntryScreen(),
+    ),
     GoRoute(
       path: '${AppRoutes.join}/:code',
       name: 'join_family',
+      builder: (context, state) => JoinScreen(
+        rawCode: state.pathParameters['code'] ?? '',
+        via: state.uri.queryParameters['via'],
+      ),
+    ),
+    GoRoute(
+      path: '${AppRoutes.joinShort}/:code',
+      name: 'join_short',
       builder: (context, state) =>
           JoinScreen(rawCode: state.pathParameters['code'] ?? ''),
     ),
@@ -263,7 +285,9 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.signIn,
       name: 'sign_in',
-      builder: (context, state) => const SignInPage(),
+      builder: (context, state) => SignInPage(
+        inviteOpen: state.uri.queryParameters['from'] == AppRoutes.join,
+      ),
     ),
     GoRoute(
       path: AppRoutes.account,

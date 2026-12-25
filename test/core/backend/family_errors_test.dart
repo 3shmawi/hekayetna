@@ -25,4 +25,30 @@ void main() {
     final failure = backendFailure(const PostgrestException(message: 'boom'));
     expect(failure, isA<ServerFailure>());
   });
+
+  test('email code errors and no connection are told apart', () {
+    AuthFailureReason reason(AuthException e) =>
+        (backendFailure(e)! as AuthFailure).reason;
+    expect(
+      reason(const AuthApiException('x', code: 'otp_expired')),
+      AuthFailureReason.wrongCode,
+    );
+    for (final code in [
+      'over_email_send_rate_limit',
+      'over_request_rate_limit',
+    ]) {
+      expect(
+        reason(AuthApiException('x', code: code)),
+        AuthFailureReason.tooManyRequests,
+      );
+    }
+    expect(
+      reason(const AuthApiException('x', statusCode: '429')),
+      AuthFailureReason.tooManyRequests,
+    );
+    expect(
+      backendFailure(AuthRetryableFetchException()),
+      isA<NetworkFailure>(),
+    );
+  });
 }

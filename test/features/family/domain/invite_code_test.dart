@@ -54,7 +54,7 @@ void main() {
       expect(InviteLinks.webLink(code, host: ''), isNull);
       expect(
         InviteLinks.webLink(code, host: 'hekayetna.app'),
-        'https://hekayetna.app/join/7K4QM9X',
+        'https://hekayetna.app/j/7K4QM9X',
       );
     });
   });

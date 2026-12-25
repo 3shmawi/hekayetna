@@ -12,6 +12,25 @@
   land on sign-in and return to that path afterwards. `?from=` only ever
   returns to a path inside the app.
 
+## Sign in with an emailed code (spec 16, flag `email_code`)
+Dev and staging builds; production asks the PostHog flag. Off, the screen is
+as above.
+- Email, then **Send me a code**, then a 6-digit field
+  (`AuthInput.emailCodeLength`). Arabic and Persian digits and pasted text
+  around the code are accepted; the sixth digit signs in. A new code can be
+  asked for after 60 seconds; **Change email** goes back.
+- A new address creates the account (`signInWithOtp`, then
+  `verifyOTP(type: email)`); the screen says the same for every address.
+- **Use a password** opens the old form (existing accounts, reset, sign-in
+  link) and **Use a code instead** comes back. `?from=` works as before.
+- Wrong or expired code, too many tries and no connection each have their own
+  message. The code and address are never logged.
+- The hosted project must be set up first: release.md → "Email sign-in codes".
+- Sign in with Apple and Google are not built (owner accounts needed).
+- Tests: `test/features/auth/email_code_test.dart`,
+  `test/golden/join_share_golden_test.dart`,
+  `integration_test/join_share_test.dart`.
+
 ## Architecture
 - `lib/core/auth/auth.dart` — `AuthService` (backend-neutral), `Auth`
   (current user + the service), `AppUser`, `UnconfiguredAuthService`
@@ -68,6 +87,7 @@
 |---|---|
 | `auth_succeeded` | `method`: `email`, `email_sign_up`, `password_reset`, `apple`, `google` |
 | `auth_failed` | `method` |
+| `sign_in` | `method`: `email_code`, `password` (flag `email_code`) |
 | `signed_out` | — |
 | `account_deleted` | — |
 

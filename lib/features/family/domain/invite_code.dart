@@ -46,14 +46,40 @@ final class UuidInviteCode extends InviteCode {
   final String value;
 }
 
-/// The links a short code travels in. The https host comes from config
-/// (null until the domain is verified), never hard-coded.
+/// The links a short code travels in, built here and nowhere else. The https
+/// host comes from config (`LINK_HOST`, empty until the domain is verified),
+/// never hard-coded.
 abstract final class InviteLinks {
   static const scheme = 'familystories';
 
   static String deepLink(ShortInviteCode code) =>
       '$scheme://join/${code.value}';
 
-  static String? webLink(ShortInviteCode code, {required String? host}) =>
-      host == null || host.isEmpty ? null : 'https://$host/join/${code.value}';
+  /// [host] when it can be a real, owned domain; null for nothing, a
+  /// placeholder such as `example.com`, or anything that is not a bare host
+  /// name (a scheme, a path, a port, `user@`).
+  static String? verifiedHost(String? host) {
+    final value = host?.trim().toLowerCase();
+    if (value == null || value.length > 253 || !_host.hasMatch(value)) {
+      return null;
+    }
+    final placeholder = RegExp(
+      r'(^|\.)(example\.(com|org|net)|example|invalid|test|local|localhost)$',
+    );
+    return placeholder.hasMatch(value) ? null : value;
+  }
+
+  static final _host = RegExp(
+    r'^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$',
+  );
+
+  static String? webLink(ShortInviteCode code, {required String? host}) {
+    final verified = verifiedHost(host);
+    return verified == null ? null : 'https://$verified/j/${code.value}';
+  }
+
+  /// The https link when a verified host is configured, the app's own scheme
+  /// otherwise.
+  static String link(ShortInviteCode code, {required String? host}) =>
+      webLink(code, host: host) ?? deepLink(code);
 }

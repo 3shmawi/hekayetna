@@ -249,6 +249,17 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
+# Sign-in code mails (spec 16). For local use only: `supabase db push` does not
+# send auth settings to the hosted project. The owner copies these two
+# templates into the dashboard (docs/release.md → "Email sign-in codes").
+[auth.email.template.magic_link]
+subject = "رمز الدخول · Your Hekayetna code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.confirmation]
+subject = "أكّد إيميلك · Confirm your email"
+content_path = "./supabase/templates/confirmation.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

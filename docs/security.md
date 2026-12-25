@@ -260,6 +260,20 @@ Planned (specs 17–18):
 - **Push secrets** (Firebase service account) live only in Supabase
   function secrets (spec 17).
 
+## Invites and sign-in codes (spec 16)
+- The email code and address are never logged, sent to analytics or kept on
+  the phone; the address is kept only in the sign-in screen's memory.
+- An invite entered before signing in is kept on the phone
+  (`join.pending_code` in preferences) for 24 hours at most, and dropped once
+  used or cancelled and at sign-out. It is the code only.
+- Pasted text is untrusted: `extractInviteCode` takes exactly one valid code
+  or nothing (2,000 characters at most). Joining still needs a tap on the
+  confirm screen or on Join. The clipboard is read only on a tap on Paste
+  (Android); iOS has no button, only the field's own system menu.
+- `website/j.html` loads nothing, sends nothing and allows only its own
+  script and style by hash (`test/security/invite_page_web_test.dart`). The
+  code is in the address, so the web host's access logs see it.
+
 ## If a key leaks (log, chat, commit)
 1. **Revoke or rotate it first**, then clean up. Logs can be copied in the
    minutes they are public.

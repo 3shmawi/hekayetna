@@ -45,8 +45,35 @@ Status: partial. See the PR checklist for what is and is not done.
 - Analytics: `story_share_suggested`, `story_share_suggestion_accepted`,
   `story_menu_action` {action: invite_to_hear}. No names, ids or codes.
 
+## Invite links and paste your invite (spec 16, flag `join_links`)
+- Invite page: the link (or, with no website yet, the code) on a card, **Send
+  on WhatsApp** (share sheet if it does not open), **Copy link** / **Copy
+  invitation**, **Show QR**, **Share another way**, the small code.
+- With no website the message carries the code and says where to paste it.
+- "Joining a family? Paste your invite" on the sign-in screen, at `/join` (the
+  welcome screen's invite button) and on the first-run family screen. A code,
+  a link or a whole message works; only one valid code is taken.
+- Android has a Paste button (clipboard read on tap only). iOS uses the
+  field's own system Paste menu.
+- An invite entered or opened while signed out is kept 24 hours and opens the
+  confirm screen after signing in; dropped once used or cancelled and at
+  sign-out.
+- Offline, the confirm screen offers Retry instead of "not valid".
+- `website/j.html` is the page for people without the app (not deployed; see
+  release.md).
+- Analytics: `invite_link_shared` {via: whatsapp|copy|qr}, `join_opened`
+  {via: link|paste|code}, `join_completed`. No codes or names.
+
+## Demo & post
+- Hook: "Paste the family's message and you're in."
+- Scenario: `integration_test/join_share_test.dart`.
+- Caption (en): No password to remember: paste the invite, type the code from
+  your email, and hear your family. #Hekayetna #FamilyStories
+- Caption (ar): من غير باسورد: الزق الدعوة، اكتب الكود اللي في الإيميل،
+  واسمع عيلتك. #حكايتنا
+
 ## Not done
-Goldens and real-font renders for the invite and join screens, AC-8
+Goldens of the join confirm screen, the old AC-8
 integration test, invite entry from the empty family state and the person
 sheet. The IdeaInvite artboard was not supplied, so the visual match is
 unverified. Arabic copy is unreviewed.

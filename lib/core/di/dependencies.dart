@@ -12,6 +12,8 @@ import 'package:family_stories/core/media/transfer_uploader.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/review/review_prompt.dart';
 import 'package:family_stories/features/elder/data/elder_mode.dart';
+import 'package:family_stories/features/family/data/join_links_flag.dart';
+import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:family_stories/features/recording/data/draft_recovery.dart';
 import 'package:family_stories/features/recording/data/draft_store.dart';
@@ -175,6 +177,13 @@ abstract final class Dependencies {
       localStore = LocalStore(LocalDatabase.onDevice());
       await _initMedia(localStore!);
     }
+    PendingJoin.load(
+      prefs,
+      enabled: await joinLinksFlag().timeout(
+        const Duration(seconds: 1),
+        onTimeout: () => false,
+      ),
+    );
     await Auth.start(BackendAuthService());
   }
 }

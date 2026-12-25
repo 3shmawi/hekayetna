@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:family_stories/core/adaptive/adaptive.dart';
+import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
@@ -6,16 +9,25 @@ import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/presentation/invite_entry.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// First run: start a family space or join one with an invite code.
 /// Spec 06 polishes invites.
 class NoSpaceView extends StatefulWidget {
-  const NoSpaceView({required this.onCreate, required this.onJoin, super.key});
+  const NoSpaceView({
+    required this.onCreate,
+    required this.onJoin,
+    this.pasteInvite = false,
+    super.key,
+  });
 
   final Future<Result<FamilySpace>> Function(String name) onCreate;
   final Future<Result<FamilySpace>> Function(String code) onJoin;
+
+  /// Flag `join_links`: the code field also takes a pasted link or message.
+  final bool pasteInvite;
 
   @override
   State<NoSpaceView> createState() => _NoSpaceViewState();
@@ -34,10 +46,10 @@ class _NoSpaceViewState extends State<NoSpaceView> {
   }
 
   Future<void> _run(
-    TextEditingController field,
+    String raw,
     Future<Result<FamilySpace>> Function(String) action,
   ) async {
-    final text = field.text.trim();
+    final text = raw.trim();
     if (text.isEmpty || _busy) return;
     setState(() => _busy = true);
     final result = await action(text);
@@ -46,6 +58,14 @@ class _NoSpaceViewState extends State<NoSpaceView> {
     if (result case Failed(:final failure)) {
       showAppMessage(context, failure.message(context.l10n));
     }
+  }
+
+  Future<Result<FamilySpace>> _joinAndCount(String code) async {
+    final result = await widget.onJoin(code);
+    if (result is Success<FamilySpace>) {
+      unawaited(Analytics.capture('join_completed'));
+    }
+    return result;
   }
 
   @override
@@ -80,7 +100,7 @@ class _NoSpaceViewState extends State<NoSpaceView> {
         AppButton.primary(
           label: s.createSpace,
           busy: _busy,
-          onPressed: _busy ? null : () => _run(_name, widget.onCreate),
+          onPressed: _busy ? null : () => _run(_name.text, widget.onCreate),
         ),
         SizedBox(height: AppDimens.xl),
         AppSectionLabel(s.joinSpaceTitle),
@@ -90,18 +110,30 @@ class _NoSpaceViewState extends State<NoSpaceView> {
           style: AppTextStyles.caption.copyWith(color: scheme.onSurfaceVariant),
         ),
         SizedBox(height: AppDimens.md),
-        AppTextField(
-          controller: _code,
-          label: s.inviteCode,
-          textCapitalization: TextCapitalization.characters,
-          autocorrect: false,
-          enableSuggestions: false,
-        ),
-        SizedBox(height: AppDimens.md),
-        AppButton.secondary(
-          label: s.joinSpace,
-          onPressed: _busy ? null : () => _run(_code, widget.onJoin),
-        ),
+        if (widget.pasteInvite)
+          InviteEntry(
+            buttonLabel: s.joinSpace,
+            primary: false,
+            busy: _busy,
+            onCode: (code, via) {
+              unawaited(Analytics.capture('join_opened', {'via': via}));
+              unawaited(_run(code.value, _joinAndCount));
+            },
+          )
+        else ...[
+          AppTextField(
+            controller: _code,
+            label: s.inviteCode,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+          ),
+          SizedBox(height: AppDimens.md),
+          AppButton.secondary(
+            label: s.joinSpace,
+            onPressed: _busy ? null : () => _run(_code.text, widget.onJoin),
+          ),
+        ],
       ],
     );
   }

@@ -61,6 +61,13 @@ abstract interface class AuthService {
   /// or not the address has an account, like [sendPasswordReset].
   Future<Result<void>> sendSignInLink(String email);
 
+  /// Emails a sign-in code (spec 16), creating the account if the address is
+  /// new. Answers the same whether or not the address has an account.
+  Future<Result<void>> sendEmailCode(String email);
+
+  /// Signs in with the code from that email.
+  Future<Result<void>> verifyEmailCode(String email, String code);
+
   /// Sets a new password for the signed-in user (after a reset link).
   Future<Result<void>> updatePassword(String password);
 
@@ -156,6 +163,13 @@ class UnconfiguredAuthService implements AuthService {
 
   @override
   Future<Result<void>> sendSignInLink(String email) async => _failure;
+
+  @override
+  Future<Result<void>> sendEmailCode(String email) async => _failure;
+
+  @override
+  Future<Result<void>> verifyEmailCode(String email, String code) async =>
+      _failure;
 
   @override
   Future<Result<void>> updatePassword(String password) async => _failure;
