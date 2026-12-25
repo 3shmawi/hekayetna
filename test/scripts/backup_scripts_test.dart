@@ -110,6 +110,8 @@ done
           'BACKUP_SRC': '${root.path}/src/',
           'BACKUP_DST': '${root.path}/dst',
           'BACKUP_RUN_ID': run,
+          // The same here and in CI, which sets it to "true".
+          'GITHUB_ACTIONS': '',
           ...?env,
         },
       );
@@ -200,6 +202,19 @@ done
     expect(r.exitCode, isNot(0));
     expect(r.stderr, contains('stories fell from 2 to 0'));
     expect(stored(), before);
+
+    // On GitHub the reason is an annotation, which must go to stdout.
+    final onGitHub = await backup('2026-12-13T024100Z', {
+      'FAKE_STORIES': '0',
+      'GITHUB_ACTIONS': 'true',
+    });
+    expect(onGitHub.exitCode, isNot(0));
+    expect(
+      onGitHub.stdout,
+      contains('::error title=Backup::stories fell from 2 to 0'),
+    );
+    expect(stored(), before);
+
     await ok('2026-12-13T024100Z', {
       'FAKE_STORIES': '0',
       'BACKUP_ALLOW_FEWER': 'true',
