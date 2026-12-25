@@ -11,6 +11,9 @@ abstract final class AppRoutes {
   static const family = '/family';
   static const settings = '/settings';
   static const storage = '/settings/storage';
+
+  /// Download our stories (spec 18), signed-in only.
+  static const export = '/settings/export';
   static const signIn = '/sign-in';
   static const account = '/account';
   static const newPassword = '/new-password';
@@ -63,5 +66,6 @@ abstract final class AppRoutes {
     prompts,
     elderHome,
     memories,
+    export,
   };
 }

@@ -171,6 +171,21 @@ account deletion, switching them off and elder mode. Android permissions used:
 `RECEIVE_BOOT_COMPLETED`; no exact-alarm permission; both plugin receivers are
 `exported="false"` (tested).
 
+Built (spec 18, flag `export_archive`, [export.md](features/export.md)):
+
+- **The export is a plain ZIP**: every recording the member can hear, titles,
+  descriptions, people and display names. It is not encrypted. Once shared it
+  has **left the app's protection**: row level security, sign-out, revoking a
+  share and account deletion no longer reach it. The page says so.
+- It holds no user ids, emails, storage paths, signed URLs, invite codes or
+  tokens (tested). Download URLs are never stored, logged or reported; errors
+  from the download and the ZIP are not sent to monitoring as they are,
+  because their text can hold a URL or a title.
+- The app's copy stays in the cache directory (never backed up) and is
+  removed as described in export.md, always at sign-out and account deletion.
+  Android's share sheet makes a second copy in `cache/share_plus/`, removed
+  the same way.
+
 Planned (specs 17–18):
 
 - **Notifications** show no names or titles on the lock screen unless the

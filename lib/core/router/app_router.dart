@@ -14,6 +14,8 @@ import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
 import 'package:family_stories/features/elder/presentation/elder_home_page.dart';
 import 'package:family_stories/features/elder/presentation/elder_listen_page.dart';
 import 'package:family_stories/features/elder/presentation/elder_record_page.dart';
+import 'package:family_stories/features/export/data/export_flag.dart';
+import 'package:family_stories/features/export/presentation/export_page.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/family/presentation/family_tab_page.dart';
 import 'package:family_stories/features/family/presentation/invite_screen.dart';
@@ -233,16 +235,27 @@ final appRouter = GoRouter(
           builder: (context, state) => const StoragePage(),
         ),
         GoRoute(
+          path: 'export',
+          name: 'settings_export',
+          // Only with the `export_archive` flag (spec 18).
+          redirect: (context, state) async =>
+              await ProviderScope.containerOf(
+                context,
+              ).read(exportArchiveEnabledProvider.future)
+              ? null
+              : AppRoutes.settings,
+          builder: (context, state) => const ExportPage(),
+        ),
+        GoRoute(
           path: 'reminders',
           name: 'settings_reminders',
           // Only with the `memories` flag (spec 15).
-          redirect: (context, state) =>
-              ProviderScope.containerOf(
-                    context,
-                  ).read(memoriesEnabledProvider).value ==
-                  false
-              ? AppRoutes.settings
-              : null,
+          redirect: (context, state) async =>
+              await ProviderScope.containerOf(
+                context,
+              ).read(memoriesEnabledProvider.future)
+              ? null
+              : AppRoutes.settings,
           builder: (context, state) => const RemindersPage(),
         ),
       ],

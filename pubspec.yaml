@@ -48,6 +48,10 @@ dependencies:
   flutter_local_notifications: 22.3.3
   timezone: 0.11.2
   flutter_timezone: 5.1.1
+  # The ZIP of "Download our stories" (spec 18). Exact pin, checked
+  # 2026-12-24 on pub.dev: 4.7.1 (2026-11-13) is the newest at least two
+  # weeks old (4.8.0 came out 2026-12-22); already in the lockfile.
+  archive: 4.7.1
 
 dev_dependencies:
   flutter_test:

@@ -7,6 +7,7 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/update/app_update_listener.dart';
 import 'package:family_stories/core/widgets/offline_banner.dart';
 import 'package:family_stories/features/elder/presentation/elder_mode_listener.dart';
+import 'package:family_stories/features/export/presentation/export_housekeeping.dart';
 import 'package:family_stories/features/memories/presentation/reminders_listener.dart';
 import 'package:family_stories/features/recording/presentation/launch_recovery_listener.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
@@ -39,20 +40,22 @@ class AppShell extends StatelessWidget {
         locale: settings.locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => AppUpdateListener(
-          child: ConsentListener(
-            child: ElderModeListener(
-              router: appRouter,
-              child: ShareSearchPrivacy(
-                child: LaunchRecoveryListener(
-                  router: appRouter,
-                  child: SyncTriggers(
-                    child: RemindersListener(
-                      router: appRouter,
-                      child: Consumer(
-                        builder: (context, ref, _) => OfflineBanner(
-                          localFirst: ref.watch(syncEngineProvider) != null,
-                          child: child ?? const SizedBox.shrink(),
+        builder: (context, child) => ExportHousekeeping(
+          child: AppUpdateListener(
+            child: ConsentListener(
+              child: ElderModeListener(
+                router: appRouter,
+                child: ShareSearchPrivacy(
+                  child: LaunchRecoveryListener(
+                    router: appRouter,
+                    child: SyncTriggers(
+                      child: RemindersListener(
+                        router: appRouter,
+                        child: Consumer(
+                          builder: (context, ref, _) => OfflineBanner(
+                            localFirst: ref.watch(syncEngineProvider) != null,
+                            child: child ?? const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     ),

@@ -85,4 +85,9 @@ abstract final class Flags {
   /// Audience icons, "joined, share?" and grouped search with recent
   /// searches (spec 16, sections 3 and 4). On in dev and staging.
   static const shareAndSearch = 'share_and_search';
+
+  /// Settings › Download our stories (spec 18, section 4): a ZIP of every
+  /// story the member can hear. On in dev and staging; the owner turns it on
+  /// in production from the PostHog dashboard after reviewing the copy.
+  static const exportArchive = 'export_archive';
 }

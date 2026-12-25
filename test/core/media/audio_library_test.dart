@@ -165,8 +165,11 @@ void main() {
         h.downloader.complete('s4');
         await h.run();
 
-        expect(first, ['s4', 's3']);
-        expect(h.downloader.ids, ['s4', 's3', 's2']);
+        // The two newest get the two places and start together; which of them
+        // has its link first is chance.
+        expect(first, unorderedEquals(['s4', 's3']));
+        expect(h.downloader.ids, hasLength(3));
+        expect(h.downloader.ids.last, 's2');
         expect(h.downloader.maxRunning, 2);
         expect(h.downloader.started.every((d) => d.wifiOnly), isTrue);
       },

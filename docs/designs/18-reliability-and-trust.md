@@ -69,6 +69,14 @@ server.
 | Home first frame from local data (p90, mid Android) | < 300 ms after launch frame |
 | A 10-minute story from Send to visible for family (4G, p50) | < 15 s |
 
+> **Built 2026-12-24 (section 4, AC-4):** flag `export_archive`
+> ([docs/features/export.md](../features/export.md)). Deviations and limits:
+> missing recordings are downloaded with a foreground HTTP request, not the
+> background downloader, so the app has to stay open; "Try again" downloads
+> again what the phone doesn't keep; a story removed meanwhile is named as
+> missing; no photos in the file; not run on a device yet. Sentry (§1),
+> backups (§3) and the health targets (§5) are not part of this.
+
 ## Acceptance criteria
 
 - **AC-1** Sentry wired with the privacy rules (unit test on `beforeSend`

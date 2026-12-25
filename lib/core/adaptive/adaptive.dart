@@ -124,6 +124,10 @@ abstract final class AdaptiveIcons {
       ? CupertinoIcons.arrow_down_to_line
       : Icons.download_outlined;
 
+  /// Download our stories (spec 18).
+  static IconData archive(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.archivebox : Icons.archive_outlined;
+
   /// Settings › Storage.
   static IconData storage(BuildContext context) => context.isCupertino
       ? CupertinoIcons.tray_arrow_down

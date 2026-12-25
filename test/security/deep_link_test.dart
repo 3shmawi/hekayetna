@@ -12,6 +12,10 @@ import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
 import 'package:family_stories/features/elder/data/elder_mode.dart';
 import 'package:family_stories/features/elder/presentation/elder_home_page.dart';
+import 'package:family_stories/features/export/data/export_flag.dart';
+import 'package:family_stories/features/export/data/story_exporter.dart';
+import 'package:family_stories/features/export/presentation/export_page.dart';
+import 'package:family_stories/features/export/presentation/export_providers.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/memories/data/memories_flag.dart';
@@ -54,6 +58,8 @@ void main() {
     FakeLibrary? library,
     bool remembrance = false,
     bool memories = false,
+    Duration flagDelay = Duration.zero,
+    bool export = false,
   }) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
@@ -66,7 +72,17 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(settings),
           if (remembrance)
             remembranceEnabledProvider.overrideWith((ref) async => true),
-          memoriesEnabledProvider.overrideWith((ref) async => memories),
+          memoriesEnabledProvider.overrideWith((ref) async {
+            if (flagDelay > Duration.zero) {
+              await Future<void>.delayed(flagDelay);
+            }
+            return memories;
+          }),
+          exportArchiveEnabledProvider.overrideWith((ref) async => export),
+          // No plugin: the page only has to open.
+          exportPlanProvider.overrideWith(
+            (ref) async => const ExportPlan(stories: []),
+          ),
           // The app's loader needs real async.
           promptLibraryProvider.overrideWith((ref) => elderPrompts),
           if (library != null) audioLibraryProvider.overrideWithValue(library),
@@ -178,6 +194,68 @@ void main() {
     });
   });
 
+  group('download our stories', () {
+    tearDown(() {
+      ElderMode.active.value = false;
+      Auth.user.value = null;
+    });
+
+    testWidgets('signed out: asks to sign in', (tester) async {
+      await pumpRouter(tester, export: true);
+
+      appRouter.go('/settings/export');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(ExportPage), findsNothing);
+    });
+
+    testWidgets('flag off: opens Settings', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      appRouter.go('/settings/export');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(ExportPage), findsNothing);
+      expect(find.byKey(const Key('settings_export')), findsNothing);
+    });
+
+    testWidgets('crafted text starts nothing and leads nowhere else', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, export: true);
+
+      appRouter.go(
+        '/settings/export?start=true&to=/etc/passwd'
+        '&redirect=https://evil.example.com',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExportPage), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+
+      appRouter.go('/settings/export/..%2F..%2Faccount');
+      await tester.pumpAndSettle();
+      expect(find.byType(NotFoundPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('elder mode sends it to the elder home', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      ElderMode.active.value = true;
+      await settings.save(const AppSettings(elderPersonId: 'p-sitto'));
+      await pumpRouter(tester, export: true);
+
+      appRouter.go('/settings/export');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ElderHomePage), findsOneWidget);
+      expect(find.byType(ExportPage), findsNothing);
+    });
+  });
+
   group('memories', () {
     tearDown(() {
       ElderMode.active.value = false;
@@ -234,6 +312,22 @@ void main() {
       expect(find.byType(StoryPage), findsNothing);
 
       appRouter.go('/settings/reminders');
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(RemindersPage), findsNothing);
+    });
+
+    testWidgets('flag off but still loading: Reminders never opens', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, flagDelay: const Duration(seconds: 1));
+
+      appRouter.go('/settings/reminders');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(RemindersPage), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget);
       expect(find.byType(RemindersPage), findsNothing);

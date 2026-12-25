@@ -21,6 +21,7 @@ class SettingsView extends StatelessWidget {
     this.onOpenStorage,
     this.onElderMode,
     this.onReminders,
+    this.onExport,
     this.onOpenPrivacy,
     this.onOpenTerms,
     this.onOpenLicenses,
@@ -39,6 +40,9 @@ class SettingsView extends StatelessWidget {
 
   /// Settings › Reminders (spec 15); hidden while null (flag off).
   final VoidCallback? onReminders;
+
+  /// Download our stories (spec 18); hidden while null (flag off).
+  final VoidCallback? onExport;
 
   /// The privacy policy and terms on the website; each row is hidden while
   /// its callback is null.
@@ -122,6 +126,19 @@ class SettingsView extends StatelessWidget {
                   label: l10n.storageTitle,
                   icon: AdaptiveIcons.storage(context),
                   onTap: onOpenStorage,
+                ),
+              ],
+            ),
+          ],
+          if (onExport != null) ...[
+            SettingsSectionHeader(l10n.exportSection),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('settings_export'),
+                  label: l10n.exportTitle,
+                  icon: AdaptiveIcons.archive(context),
+                  onTap: onExport,
                 ),
               ],
             ),

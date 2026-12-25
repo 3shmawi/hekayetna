@@ -8,6 +8,7 @@ also a deep link.
 | `/` | Home |
 | `/settings` | Settings |
 | `/settings/storage` | Storage: space used, limit, automatic downloads. Takes no parameters; opens Settings while the `audio_cache` flag is off or nobody is signed in |
+| `/settings/export` | Download our stories (spec 18; signed-in only). Takes no parameters and starts nothing by itself; opens Settings while the `export_archive` flag is off |
 | `/settings/reminders` | Reminders (spec 15). Takes no parameters; opens Settings while the `memories` flag is off |
 | `/memories/<kind>/<id>` | Opened by a reminder (spec 15; signed-in only). `kind` is `anniversary`, `birthday`, `on_this_day`, `told_about_this_time`, `not_heard` or `question`; `id` is up to 64 of `A-Z a-z 0-9 _ -`. Opens the story, person or Record; anything unknown or not available, or the flag off, opens Home. Query text is ignored |
 | `/easy`, `/easy/listen`, `/easy/record` | Elder mode home, listen and record (spec 08; signed-in only). Take no parameters. While elder mode is on, every other link except sign-in, `/new-password` and `/welcome` lands on `/easy`; while it is off (or the `elder_mode` flag is), these open Home |

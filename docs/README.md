@@ -38,3 +38,4 @@ Start with [`../CLAUDE.md`](../CLAUDE.md) (rules + stack), then:
 - [Remembrance (family who passed)](features/remembrance.md)
 - [Elder mode](features/elder_mode.md)
 - [Memories and gentle reminders](features/memories.md)
+- [Download our stories](features/export.md)

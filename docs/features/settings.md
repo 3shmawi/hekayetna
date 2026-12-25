@@ -19,6 +19,8 @@ an icon, its label at the start, the current value at the end and a chevron
   Download automatically (Wi-Fi default, Wi-Fi and mobile data, Never) and
   Remove downloaded stories (asks once). Limit and policy are saved on the
   device; Keep everything is a pin in the local database.
+- **Your stories** (only with the `export_archive` flag, signed in): opens
+  `/settings/export`; see [export.md](export.md).
 - **Reminders** (only with the `memories` flag, spec 15): opens
   `/settings/reminders`; see [memories.md](memories.md).
 - **Elder mode** (only with the `elder_mode` flag, spec 08): asks whose
