@@ -41,7 +41,7 @@ dependencies:
   # Uploads that keep going without the app (spec 13): a background
   # URLSession on iOS, WorkManager on Android; needs iOS 14. Exact pin,
   # checked 2026-12-24.
-  background_downloader: 9.7.1
+  background_downloader: 9.8.1
   # Reminders computed on the phone (spec 15). Exact pins, checked
   # 2026-12-24. flutter_local_notifications stays on 22.x: 23.x needs
   # AGP 9.1.1 and compileSdk 37, this project has AGP 8.13.2 / 36.
