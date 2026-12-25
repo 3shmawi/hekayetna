@@ -17,6 +17,15 @@ class StoryFilter {
   final int? yearFrom;
   final int? yearTo;
 
+  /// Same rules as the backend query: a story without a year never matches
+  /// a year range.
+  bool matches(Story s) =>
+      (narratorId == null || s.narratorIds.contains(narratorId)) &&
+      (topic == null || s.topic == topic) &&
+      (personId == null || s.peopleIds.contains(personId)) &&
+      (yearFrom == null || (s.approxYear ?? -1) >= yearFrom!) &&
+      (yearTo == null || (s.approxYear ?? 1 << 30) <= yearTo!);
+
   @override
   bool operator ==(Object other) =>
       other is StoryFilter &&

@@ -30,6 +30,20 @@ class Photo {
     ],
   );
 
+  /// The shape the backend sends, so [Photo.fromJson] reads it back.
+  Map<String, dynamic> toRow() => {
+    'id': id,
+    'space_id': spaceId,
+    'image_path': imagePath,
+    'caption': caption,
+    'approx_date_label': approxDateLabel,
+    'visibility': visibility.name,
+    'uploaded_by': uploadedBy,
+    'photo_people': [
+      for (final p in personIds) {'person_id': p},
+    ],
+  };
+
   final String id;
   final String spaceId;
   final String imagePath;

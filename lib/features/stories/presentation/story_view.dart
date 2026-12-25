@@ -28,6 +28,7 @@ class StoryView extends StatelessWidget {
     required this.onSpeed,
     required this.onMenu,
     this.recordedBy,
+    this.waitingToSend = false,
     this.people = const [],
     this.photos,
     this.onPersonTap,
@@ -40,6 +41,9 @@ class StoryView extends StatelessWidget {
   final PlayerState player;
   final String narratorName;
   final String? recordedBy;
+
+  /// A change to this story hasn't reached the server yet (spec 12).
+  final bool waitingToSend;
   final bool isCreator;
   final String visibilityNote;
   final List<Person> people;
@@ -62,7 +66,11 @@ class StoryView extends StatelessWidget {
         ? player.duration
         : Duration(seconds: story.durationSeconds);
     final position = _mine ? player.position : Duration.zero;
-    final meta = [?story.approxDateLabel, ?recordedBy].join(' · ');
+    final meta = [
+      ?story.approxDateLabel,
+      ?recordedBy,
+      if (waitingToSend) s.waitingToSend,
+    ].join(' · ');
     return AppScaffold(
       actions: [
         if (isCreator) ...[

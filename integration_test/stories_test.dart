@@ -17,31 +17,31 @@ void main() {
     tester,
   ) async {
     await app.main();
-    await tester.pumpAndSettle();
+    await settle(tester);
     await skipFirstLaunch(tester);
     await beat(tester, 1500);
     expect(find.byType(StoryFeedPage), findsOneWidget);
 
     await tester.tap(find.text('Sitto Amina (sample)').first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await beat(tester);
 
     await tester.longPress(find.byKey(const Key('card_title')).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Open story'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(StoryPage), findsOneWidget);
     await beat(tester);
 
     await tester.tap(find.byTooltip('Play story'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('1×'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('1×'), findsNothing);
     await beat(tester);
 
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(MiniPlayer), findsOneWidget);
     await beat(tester, 1500);
   });

@@ -1,0 +1,7 @@
+# Code generation (drift) only looks at the local database.
+targets:
+  $default:
+    builders:
+      drift_dev:
+        generate_for:
+          - lib/core/local_db/local_database.dart

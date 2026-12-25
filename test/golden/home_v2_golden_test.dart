@@ -237,6 +237,13 @@ Future<void> _pump(
       ),
     ),
   );
+  // Decode the header's icon for real, so no test depends on an earlier one
+  // having filled the image cache.
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
   await tester.pumpAndSettle();
 }
 

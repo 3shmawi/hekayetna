@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/core/local_db/local_store.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/photos/data/models.dart';
+import 'package:family_stories/features/stories/data/local_story_repository.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/data/story_saver.dart';
@@ -19,11 +22,14 @@ final currentSpaceProvider =
 
 class CurrentSpaceNotifier extends AsyncNotifier<FamilySpace?> {
   @override
-  Future<FamilySpace?> build() async =>
-      (await ref.watch(familyRepositoryProvider).getMySpace()).unwrap();
+  Future<FamilySpace?> build() async {
+    refreshOnChange(ref, {RowKind.space});
+    return (await ref.watch(familyRepositoryProvider).getMySpace()).unwrap();
+  }
 
   /// Reloads from the backend, keeping the old value on screen meanwhile.
   Future<void> refresh() async {
+    await ref.read(syncEngineProvider)?.sync();
     final result = await ref.read(familyRepositoryProvider).getMySpace();
     state = switch (result) {
       Success(:final value) => AsyncData(value),
@@ -48,24 +54,36 @@ class CurrentSpaceNotifier extends AsyncNotifier<FamilySpace?> {
 
 /// People of a space, for narrator names and filter chips.
 // ignore: specify_nonobvious_property_types
-final personsProvider = FutureProvider.family<List<Person>, String>(
-  (ref, spaceId) async =>
-      (await ref.watch(familyRepositoryProvider).listPersons(spaceId)).unwrap(),
-);
+final personsProvider = FutureProvider.family<List<Person>, String>((
+  ref,
+  spaceId,
+) async {
+  refreshOnChange(ref, {RowKind.person});
+  final repo = ref.watch(familyRepositoryProvider);
+  return (await repo.listPersons(spaceId)).unwrap();
+});
 
 /// Photos of a space the member can see, for linking to a story.
 // ignore: specify_nonobvious_property_types
-final spacePhotosProvider = FutureProvider.family<List<Photo>, String>(
-  (ref, spaceId) async =>
-      (await ref.watch(photoRepositoryProvider).listPhotos(spaceId)).unwrap(),
-);
+final spacePhotosProvider = FutureProvider.family<List<Photo>, String>((
+  ref,
+  spaceId,
+) async {
+  refreshOnChange(ref, {RowKind.photo});
+  final repo = ref.watch(photoRepositoryProvider);
+  return (await repo.listPhotos(spaceId)).unwrap();
+});
 
 /// Members of a space, for "Recorded by" and the visibility note.
 // ignore: specify_nonobvious_property_types
-final membersProvider = FutureProvider.family<List<FamilyMember>, String>(
-  (ref, spaceId) async =>
-      (await ref.watch(familyRepositoryProvider).listMembers(spaceId)).unwrap(),
-);
+final membersProvider = FutureProvider.family<List<FamilyMember>, String>((
+  ref,
+  spaceId,
+) async {
+  refreshOnChange(ref, {RowKind.member});
+  final repo = ref.watch(familyRepositoryProvider);
+  return (await repo.listMembers(spaceId)).unwrap();
+});
 
 /// Stories of the current space for one filter. Built once per filter and
 /// kept: rebuilding a widget never refetches, only [StoryFeedNotifier.refresh].
@@ -81,7 +99,10 @@ class StoryFeedNotifier extends AsyncNotifier<List<Story>> {
   final StoryFilter filter;
 
   @override
-  Future<List<Story>> build() => _load();
+  Future<List<Story>> build() {
+    refreshOnChange(ref, {RowKind.story});
+    return _load();
+  }
 
   Future<List<Story>> _load() async {
     final space = await ref.watch(currentSpaceProvider.future);
@@ -97,6 +118,9 @@ class StoryFeedNotifier extends AsyncNotifier<List<Story>> {
   Future<void> refresh() async {
     final space = ref.read(currentSpaceProvider).value;
     if (space == null) return;
+    // On the phone, a failed sync keeps the stories that are here; the
+    // banner says why nothing new came.
+    await ref.read(syncEngineProvider)?.sync();
     final result = await ref
         .read(storyRepositoryProvider)
         .listStories(space.id, filter: filter);
@@ -121,8 +145,11 @@ class StoryNotifier extends AsyncNotifier<Story?> {
   final String storyId;
 
   @override
-  Future<Story?> build() async =>
-      (await ref.watch(storyRepositoryProvider).getStory(storyId)).unwrap();
+  Future<Story?> build() async {
+    refreshOnChange(ref, {RowKind.story});
+    return (await ref.watch(storyRepositoryProvider).getStory(storyId))
+        .unwrap();
+  }
 
   Future<void> refresh() async {
     final result = await ref.read(storyRepositoryProvider).getStory(storyId);
@@ -148,6 +175,8 @@ class StoryActions {
     final repo = _ref.read(storyRepositoryProvider);
     final deleted = await repo.deleteStory(story.id);
     if (deleted is Failed<void>) return deleted;
+    // The outbox removes the file itself, after the server took the delete.
+    if (repo is LocalStoryRepository) return const Success(null);
     final audio = await repo.deleteAudio(story.audioPath);
     if (audio case Failed(:final failure)) {
       unawaited(
@@ -176,14 +205,23 @@ class StoryActions {
 
 /// Builds the [StorySaver] for the signed-in user. Tests override it to
 /// skip joining audio files.
-final storySaverProvider = Provider<StorySaver>(
-  (ref) => StorySaver(
-    stories: ref.watch(storyRepositoryProvider),
-    family: ref.watch(familyRepositoryProvider),
+final storySaverProvider = Provider<StorySaver>((ref) {
+  // Saving asks the server (does it exist already? who is a member now?).
+  final engine = ref.watch(syncEngineProvider);
+  return StorySaver(
+    stories: engine == null
+        ? ref.watch(storyRepositoryProvider)
+        : SavingStoryRepository(
+            engine: engine,
+            remote: ref.watch(remoteStoryRepositoryProvider),
+          ),
+    family: engine == null
+        ? ref.watch(familyRepositoryProvider)
+        : ref.watch(remoteFamilyRepositoryProvider),
     drafts: ref.watch(draftStoreProvider),
     userId: ref.watch(currentUserIdProvider),
-  ),
-);
+  );
+});
 
 /// A person whose stories the feed should show next (set by the family
 /// tree's "See all"). The feed page reads it once and clears it.

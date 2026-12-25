@@ -93,6 +93,7 @@ HomeView homeView({
   ValueChanged<Story>? onOpen,
   ValueChanged<Story>? onPlay,
   Map<String, String> names = homeNames,
+  Set<String> waitingIds = const {},
 }) => HomeView(
   stories: stories ?? AsyncData(homeStories()),
   now: homeNow,
@@ -115,4 +116,5 @@ HomeView homeView({
   onSeeQuestions: onSeeQuestions ?? () {},
   onPreviewOpened: onPreviewOpened,
   onPlayingCardVisible: onPlayingCardVisible,
+  waitingIds: waitingIds,
 );

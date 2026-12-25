@@ -44,6 +44,15 @@ class FamilyMember {
     required this.role,
     this.personId,
   });
+
+  /// A `family_memberships` row with its profile joined in.
+  factory FamilyMember.fromJson(Map<String, dynamic> j) => FamilyMember(
+    id: j['id'] as String,
+    userId: j['user_id'] as String,
+    displayName: (j['profiles'] as Map?)?['display_name'] as String? ?? '',
+    role: j['role'] as String,
+    personId: j['person_id'] as String?,
+  );
   final String id;
   final String userId;
   final String displayName;
@@ -86,6 +95,20 @@ class Person {
       _ => null,
     },
   );
+
+  /// The shape the backend sends, so [Person.fromJson] reads it back.
+  Map<String, dynamic> toRow() => {
+    'id': id,
+    'space_id': spaceId,
+    'full_name': fullName,
+    'photo_path': photoPath,
+    'approx_birth_date': approxBirthDate,
+    'approx_death_date': approxDeathDate,
+    'bio': bio,
+    'linked_user_id': linkedUserId,
+    'created_by': createdBy,
+    'gender': gender?.name,
+  };
   final String id;
   final String spaceId;
   final String fullName;

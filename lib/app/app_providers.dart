@@ -1,12 +1,16 @@
 import 'dart:ui';
 
+import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/core/auth/auth.dart';
 import 'package:family_stories/core/backend/backend.dart';
 import 'package:family_stories/core/device/screen_awake.dart';
 import 'package:family_stories/core/di/dependencies.dart';
 import 'package:family_stories/features/family/data/demo_family_repository.dart';
 import 'package:family_stories/features/family/data/family_repository.dart';
+import 'package:family_stories/features/family/data/local_family_repository.dart';
 import 'package:family_stories/features/family/data/supabase_family_repository.dart';
 import 'package:family_stories/features/photos/data/demo_photo_repository.dart';
+import 'package:family_stories/features/photos/data/local_photo_repository.dart';
 import 'package:family_stories/features/photos/data/photo_repository.dart';
 import 'package:family_stories/features/photos/data/supabase_photo_repository.dart';
 import 'package:family_stories/features/recording/data/audio_file_importer.dart';
@@ -19,6 +23,7 @@ import 'package:family_stories/features/recording/data/segment_recorder.dart';
 import 'package:family_stories/features/recording/data/segmented_recorder_service.dart';
 import 'package:family_stories/features/recording/data/storage_space.dart';
 import 'package:family_stories/features/stories/data/demo_story_repository.dart';
+import 'package:family_stories/features/stories/data/local_story_repository.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/data/supabase_story_repository.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -32,28 +37,60 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 final isDemoModeProvider = Provider<bool>((ref) => !Backend.isConfigured);
 
 /// The signed-in user's id; the demo user when no backend is configured.
+/// Follows sign-in and sign-out, so nothing keeps the last member's data.
 final currentUserIdProvider = Provider<String?>((ref) {
   if (ref.watch(isDemoModeProvider)) return 'demo-user';
-  return Backend.client.auth.currentUser?.id;
+  final id = Backend.client.auth.currentUser?.id;
+  void changed() {
+    if (Auth.user.value?.id != id) ref.invalidateSelf();
+  }
+
+  Auth.user.addListener(changed);
+  ref.onDispose(() => Auth.user.removeListener(changed));
+  return id;
 });
 
 final supabaseClientProvider = Provider<SupabaseClient>(
   (ref) => Backend.client,
 );
 
-final familyRepositoryProvider = Provider<FamilyRepository>((ref) {
+/// Direct backend access, for what must ask the server (sync, saving).
+final remoteFamilyRepositoryProvider = Provider<FamilyRepository>((ref) {
   if (ref.watch(isDemoModeProvider)) return DemoFamilyRepository();
   return SupabaseFamilyRepository(ref.watch(supabaseClientProvider));
 });
 
-final photoRepositoryProvider = Provider<PhotoRepository>((ref) {
+final remotePhotoRepositoryProvider = Provider<PhotoRepository>((ref) {
   if (ref.watch(isDemoModeProvider)) return DemoPhotoRepository();
   return SupabasePhotoRepository(ref.watch(supabaseClientProvider));
 });
 
-final storyRepositoryProvider = Provider<StoryRepository>((ref) {
+final remoteStoryRepositoryProvider = Provider<StoryRepository>((ref) {
   if (ref.watch(isDemoModeProvider)) return DemoStoryRepository();
   return SupabaseStoryRepository(ref.watch(supabaseClientProvider));
+});
+
+/// What screens use: the on-device database when `local_first` is on.
+final familyRepositoryProvider = Provider<FamilyRepository>((ref) {
+  final remote = ref.watch(remoteFamilyRepositoryProvider);
+  final engine = ref.watch(syncEngineProvider);
+  final userId = ref.watch(currentUserIdProvider);
+  if (engine == null || userId == null) return remote;
+  return LocalFamilyRepository(engine: engine, remote: remote, userId: userId);
+});
+
+final photoRepositoryProvider = Provider<PhotoRepository>((ref) {
+  final remote = ref.watch(remotePhotoRepositoryProvider);
+  final engine = ref.watch(syncEngineProvider);
+  if (engine == null) return remote;
+  return LocalPhotoRepository(engine: engine, remote: remote);
+});
+
+final storyRepositoryProvider = Provider<StoryRepository>((ref) {
+  final remote = ref.watch(remoteStoryRepositoryProvider);
+  final engine = ref.watch(syncEngineProvider);
+  if (engine == null) return remote;
+  return LocalStoryRepository(engine: engine, remote: remote);
 });
 
 final recorderServiceProvider = Provider<RecorderService>((ref) {

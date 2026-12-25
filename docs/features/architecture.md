@@ -1,6 +1,9 @@
 # Flutter architecture
 
-Status (2026-12-05): **today** is network-first (below, "What exists").
+Status (2026-12-24): **spec 12 is built** — stories and family can be read
+from the phone and synced, behind the `local_first` flag (on in dev and
+staging, off in prod until a week in staging). Media is still as below
+("What exists"). Before spec 12 the app was network-first.
 **Plan v2** moves the app to local-first data and a background media
 pipeline: decision in [ADR 0002](../decisions/0002-local-first-and-fast-media.md),
 built by specs 12–18 (`docs/designs/README.md` → "Plan v2"). Update this
@@ -30,6 +33,36 @@ Plan v2 adds (each in its spec's PR): `drift` + `drift_flutter` (12),
   `features/recording.md`). `StorySaver` uploads while the save form is
   open.
 - Playback streams from a 15-minute signed URL (`just_audio`).
+
+## Local-first data (spec 12, built 2026-12-24)
+
+With `local_first` on (read once at start-up; never in demo mode):
+
+- `lib/core/local_db/`: drift database `<app support>/local/`, schema v1.
+  One table of JSON rows (kind, id, space, manifest stamp, body), an outbox,
+  a meta table (whose data, last pull) and listening positions.
+  `LocalStore` is the only reader and writer and announces what changed.
+- `lib/core/sync/`: `SyncEngine` pushes the outbox in order (backoff; a
+  refused change is set aside and the server's row restored), then pulls:
+  `sync_manifest` → fetch new or changed rows → delete the ones no longer
+  listed. One run at a time.
+- `Local{Story,Family,Photo}Repository` serve reads from the store and queue
+  offline edits (story edit and delete, add and edit a person, add and
+  confirm a relationship). Joining, inviting, removing members, your name,
+  new stories and new photos still need the server.
+- Providers keep returning `Future`s and run again on the store's change
+  events (`refreshOnChange`, `lib/app/sync_providers.dart`).
+- `lib/app/sync_triggers.dart` syncs at start, on resume and when the
+  connection returns, and reports a refused change with **Retry**. The
+  offline banner and a "Waiting to send" line show the state.
+- Sign-out and account deletion send what waits (a few seconds at most),
+  then erase the database.
+
+Analytics: `sync_completed` {`ms_bucket`, `changed_bucket`}, `sync_failed`
+{`kind`}, `outbox_op_failed` {`kind`, `reason`}. Never ids, names or titles.
+
+Differences from the spec: `docs/designs/12-local-first-data.md` →
+"Deviations".
 
 ## Target (plan v2)
 

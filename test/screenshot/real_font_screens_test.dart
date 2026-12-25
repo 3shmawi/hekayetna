@@ -22,6 +22,7 @@ import 'package:family_stories/features/family/presentation/invite_page.dart';
 import 'package:family_stories/features/family/presentation/join_screen.dart';
 import 'package:family_stories/features/family/presentation/person_sheet.dart';
 import 'package:family_stories/features/onboarding/presentation/onboarding_page.dart';
+import 'package:family_stories/features/prompts/presentation/prompts_providers.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/record_page.dart';
@@ -327,6 +328,8 @@ class _DemoScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ProviderScope(
     overrides: [
+      // The question of the week follows the calendar; goldens don't.
+      promptsClockProvider.overrideWithValue(() => DateTime(2026, 12, 6)),
       draftStoreProvider.overrideWithValue(MemoryDraftStore()),
       recorderServiceProvider.overrideWithValue(_FakeRecorderService()),
       settingsRepositoryProvider.overrideWithValue(SettingsRepository(_prefs)),

@@ -6,6 +6,7 @@ import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/features/prompts/presentation/prompts_providers.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
@@ -71,6 +72,10 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              // The question of the week follows the calendar; goldens don't.
+              promptsClockProvider.overrideWithValue(
+                () => DateTime(2026, 12, 6),
+              ),
               draftStoreProvider.overrideWithValue(MemoryDraftStore()),
               if (playing)
                 audioPlayerControllerProvider.overrideWith(_Playing.new),

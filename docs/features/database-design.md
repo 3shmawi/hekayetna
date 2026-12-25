@@ -161,3 +161,12 @@ Derived content must never bypass source permissions:
 2. `20261123000200_rls.sql` — RLS enabled and policies on all 12 tables.
 3. `20261123000300_storage.sql` — private buckets, size/MIME limits, storage
    object policies with deny-on-parse-error path helpers.
+
+`20261123000400` to `0011` are described where they are used.
+`0012_sync_manifest.sql` (spec 12, additive): `updated_at` on
+`relationships`, `photos` and `family_memberships`; server-written touch
+triggers (a story's `updated_at` also changes with its join rows, a photo's
+with its people, a member's with their display name); and
+`sync_manifest(p_space)`, **security invoker**, so row-level security decides
+which `[id, updated_at]` pairs a phone gets. `authenticated` only.
+pgTAP: `supabase/tests/sync_manifest.test.sql`.

@@ -1,6 +1,7 @@
 # 0002 · Local-first data and a fast media pipeline
 
-Status: proposed (2026-12-05) · Owner approval needed before spec 12 starts
+Status: accepted (2026-12-24) · Where spec 12 was built differently:
+[spec 12 → Deviations](../designs/12-local-first-data.md#deviations-as-built-2026-12-24)
 Replaces the data-flow parts of `docs/features/architecture.md`; the stack in
 `0001-initial-stack.md` (Flutter, Riverpod, go_router, Supabase) stays.
 

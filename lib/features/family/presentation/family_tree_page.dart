@@ -98,6 +98,8 @@ class _FamilyTreePageState extends ConsumerState<FamilyTreePage> {
     final l10n = context.l10n;
     final async = ref.watch(familyGraphProvider(widget.spaceId));
     return async.when(
+      // A background sync reloads the graph; the tree stays on screen.
+      skipLoadingOnReload: true,
       loading: () => const LoadingView(),
       error: (error, _) => ErrorView(
         failure: AppFailure.from(error),

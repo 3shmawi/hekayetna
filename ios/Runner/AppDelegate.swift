@@ -8,12 +8,30 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
-    // Free space for the recording low-storage guard (spec 02).
+    // Free space for the recording low-storage guard (spec 02), and keeping
+    // the on-device database out of backups (spec 12).
     if let controller = window?.rootViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(
         name: "com.mohager.hekayetna/storage",
         binaryMessenger: controller.binaryMessenger)
       channel.setMethodCallHandler { call, result in
+        if call.method == "excludeFromBackup" {
+          guard let path = call.arguments as? String, !path.isEmpty else {
+            result(FlutterError(code: "bad_args", message: nil, details: nil))
+            return
+          }
+          do {
+            var url = URL(fileURLWithPath: path, isDirectory: true)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try url.setResourceValues(values)
+            result(nil)
+          } catch {
+            result(FlutterError(code: "unavailable", message: error.localizedDescription, details: nil))
+          }
+          return
+        }
         guard call.method == "freeBytes" else {
           result(FlutterMethodNotImplemented)
           return

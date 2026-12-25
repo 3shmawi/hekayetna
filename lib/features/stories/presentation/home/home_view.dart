@@ -45,6 +45,7 @@ class HomeView extends StatefulWidget {
     this.onCardExpanded,
     this.onPreviewOpened,
     this.onPlayingCardVisible,
+    this.waitingIds = const {},
     super.key,
   });
 
@@ -86,6 +87,9 @@ class HomeView extends StatefulWidget {
   /// Whether the playing story's card is on screen (the shell hides the
   /// mini player while it is).
   final ValueChanged<bool>? onPlayingCardVisible;
+
+  /// Stories with a change the server doesn't have yet (spec 12).
+  final Set<String> waitingIds;
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -297,7 +301,9 @@ class _HomeViewState extends State<HomeView> {
     ];
     final player = widget.player;
     final isThis = player.storyId == story.id;
-    final subtitle = homeSubtitle(context, story, widget.now);
+    final subtitle = widget.waitingIds.contains(story.id)
+        ? s.waitingToSend
+        : homeSubtitle(context, story, widget.now);
     return HomeStoryCard(
       key: isThis ? _playingKey : ValueKey(story.id),
       title: story.title,

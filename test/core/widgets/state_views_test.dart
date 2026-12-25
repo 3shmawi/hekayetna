@@ -44,6 +44,22 @@ void main() {
   });
 
   group(OfflineBanner, () {
+    testWidgets('says what still works when stories are on the phone', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        OfflineBanner(
+          localFirst: true,
+          onlineChanges: Stream.value(false),
+          child: const SizedBox(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10nEn.offlineBannerLocal), findsOneWidget);
+      expect(find.text(l10nEn.offlineBanner), findsNothing);
+    });
+
     testWidgets('appears when offline and hides when back online', (
       tester,
     ) async {

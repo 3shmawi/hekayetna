@@ -35,6 +35,28 @@ void main() {
       expect(service, contains('android:exported="false"'));
     });
 
+    test('the on-device database stays out of backups', () {
+      expect(
+        manifest,
+        contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+      );
+      expect(
+        manifest,
+        contains('android:fullBackupContent="@xml/backup_rules"'),
+      );
+      final rules = File(
+        'android/app/src/main/res/xml/data_extraction_rules.xml',
+      ).readAsStringSync();
+      const exclude = '<exclude domain="file" path="local"/>';
+      expect(exclude.allMatches(rules), hasLength(2)); // cloud and transfer
+      expect(
+        File(
+          'android/app/src/main/res/xml/backup_rules.xml',
+        ).readAsStringSync(),
+        contains(exclude),
+      );
+    });
+
     test('only the launcher activity is exported', () {
       final exported = RegExp('android:exported="true"').allMatches(manifest);
       expect(exported.length, 1);
@@ -49,6 +71,12 @@ void main() {
         r'<key>NSAllowsArbitraryLoads</key>\s*<true/>',
       );
       expect(arbitraryLoads.hasMatch(plist), isFalse);
+    });
+
+    test('the on-device database can be excluded from backups', () {
+      final delegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+      expect(delegate, contains('"excludeFromBackup"'));
+      expect(delegate, contains('isExcludedFromBackup = true'));
     });
 
     // new_project.sh adds these; its patch once failed silently on

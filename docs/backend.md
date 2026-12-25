@@ -55,6 +55,15 @@ Conditional release check, for the project owner only:
 No live profile was inspected and no name was cleared while building this
 change; whether any real account is affected is unknown.
 
+## Sync manifest (migration 0012)
+The phone calls `sync_manifest(p_space)` to learn which rows it may see and
+when each last changed, fetches only the differences and deletes the rest
+(spec 12). It runs as the caller, so row-level security applies; `anon`
+cannot execute it. Touch triggers write `updated_at` on the server — a new
+synced table or join table needs them too, and a key in the manifest (the app
+treats a missing key as an error, never as "no rows"). The migration is
+additive; deploy it before `local_first` is turned on.
+
 ## Rules
 - Every table has RLS enabled; schema changes go in a new file in
   `supabase/migrations/` (never edit an applied migration).

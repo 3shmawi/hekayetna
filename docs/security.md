@@ -100,23 +100,33 @@ from Google's test devices, and real phones sent only outages
 
 ## Data on the device (plan v2, ADR 0002)
 
-From spec 12 the phone keeps a copy of what the user can see, so it works
-offline. Rules (each spec adds tests for its part):
+From spec 12 (`local_first`) the phone keeps a copy of what the user can see,
+so it works offline. Each later spec adds tests for its part.
+
+Built (spec 12):
 
 - **What is stored**: a drift (SQLite) database with the rows the server
-  returned to this user (families, people, stories, recipients, photos
-  metadata), the outbox of unsent changes, listening progress; audio
-  files in `audio/` (own recordings and played or pinned stories); memory
-  feedback. No tokens in the database: the session stays in the Supabase
-  client's secure storage.
-- **Where**: the app support directory, excluded from iCloud / Android
-  backups; iOS file protection `completeUntilFirstUserAuthentication`
-  (background uploads need the file while the phone is locked).
+  returned to this member (family name and invite codes, members, people,
+  relationships, stories and their recipients, photo details), the outbox of
+  unsent changes and listening positions. No tokens: the session stays with
+  the Supabase client. No audio yet.
+- **Whose it is**: bound to one member. Another member signing in wipes it
+  before anything is read; leaving or being removed from the family empties
+  it at the next sync.
+- **Sign-out and account deletion** send what waits, then erase every table.
+  A session that only expires leaves the data until the next sign-in
+  (same member keeps it, another member wipes it).
+- **Where**: `<app support>/local/` in the app sandbox. Excluded from backups:
+  iOS `isExcludedFromBackup` on the directory (`AppDelegate.swift`), Android
+  `res/xml/data_extraction_rules.xml` and `backup_rules.xml`. iOS file
+  protection is the default, `completeUntilFirstUserAuthentication`. It is
+  not separately encrypted.
 - **Access loss**: the manifest sync deletes rows the server no longer
-  returns, and their audio files, in the same run (spec 12 AC, spec 14
-  AC-4). A revoked share disappears at the next sync.
-- **Sign-out and account deletion** delete the database, the audio folder,
-  pending transfers and scheduled notifications.
+  returns. A revoked share disappears at the next sync.
+
+Planned (specs 13–18): audio files in `audio/` removed with their rows,
+pending transfers and notifications cleared on sign-out.
+
 - **Uploads** use signed upload URLs created by the signed-in user (storage
   insert policies apply); the URL is never logged or sent to analytics.
 - **Notifications** show no names or titles on the lock screen unless the

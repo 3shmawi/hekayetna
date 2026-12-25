@@ -761,5 +761,16 @@
   "storyMenuWhoCanListen": "Who can listen",
   "storyMenuShareFamily": "Share with family",
   "storySharedWithFamily": "Shared with the whole family",
-  "promptsWeekMore": "More questions"
+  "promptsWeekMore": "More questions",
+  "offlineBannerLocal": "You're offline. Stories you have are here; changes will be sent later.",
+  "waitingToSend": "Waiting to send",
+  "changeNotSaved": "Couldn't save your change to “{title}”.",
+  "@changeNotSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "changeNotSavedGeneric": "Couldn't save your last change."
 }
