@@ -101,10 +101,10 @@ packages:
     dependency: "direct main"
     description:
       name: background_downloader
-      sha256: "23bbc7630b4c65a89b6d122d44b89a580317249396378edb5dc340b721494f90"
+      sha256: "1e34af925059cc2a3135c57bd1d894f661ccf2084dac10cb353138f8ea09aa10"
       url: "https://pub.dev"
     source: hosted
-    version: "9.7.1"
+    version: "9.8.1"
   boolean_selector:
     dependency: transitive
     description:
@@ -1493,10 +1493,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "2a122cbe059f8b610d3a5415f42e255b6c17b1f21eee1d960f31080237fb4f11"
+      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.12"
+    version: "0.7.14"
   timezone:
     dependency: "direct main"
     description:
