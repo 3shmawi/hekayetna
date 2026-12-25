@@ -4,6 +4,7 @@ import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/memories/presentation/reminders_view.dart';
+import 'package:family_stories/features/push/presentation/push_providers.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,6 +69,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     if (!mounted) return;
     ref
       ..invalidate(notificationsAllowedProvider)
+      ..read(notificationPermissionProvider.notifier).changed()
       // Plans again with the permission.
       ..read(reminderPromptProvider.notifier).rowShown();
   }
@@ -84,6 +86,9 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
       onTime: controller.setReminderTime,
       onNames: (v) => controller.setReminderNames(value: v),
       onAllow: () => unawaited(_allow()),
+      onPush: ref.watch(pushAvailableProvider)
+          ? (v) => controller.setPushStories(value: v)
+          : null,
     );
   }
 }

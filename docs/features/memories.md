@@ -40,6 +40,8 @@ reminder can arrive late.
 **Permission:** asked once, after the first sent story or (from the second
 launch) when the row first appears; never over another sheet. If denied, the
 row still works and Settings → Reminders offers the system settings.
+With push available ([push](push.md)) the same question covers both, and the
+page gets a **New stories shared with me** switch.
 
 ## Architecture
 - `lib/features/memories/`: `domain/` (picker, link parsing, feedback — pure),

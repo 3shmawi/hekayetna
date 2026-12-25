@@ -39,3 +39,4 @@ Start with [`../CLAUDE.md`](../CLAUDE.md) (rules + stack), then:
 - [Elder mode](features/elder_mode.md)
 - [Memories and gentle reminders](features/memories.md)
 - [Download our stories](features/export.md)
+- [Push notifications](features/push.md) (not live: needs owner setup)

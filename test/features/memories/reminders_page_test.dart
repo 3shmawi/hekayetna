@@ -1,5 +1,7 @@
 import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/memories/presentation/reminders_page.dart';
+import 'package:family_stories/features/push/data/push_flag.dart';
+import 'package:family_stories/features/push/presentation/push_providers.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/settings/presentation/settings_view.dart';
@@ -9,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_notifications.dart';
+import '../../helpers/fake_push.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
@@ -24,11 +27,14 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    bool push = false,
   }) => tester.pumpApp(
     ProviderScope(
       overrides: [
         settingsRepositoryProvider.overrideWithValue(settings),
         notificationsProvider.overrideWithValue(device),
+        if (push) pushClientProvider.overrideWithValue(FakePushClient()),
+        pushEnabledProvider.overrideWith((ref) async => true),
       ],
       child: const RemindersPage(),
     ),
@@ -43,6 +49,38 @@ void main() {
     expect(find.byKey(const Key('reminders_allow')), findsNothing);
     final switches = tester.widgetList<Switch>(find.byType(Switch));
     expect(switches.first.value, isTrue);
+    await tester.expectAccessible();
+  });
+
+  testWidgets('no push service: no push switch', (tester) async {
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('push_stories')), findsNothing);
+  });
+
+  for (final (code, l10n) in [('en', l10nEn), ('ar', l10nAr)]) {
+    testWidgets('push: one switch for new stories ($code)', (tester) async {
+      await pump(tester, locale: Locale(code), push: true);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.pushStories), findsOneWidget);
+      await tester.expectAccessible();
+      await tester.tap(find.byKey(const Key('push_stories')));
+      await tester.pumpAndSettle();
+
+      expect(settings.load().pushStories, isFalse);
+    });
+  }
+
+  testWidgets('with reminders off, names can still be chosen for push', (
+    tester,
+  ) async {
+    await settings.save(settings.load().copyWith(remindersOn: false));
+    await pump(tester, push: true);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('reminders_names')), findsOneWidget);
     await tester.expectAccessible();
   });
 

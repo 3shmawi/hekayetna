@@ -74,6 +74,16 @@ for time zones) is a trigger, because a `check` must not depend on
 build that saves persons, since the app now sends the three columns.
 pgTAP: `supabase/tests/person_dates.test.sql`.
 
+## Push (migration 0015, function `notify`)
+`push_tokens` (a member's own rows; written only through
+`register_push_token` / `unregister_push_token`, at most 10 a member) and
+`push_sent` (server only: one message per kind, subject and recipient).
+`supabase/functions/notify/` is called by two database webhooks set up by
+hand and answers 503 until its secrets exist: release.md → "Push
+notifications". No trigger calls it, so it can never break sharing.
+pgTAP: `supabase/tests/push_tokens.test.sql`; function tests:
+`deno test --no-remote supabase/functions/notify/`.
+
 ## Rules
 - Every table has RLS enabled; schema changes go in a new file in
   `supabase/migrations/` (never edit an applied migration).

@@ -19,6 +19,7 @@ class AppSettings {
     this.reminderKindsOff = const {},
     this.reminderMinutes = kDefaultReminderMinutes,
     this.reminderNames = false,
+    this.pushStories = true,
   });
 
   /// `null` means "follow the device language".
@@ -51,6 +52,10 @@ class AppSettings {
   final int reminderMinutes;
   final bool reminderNames;
 
+  /// "New stories shared with me" (spec 17): off takes this phone off the
+  /// push list.
+  final bool pushStories;
+
   AppSettings copyWith({
     ValueGetter<Locale?>? locale,
     ThemeMode? themeMode,
@@ -64,6 +69,7 @@ class AppSettings {
     Set<String>? reminderKindsOff,
     int? reminderMinutes,
     bool? reminderNames,
+    bool? pushStories,
   }) {
     return AppSettings(
       locale: locale != null ? locale() : this.locale,
@@ -84,6 +90,7 @@ class AppSettings {
       reminderKindsOff: reminderKindsOff ?? this.reminderKindsOff,
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
       reminderNames: reminderNames ?? this.reminderNames,
+      pushStories: pushStories ?? this.pushStories,
     );
   }
 
@@ -102,7 +109,8 @@ class AppSettings {
           other.remindersOn == remindersOn &&
           setEquals(other.reminderKindsOff, reminderKindsOff) &&
           other.reminderMinutes == reminderMinutes &&
-          other.reminderNames == reminderNames;
+          other.reminderNames == reminderNames &&
+          other.pushStories == pushStories;
 
   @override
   int get hashCode => Object.hash(
@@ -118,5 +126,6 @@ class AppSettings {
     Object.hashAllUnordered(reminderKindsOff),
     reminderMinutes,
     reminderNames,
+    pushStories,
   );
 }

@@ -340,6 +340,79 @@ filter). `.project-kit.env` keeps `MONITORING=none` on purpose: `kit_sync.sh`
 merges against the kit's files rendered from those answers, and `sentry`
 would claim this code started from the kit's Sentry files.
 
+## Push notifications (spec 17)
+
+Built and inert: the database, the `notify` function and the app's side exist;
+the app has no push SDK. Do these in order. Package versions read from the
+pub.dev API on 2026-12-25; the Firebase, Apple and Supabase docs were **not
+reachable** when this was written, so check each step against them.
+
+1. **Firebase project** (no Analytics needed). Add an Android and an iOS app
+   for each of `com.mohager.hekayetna` (prod), `.stg`, `.dev`
+   (`flavorizr.yaml`), or one project per environment.
+2. **APNs key**: Apple Developer → Keys → new key with APNs; upload the `.p8`
+   with its key id and team id in Firebase → Project settings → Cloud
+   Messaging. Never commit it. Turn on **Push Notifications** for the three
+   app ids, then regenerate the provisioning profiles.
+3. **Function secrets** (Supabase → Edge Functions → Secrets, or
+   `supabase secrets set --env-file` with a file outside the repo, deleted
+   afterwards):
+   - `FCM_SERVICE_ACCOUNT`: the JSON of a service account that may only send
+     messages (role "Firebase Cloud Messaging API Admin"), with the Cloud
+     Messaging API (V1) enabled.
+   - `NOTIFY_WEBHOOK_SECRET`: `openssl rand -hex 32`. Shorter than 32
+     characters counts as not set.
+4. **Deploy**: merging `supabase/` runs `supabase db push` (migration 0015)
+   and deploys `notify`. Without the two secrets it answers 503 and does
+   nothing. `supabase/config.toml` turns the platform's JWT check off for
+   `notify` only: a webhook has no user, the secret header is the check.
+5. **Database webhooks** (dashboard → Database → Webhooks), two of them, both
+   on **Insert** only, type HTTP request, `POST
+   https://<project-ref>.supabase.co/functions/v1/notify`, header
+   `x-notify-secret: <NOTIFY_WEBHOOK_SECRET>` (plus `Content-Type:
+   application/json`), timeout 10000 ms:
+   - table `public.story_recipients`
+   - table `public.family_memberships`
+   The header's value is stored in the database as part of the webhook's
+   trigger: it can be read by anyone with database access and appears in
+   schema dumps, which is one reason backups are encrypted. It is not in a
+   migration on purpose, so the secret stays out of git and a broken webhook
+   can't come from a deploy.
+6. **App adapter** (its own PR):
+   - Check the latest `firebase_core` and `firebase_messaging` (5.3.0 and
+     17.2.0 on 2026-12-25, Flutter 3.44+) and their minimum iOS and Android
+     versions; pin them exactly; write the date here.
+   - Initialise with `FirebaseOptions` from `env/<name>.json` (add empty keys
+     to `env/example.json`). Don't commit `google-services.json` or
+     `GoogleService-Info.plist`: `test/security/secrets_test.dart` allows
+     Google keys only under `env/`. Empty values must keep `NoPushClient`.
+   - Implement `PushClient` and return it from `pushClientProvider`:
+     `isAvailable` true only with options; `init` asks no permission and
+     turns automatic token creation off until `token()`; `token()` returns
+     null without permission (on iOS wait for the APNs token); `foreground`
+     = `onMessage`, `opened` = `onMessageOpenedApp`, `launchMessage` =
+     `getInitialMessage`, all passing `message.data`; on iOS keep foreground
+     presentation options off (the app shows its own message);
+     `deleteToken` deletes the FCM token.
+   - Android: create a notification channel with id `family`; the
+     `ic_stat_reminder` icon as the default notification icon;
+     `POST_NOTIFICATIONS` is already declared by the reminders.
+   - iOS: entitlement `aps-environment` for every flavour and
+     `UIBackgroundModes` → add `remote-notification`; `PrivacyInfo.xcprivacy`
+     and App Privacy answers. Check that local reminder taps still work
+     beside Firebase's notification delegate.
+   - Background: the system shows the notification itself, so nothing is
+     needed to be told. To fetch the story before the tap (the message
+     carries `content-available`), add a top-level background handler that
+     initialises the backend and local database and runs one sync; test that
+     it can't run beside the app's own sync.
+   - Update `test/security/push_test.dart` (it asserts there is no SDK yet).
+7. **Check on two real phones** (one iOS, one Android): share a story, one
+   notification per phone, tap from closed, sign out, nothing arrives.
+8. Publish the privacy policy line (security.md → "Push notifications"),
+   update Play "Data safety" (device identifiers, app functionality) and App
+   Privacy, then turn on the `push` flag in PostHog.
+
 ## Backups
 Weekly (Sundays 02:41 UTC) `backup.yml` runs `scripts/backup.sh`: database
 dump plus both storage buckets, encrypted with
@@ -473,6 +546,7 @@ are pinned by hand — bump them here and in the kit together:
 | Codemagic CLI (`codemagic-cli-tools`) | iOS release/staging jobs | 0.70.2 |
 | fastlane | Store listing | 2.241.2 |
 | zizmor | CI `security` job | 1.31.1 |
+| Deno (npm `deno`, Edge Function tests) | CI `security` job | 2.9.10 |
 | gitleaks | CI `security` job | v8.30.1 |
 | OSV-Scanner | CI `security` job | v2.7.0 |
 | Supabase CLI | Supabase workflows, CI RLS tests | 2.120.0 |

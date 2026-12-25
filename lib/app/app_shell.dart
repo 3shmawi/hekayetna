@@ -9,6 +9,7 @@ import 'package:family_stories/core/widgets/offline_banner.dart';
 import 'package:family_stories/features/elder/presentation/elder_mode_listener.dart';
 import 'package:family_stories/features/export/presentation/export_housekeeping.dart';
 import 'package:family_stories/features/memories/presentation/reminders_listener.dart';
+import 'package:family_stories/features/push/presentation/push_listener.dart';
 import 'package:family_stories/features/recording/presentation/launch_recovery_listener.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:family_stories/features/stories/presentation/share_search_privacy.dart';
@@ -49,12 +50,15 @@ class AppShell extends StatelessWidget {
                   child: LaunchRecoveryListener(
                     router: appRouter,
                     child: SyncTriggers(
-                      child: RemindersListener(
+                      child: PushListener(
                         router: appRouter,
-                        child: Consumer(
-                          builder: (context, ref, _) => OfflineBanner(
-                            localFirst: ref.watch(syncEngineProvider) != null,
-                            child: child ?? const SizedBox.shrink(),
+                        child: RemindersListener(
+                          router: appRouter,
+                          child: Consumer(
+                            builder: (context, ref, _) => OfflineBanner(
+                              localFirst: ref.watch(syncEngineProvider) != null,
+                              child: child ?? const SizedBox.shrink(),
+                            ),
                           ),
                         ),
                       ),

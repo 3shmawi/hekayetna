@@ -100,4 +100,9 @@ abstract final class Flags {
   /// and staging; the owner turns it on in production from the PostHog
   /// dashboard after reviewing the copy.
   static const joinLinks = 'join_links';
+
+  /// "A new story was shared with you" (spec 17). On in dev and staging; the
+  /// owner turns it on in production from the PostHog dashboard after the
+  /// Firebase and APNs setup (docs/release.md).
+  static const push = 'push';
 }

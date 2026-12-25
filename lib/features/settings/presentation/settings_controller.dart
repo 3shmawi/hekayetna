@@ -68,6 +68,9 @@ class SettingsController extends Notifier<AppSettings> {
   void setReminderNames({required bool value}) =>
       _update(state.copyWith(reminderNames: value));
 
+  void setPushStories({required bool value}) =>
+      _update(state.copyWith(pushStories: value));
+
   void _update(AppSettings next) {
     if (next == state) return;
     state = next;

@@ -120,7 +120,7 @@ class BackendAuthService implements AuthService {
 
   @override
   Future<Result<void>> signOut() => _call(() async {
-    await Auth.beforeSignOut?.call();
+    await Auth.leaving();
     await _auth.signOut();
   });
 
@@ -131,7 +131,7 @@ class BackendAuthService implements AuthService {
       throw ServerFailure('delete-account returned ${response.status}');
     }
     // The session's user no longer exists: clear it locally.
-    await Auth.beforeSignOut?.call();
+    await Auth.leaving();
     await _auth.signOut();
   });
 }

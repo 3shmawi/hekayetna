@@ -274,6 +274,35 @@ Planned (specs 17–18):
   script and style by hash (`test/security/invite_page_web_test.dart`). The
   code is in the address, so the web host's access logs see it.
 
+## Push notifications (spec 17)
+
+Not live until the owner's setup (release.md → "Push notifications").
+
+| Secret or data | Where it is | Never in |
+|---|---|---|
+| Firebase service-account key | function secret `FCM_SERVICE_ACCOUNT` | repo, CI, app, logs |
+| Webhook secret | function secret `NOTIFY_WEBHOOK_SECRET`, and the two webhooks' header (in the database, so in its dumps) | repo, CI, app, logs |
+| APNs `.p8` key | uploaded to Firebase | repo, CI, app |
+| FCM access token | the function's memory, up to an hour | disk, logs |
+| Phone push token, platform, language, names switch | `push_tokens` (own rows; deleted with the account), and on the phone | analytics, logs, crash reports |
+| Message text (a name only if the phone asked for names; never a title) and `type`, `story_id` | through Google FCM and Apple APNs | analytics, logs |
+
+- `notify` is reachable without a user session. It refuses everything without
+  the secret header (compared in constant time), takes only ids from the
+  body, re-reads every row and checks the access again.
+- Clients can't insert or update `push_tokens`; they call
+  `register_push_token`, which also moves a token from the account that used
+  the phone before. Knowing a token is what allows that, so tokens are never
+  shown or logged.
+- A tapped payload can only name a story id in UUID form; no route or link
+  is read from it.
+
+For the privacy policy, when push goes live: "If you allow notifications, we
+keep your phone's notification token, its language and your choice about
+names, and send notices about new stories and new family members through
+Google (Firebase Cloud Messaging) and Apple. A notice never includes a
+story's title, and includes a name only if you turn that on."
+
 ## If a key leaks (log, chat, commit)
 1. **Revoke or rotate it first**, then clean up. Logs can be copied in the
    minutes they are public.

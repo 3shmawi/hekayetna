@@ -20,6 +20,7 @@ class SettingsRepository {
   static const _kindsOffKey = 'settings.reminder_kinds_off';
   static const _timeKey = 'settings.reminder_minutes';
   static const _namesKey = 'settings.reminder_names';
+  static const _pushKey = 'settings.push_stories';
   static const elderPersonKey = 'elder_mode_person_id';
   static const elderSetByKey = 'elder_mode_set_by_name';
 
@@ -46,6 +47,7 @@ class SettingsRepository {
         _prefs.getInt(_timeKey) ?? kDefaultReminderMinutes,
       ),
       reminderNames: _prefs.getBool(_namesKey) ?? false,
+      pushStories: _prefs.getBool(_pushKey) ?? true,
     );
   }
 
@@ -80,5 +82,6 @@ class SettingsRepository {
     await _prefs.setStringList(_kindsOffKey, [...settings.reminderKindsOff]);
     await _prefs.setInt(_timeKey, settings.reminderMinutes);
     await _prefs.setBool(_namesKey, settings.reminderNames);
+    await _prefs.setBool(_pushKey, settings.pushStories);
   }
 }

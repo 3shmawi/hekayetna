@@ -102,6 +102,16 @@ abstract final class Auth {
   /// is still waiting and erases what this phone keeps for the member.
   static Future<void> Function()? beforeSignOut;
 
+  /// Runs before [beforeSignOut]: takes this phone off the member's push list
+  /// (spec 17). Set by the push listener; never throws or waits long.
+  static Future<void> Function()? releaseDevice;
+
+  /// Both hooks, in order: what every way of ending a session calls.
+  static Future<void> leaving() async {
+    await releaseDevice?.call();
+    await beforeSignOut?.call();
+  }
+
   static bool get isSignedIn => user.value != null;
 
   /// Everything the router's redirect depends on.
