@@ -1,16 +1,24 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  private var audioCompressor: AudioCompressor?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    // Taps on reminders reach flutter_local_notifications (spec 15). Asking
+    // for permission is left to the app.
+    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
     // Free space for the recording low-storage guard (spec 02), and keeping
     // the on-device database out of backups (spec 12).
     if let controller = window?.rootViewController as? FlutterViewController {
+      // Compresses recordings before they are sent (spec 13).
+      audioCompressor = AudioCompressor(messenger: controller.binaryMessenger)
       let channel = FlutterMethodChannel(
         name: "com.mohager.hekayetna/storage",
         binaryMessenger: controller.binaryMessenger)

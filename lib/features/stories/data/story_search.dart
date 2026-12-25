@@ -1,3 +1,4 @@
+import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 
 /// Longest query the search field accepts; anything longer is cut.
@@ -30,6 +31,26 @@ String normalizeForSearch(String input) {
   return folded.replaceAll(_spaces, ' ').trim();
 }
 
+/// [query] as it is shown and kept: cut, without invisible marks, one space
+/// between words.
+String tidyQuery(String query) =>
+    _cut(query).replaceAll(_invisible, '').replaceAll(_spaces, ' ').trim();
+
+String _cut(String query) => query.length > kSearchQueryMaxLength
+    ? query.substring(0, kSearchQueryMaxLength)
+    : query;
+
+/// The people whose name contains [query], by name. Same normalisation and
+/// limits as [searchStories].
+List<Person> searchPeople(List<Person> persons, String query) {
+  final needle = normalizeForSearch(_cut(query));
+  if (needle.isEmpty) return const [];
+  return [
+    for (final p in persons)
+      if (normalizeForSearch(p.fullName).contains(needle)) p,
+  ]..sort((a, b) => a.fullName.compareTo(b.fullName));
+}
+
 /// Finds the stories that match [query] among [stories] (the ones the
 /// member can already see). Pure and plain-text: the query is never used
 /// as a pattern, so it cannot throw or match everything.
@@ -45,15 +66,21 @@ List<Story> searchStories(
   Map<String, String> names = const {},
   String Function(String topic)? topicLabel,
 }) {
-  final needle = normalizeForSearch(
-    query.length > kSearchQueryMaxLength
-        ? query.substring(0, kSearchQueryMaxLength)
-        : query,
-  );
+  final needle = normalizeForSearch(_cut(query));
   if (needle.isEmpty) return const [];
 
   bool has(String? text) =>
       text != null && normalizeForSearch(text).contains(needle);
+
+  // Names and topics repeat across stories: each is matched once, so a
+  // large family's list stays fast.
+  final matchingIds = {
+    for (final MapEntry(:key, :value) in names.entries)
+      if (has(value)) key,
+  };
+  final topics = <String, bool>{};
+  bool topicMatches(String topic) =>
+      topics[topic] ??= has(topicLabel?.call(topic) ?? topic);
 
   final inTitle = <Story>[];
   final elsewhere = <Story>[];
@@ -65,9 +92,9 @@ List<Story> searchStories(
     final topic = story.topic;
     final matches =
         has(story.description) ||
-        story.narratorIds.any((id) => has(names[id])) ||
-        story.peopleIds.any((id) => has(names[id])) ||
-        (topic != null && has(topicLabel?.call(topic) ?? topic));
+        story.narratorIds.any(matchingIds.contains) ||
+        story.peopleIds.any(matchingIds.contains) ||
+        (topic != null && topicMatches(topic));
     if (matches) elsewhere.add(story);
   }
   int newestFirst(Story a, Story b) => b.createdAt.compareTo(a.createdAt);

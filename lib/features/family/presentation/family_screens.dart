@@ -14,9 +14,15 @@ import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/data/remembrance_flag.dart';
+import 'package:family_stories/features/family/domain/remembrance.dart';
 import 'package:family_stories/features/family/presentation/people_members_view.dart';
+import 'package:family_stories/features/family/presentation/remembrance/person_dates_fields.dart';
+import 'package:family_stories/features/family/presentation/remembrance/remembrance_page.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:family_stories/features/photos/data/models.dart';
+import 'package:family_stories/features/stories/presentation/home/home_controller.dart';
+import 'package:family_stories/features/stories/presentation/keep_person_switch.dart';
 import 'package:family_stories/features/stories/presentation/no_space_view.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -113,8 +119,16 @@ class _PeopleMembers extends ConsumerWidget {
 }
 
 class PersonDetailScreen extends ConsumerStatefulWidget {
-  const PersonDetailScreen({required this.personId, super.key});
+  const PersonDetailScreen({
+    required this.personId,
+    this.details = false,
+    super.key,
+  });
   final String personId;
+
+  /// Relationships, photos and editing even for someone who passed; without
+  /// it they get their remembrance page (spec 09).
+  final bool details;
 
   @override
   ConsumerState<PersonDetailScreen> createState() => _PersonDetailScreenState();
@@ -122,6 +136,12 @@ class PersonDetailScreen extends ConsumerStatefulWidget {
 
 class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   int _reload = 0;
+  Future<_PersonBundle>? _bundle;
+
+  void _reloadBundle() => setState(() {
+    _reload++;
+    _bundle = null;
+  });
 
   Future<_PersonBundle> _load() async {
     final repo = ref.read(familyRepositoryProvider);
@@ -141,30 +161,60 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   Widget build(BuildContext context) {
     final s = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return AppScaffold(
-      body: FutureBuilder<_PersonBundle>(
-        key: ValueKey(_reload),
-        future: _load(),
-        builder: (context, snap) {
-          final bundle = snap.data;
-          if (bundle == null) {
-            return const LoadingView();
+    final remembrance = ref.watch(remembranceEnabledProvider);
+    return FutureBuilder<_PersonBundle>(
+      key: ValueKey(_reload),
+      // Kept between rebuilds: a rebuild must not read the family again.
+      future: _bundle ??= _load(),
+      builder: (context, snap) {
+        final bundle = snap.data;
+        if (bundle == null) {
+          return AppScaffold(
+            body: snap.hasError
+                ? ErrorView(
+                    failure: AppFailure.from(snap.error!),
+                    onRetry: _reloadBundle,
+                  )
+                : const LoadingView(),
+          );
+        }
+        final person = bundle.persons
+            .where((p) => p.id == widget.personId)
+            .firstOrNull;
+        if (person == null) {
+          return AppScaffold(body: Center(child: Text(s.errorUnknown)));
+        }
+        if (!widget.details && isRemembered(person)) {
+          if (remembrance.isLoading) {
+            return const AppScaffold(body: LoadingView());
           }
-          final person = bundle.persons
-              .where((p) => p.id == widget.personId)
-              .firstOrNull;
-          if (person == null) return Center(child: Text(s.errorUnknown));
-          final rels = bundle.relationships
-              .where(
-                (r) =>
-                    r.personId == person.id || r.relatedPersonId == person.id,
-              )
-              .toList();
-          final years = [
-            person.approxBirthDate,
-            person.approxDeathDate,
-          ].whereType<String>().join(' — ');
-          return ListView(
+          if (remembrance.value ?? false) {
+            return RemembrancePage(
+              person: person,
+              personNames: {for (final p in bundle.persons) p.id: p.fullName},
+              onEdit: () => unawaited(
+                _editPerson(
+                  context,
+                  ref,
+                  _reloadBundle,
+                  spaceId: person.spaceId,
+                  person: person,
+                ),
+              ),
+            );
+          }
+        }
+        final rels = bundle.relationships
+            .where(
+              (r) => r.personId == person.id || r.relatedPersonId == person.id,
+            )
+            .toList();
+        final years = [
+          person.approxBirthDate,
+          person.approxDeathDate,
+        ].whereType<String>().join(' — ');
+        return AppScaffold(
+          body: ListView(
             padding: EdgeInsets.all(AppDimens.xl),
             children: [
               Center(
@@ -197,12 +247,13 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                   ),
                 ),
               ],
+              KeepPersonSwitch(personId: person.id),
               SizedBox(height: AppDimens.lg),
               AppButton.secondary(
                 onPressed: () => _editPerson(
                   context,
                   ref,
-                  () => setState(() => _reload++),
+                  _reloadBundle,
                   spaceId: person.spaceId,
                   person: person,
                 ),
@@ -283,9 +334,9 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                   ],
                 ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -317,7 +368,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       .read(familyRepositoryProvider)
                       .confirmRelationship(r.id)
                       .unwrap();
-                  setState(() => _reload++);
+                  _reloadBundle();
                 } on Exception catch (_) {
                   if (context.mounted) showAppMessage(context, s.errorUnknown);
                 }
@@ -410,7 +461,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
             type: type,
           )
           .unwrap();
-      setState(() => _reload++);
+      _reloadBundle();
     } on Exception catch (_) {
       if (context.mounted) showAppMessage(context, s.errorUnknown);
     }
@@ -514,7 +565,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
         await repo.deleteImage(storagePath).unwrap();
         rethrow;
       }
-      setState(() => _reload++);
+      _reloadBundle();
     } on Exception catch (_) {
       if (context.mounted) showAppMessage(context, s.errorUnknown);
     }
@@ -536,6 +587,15 @@ Future<void> _editPerson(
   final death = TextEditingController(text: person?.approxDeathDate ?? '');
   final bio = TextEditingController(text: person?.bio ?? '');
   var gender = person?.gender;
+  // Flag off: no new fields, and what the person has is passed through.
+  final remembrance = await ref.read(remembranceEnabledProvider.future);
+  if (!context.mounted) return;
+  final dates = PersonDates(
+    birth: person?.birthDate,
+    death: person?.deathDate,
+    showMercyLine: person?.showMercyLine ?? true,
+  );
+  final today = ref.read(homeClockProvider)();
   final ok = await showAppSheet<bool>(
     context,
     builder: (context) => SingleChildScrollView(
@@ -562,6 +622,10 @@ Future<void> _editPerson(
           SizedBox(height: AppDimens.md),
           AppTextField(label: s.deathDate, controller: death),
           SizedBox(height: AppDimens.md),
+          if (remembrance) ...[
+            PersonDatesFields(dates: dates, approxDeath: death, today: today),
+            SizedBox(height: AppDimens.md),
+          ],
           AppTextField(label: s.bio, controller: bio, maxLines: 3),
           SizedBox(height: AppDimens.md),
           StatefulBuilder(
@@ -597,7 +661,14 @@ Future<void> _editPerson(
           SizedBox(height: AppDimens.lg),
           AppButton.primary(
             label: s.save,
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () {
+              // Shown under the dates; the sheet stays for a correction.
+              if (dates.outOfOrder) {
+                showAppMessage(context, s.personDatesOrder);
+              } else {
+                Navigator.pop(context, true);
+              }
+            },
           ),
         ],
       ),
@@ -621,6 +692,9 @@ Future<void> _editPerson(
                   : death.text.trim(),
               bio: bio.text.trim().isEmpty ? null : bio.text.trim(),
               gender: gender,
+              birthDate: dates.birth,
+              deathDate: dates.death,
+              showMercyLine: dates.showMercyLine,
               createdBy: '',
             ),
           )
@@ -642,11 +716,15 @@ Future<void> _editPerson(
               bio: bio.text.trim().isEmpty ? null : bio.text.trim(),
               linkedUserId: person.linkedUserId,
               gender: gender,
+              birthDate: dates.birth,
+              deathDate: dates.death,
+              showMercyLine: dates.showMercyLine,
               createdBy: person.createdBy,
             ),
           )
           .unwrap();
     }
+    ref.invalidate(personsProvider(spaceId));
     onSaved();
   } on Exception catch (_) {
     if (context.mounted) showAppMessage(context, s.errorUnknown);

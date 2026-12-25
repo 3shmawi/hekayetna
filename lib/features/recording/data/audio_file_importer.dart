@@ -36,8 +36,14 @@ class AudioFileImporter {
     PickedAudioFile file, {
     String? narratorPersonId,
     String? topic,
+    String? aboutPersonId,
   }) => guard(
-    () => _import(file, narratorPersonId: narratorPersonId, topic: topic),
+    () => _import(
+      file,
+      narratorPersonId: narratorPersonId,
+      topic: topic,
+      aboutPersonId: aboutPersonId,
+    ),
     retries: 0,
     // A 100 MB copy from slow storage can take a while.
     timeout: const Duration(minutes: 2),
@@ -47,6 +53,7 @@ class AudioFileImporter {
     PickedAudioFile file, {
     String? narratorPersonId,
     String? topic,
+    String? aboutPersonId,
   }) async {
     final format = AudioFormat.fromPath(file.name);
     if (format == null) {
@@ -88,6 +95,7 @@ class AudioFileImporter {
         narratorPersonId: narratorPersonId,
         topic: topic,
         sourceFileName: file.name,
+        aboutPersonId: aboutPersonId,
         createdAt: now,
         updatedAt: now,
       );

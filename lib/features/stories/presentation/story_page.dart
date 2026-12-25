@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -9,9 +11,11 @@ import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/stories/data/listening_store.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/visibility_sentence.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
+import 'package:family_stories/features/stories/presentation/sending_state.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_screens.dart';
 import 'package:family_stories/features/stories/presentation/story_sheets.dart';
@@ -88,13 +92,28 @@ class _Loaded extends ConsumerWidget {
       familyCount: members.length,
     );
 
+    final resumeFrom = resumePoint(
+      ref.watch(resumePositionProvider(story.id)).value,
+      Duration(seconds: story.durationSeconds),
+    );
+
     return StoryView(
+      resumeFrom: resumeFrom,
+      onContinue: resumeFrom == null
+          ? null
+          : () => unawaited(
+              controller.playStory(story, from: 'story', at: resumeFrom),
+            ),
       story: story,
       player: player,
       narratorName: narrator.isEmpty ? s.feedNarratorFallback : narrator.first,
       recordedBy: recordedBy == null ? null : s.storyRecordedBy(recordedBy),
       waitingToSend:
           ref.watch(waitingToSendProvider).value?.contains(story.id) ?? false,
+      sending: cardSending(
+        ref.watch(transferStatesProvider)[story.id],
+        () => unawaited(ref.read(transferQueueProvider)?.retry(story.id)),
+      ),
       isCreator: me != null && me == story.createdBy,
       visibilityNote: note(story.visibility),
       people: [
@@ -107,7 +126,7 @@ class _Loaded extends ConsumerWidget {
       onToggle: () => unawaited(
         player.storyId == story.id
             ? controller.toggle()
-            : controller.playStory(story),
+            : controller.playStory(story, from: 'story'),
       ),
       onSeek: (to) {
         if (player.storyId == story.id) unawaited(controller.seek(to));

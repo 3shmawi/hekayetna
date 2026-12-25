@@ -9,7 +9,15 @@ import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// What the preview's menu can do with a story.
-enum StoryMenuActionV2 { play, open, whoCanListen, shareFamily }
+enum StoryMenuActionV2 {
+  play,
+  open,
+  keep,
+  removeFromPhone,
+  whoCanListen,
+  shareFamily,
+  inviteToHear,
+}
 
 /// What the preview shows about the story: plain, already formatted text.
 class StoryPreviewData {
@@ -19,7 +27,18 @@ class StoryPreviewData {
     required this.title,
     required this.people,
     required this.isCreator,
+    this.canKeep = false,
+    this.canRemove = false,
+    this.canInviteToHear = false,
   });
+
+  /// "Invite someone to hear this" (spec 16): creator only, when the member
+  /// can invite.
+  final bool canInviteToHear;
+
+  /// "Keep on this phone" / "Remove from this phone" (spec 14).
+  final bool canKeep;
+  final bool canRemove;
 
   final String narratorName;
 
@@ -135,6 +154,9 @@ class _PreviewPage extends StatelessWidget {
   Widget _menu(Animation<double> t, bool reduced, BuildContext context) {
     final menu = _PreviewMenu(
       isCreator: data.isCreator,
+      canKeep: data.canKeep,
+      canRemove: data.canRemove,
+      canInviteToHear: data.canInviteToHear,
       onChoose: (action) => Navigator.of(context).pop(action),
     );
     if (reduced) return FadeTransition(opacity: t, child: menu);
@@ -234,9 +256,18 @@ class _PreviewCard extends StatelessWidget {
 }
 
 class _PreviewMenu extends StatelessWidget {
-  const _PreviewMenu({required this.isCreator, required this.onChoose});
+  const _PreviewMenu({
+    required this.isCreator,
+    required this.canKeep,
+    required this.canRemove,
+    required this.canInviteToHear,
+    required this.onChoose,
+  });
 
   final bool isCreator;
+  final bool canKeep;
+  final bool canRemove;
+  final bool canInviteToHear;
   final ValueChanged<StoryMenuActionV2> onChoose;
 
   @override
@@ -250,6 +281,14 @@ class _PreviewMenu extends StatelessWidget {
     final items = [
       (StoryMenuActionV2.play, s.storyMenuPlay, AdaptiveIcons.play(context)),
       (StoryMenuActionV2.open, s.storyMenuOpen, AdaptiveIcons.forward(context)),
+      if (canKeep)
+        (StoryMenuActionV2.keep, s.keepOnPhone, AdaptiveIcons.onPhone(context)),
+      if (canRemove)
+        (
+          StoryMenuActionV2.removeFromPhone,
+          s.removeFromPhone,
+          AdaptiveIcons.delete(context),
+        ),
       if (isCreator) ...[
         (
           StoryMenuActionV2.whoCanListen,
@@ -261,6 +300,12 @@ class _PreviewMenu extends StatelessWidget {
           s.storyMenuShareFamily,
           AdaptiveIcons.share(context),
         ),
+        if (canInviteToHear)
+          (
+            StoryMenuActionV2.inviteToHear,
+            s.storyMenuInviteToHear,
+            AdaptiveIcons.invite(context),
+          ),
       ],
     ];
     final radius = BorderRadius.circular(AppDimens.menuRadius);

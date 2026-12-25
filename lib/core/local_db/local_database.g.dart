@@ -1536,6 +1536,1993 @@ class ListeningCompanion extends UpdateCompanion<ListeningData> {
   }
 }
 
+class $TransfersTable extends Transfers
+    with TableInfo<$TransfersTable, TransferRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransfersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _storyIdMeta = const VerificationMeta(
+    'storyId',
+  );
+  @override
+  late final GeneratedColumn<String> storyId = GeneratedColumn<String>(
+    'story_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _draftIdMeta = const VerificationMeta(
+    'draftId',
+  );
+  @override
+  late final GeneratedColumn<String> draftId = GeneratedColumn<String>(
+    'draft_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _spaceIdMeta = const VerificationMeta(
+    'spaceId',
+  );
+  @override
+  late final GeneratedColumn<String> spaceId = GeneratedColumn<String>(
+    'space_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _storyMeta = const VerificationMeta('story');
+  @override
+  late final GeneratedColumn<String> story = GeneratedColumn<String>(
+    'story',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wavPathMeta = const VerificationMeta(
+    'wavPath',
+  );
+  @override
+  late final GeneratedColumn<String> wavPath = GeneratedColumn<String>(
+    'wav_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _filePathMeta = const VerificationMeta(
+    'filePath',
+  );
+  @override
+  late final GeneratedColumn<String> filePath = GeneratedColumn<String>(
+    'file_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentTypeMeta = const VerificationMeta(
+    'contentType',
+  );
+  @override
+  late final GeneratedColumn<String> contentType = GeneratedColumn<String>(
+    'content_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<int> bytes = GeneratedColumn<int>(
+    'bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _storagePathMeta = const VerificationMeta(
+    'storagePath',
+  );
+  @override
+  late final GeneratedColumn<String> storagePath = GeneratedColumn<String>(
+    'storage_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _compressedMeta = const VerificationMeta(
+    'compressed',
+  );
+  @override
+  late final GeneratedColumn<bool> compressed = GeneratedColumn<bool>(
+    'compressed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("compressed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _stageMeta = const VerificationMeta('stage');
+  @override
+  late final GeneratedColumn<String> stage = GeneratedColumn<String>(
+    'stage',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _nextTryAtMeta = const VerificationMeta(
+    'nextTryAt',
+  );
+  @override
+  late final GeneratedColumn<int> nextTryAt = GeneratedColumn<int>(
+    'next_try_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorKindMeta = const VerificationMeta(
+    'lastErrorKind',
+  );
+  @override
+  late final GeneratedColumn<String> lastErrorKind = GeneratedColumn<String>(
+    'last_error_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reuploadedMeta = const VerificationMeta(
+    'reuploaded',
+  );
+  @override
+  late final GeneratedColumn<bool> reuploaded = GeneratedColumn<bool>(
+    'reuploaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reuploaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    storyId,
+    draftId,
+    spaceId,
+    story,
+    wavPath,
+    filePath,
+    contentType,
+    bytes,
+    storagePath,
+    compressed,
+    stage,
+    attempts,
+    nextTryAt,
+    lastErrorKind,
+    reuploaded,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transfers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TransferRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('story_id')) {
+      context.handle(
+        _storyIdMeta,
+        storyId.isAcceptableOrUnknown(data['story_id']!, _storyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storyIdMeta);
+    }
+    if (data.containsKey('draft_id')) {
+      context.handle(
+        _draftIdMeta,
+        draftId.isAcceptableOrUnknown(data['draft_id']!, _draftIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_draftIdMeta);
+    }
+    if (data.containsKey('space_id')) {
+      context.handle(
+        _spaceIdMeta,
+        spaceId.isAcceptableOrUnknown(data['space_id']!, _spaceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_spaceIdMeta);
+    }
+    if (data.containsKey('story')) {
+      context.handle(
+        _storyMeta,
+        story.isAcceptableOrUnknown(data['story']!, _storyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storyMeta);
+    }
+    if (data.containsKey('wav_path')) {
+      context.handle(
+        _wavPathMeta,
+        wavPath.isAcceptableOrUnknown(data['wav_path']!, _wavPathMeta),
+      );
+    }
+    if (data.containsKey('file_path')) {
+      context.handle(
+        _filePathMeta,
+        filePath.isAcceptableOrUnknown(data['file_path']!, _filePathMeta),
+      );
+    }
+    if (data.containsKey('content_type')) {
+      context.handle(
+        _contentTypeMeta,
+        contentType.isAcceptableOrUnknown(
+          data['content_type']!,
+          _contentTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    }
+    if (data.containsKey('storage_path')) {
+      context.handle(
+        _storagePathMeta,
+        storagePath.isAcceptableOrUnknown(
+          data['storage_path']!,
+          _storagePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('compressed')) {
+      context.handle(
+        _compressedMeta,
+        compressed.isAcceptableOrUnknown(data['compressed']!, _compressedMeta),
+      );
+    }
+    if (data.containsKey('stage')) {
+      context.handle(
+        _stageMeta,
+        stage.isAcceptableOrUnknown(data['stage']!, _stageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stageMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('next_try_at')) {
+      context.handle(
+        _nextTryAtMeta,
+        nextTryAt.isAcceptableOrUnknown(data['next_try_at']!, _nextTryAtMeta),
+      );
+    }
+    if (data.containsKey('last_error_kind')) {
+      context.handle(
+        _lastErrorKindMeta,
+        lastErrorKind.isAcceptableOrUnknown(
+          data['last_error_kind']!,
+          _lastErrorKindMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reuploaded')) {
+      context.handle(
+        _reuploadedMeta,
+        reuploaded.isAcceptableOrUnknown(data['reuploaded']!, _reuploadedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {storyId};
+  @override
+  TransferRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TransferRow(
+      storyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}story_id'],
+      )!,
+      draftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}draft_id'],
+      )!,
+      spaceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space_id'],
+      )!,
+      story: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}story'],
+      )!,
+      wavPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wav_path'],
+      ),
+      filePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_path'],
+      ),
+      contentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_type'],
+      ),
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bytes'],
+      ),
+      storagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}storage_path'],
+      ),
+      compressed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}compressed'],
+      )!,
+      stage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stage'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      nextTryAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}next_try_at'],
+      )!,
+      lastErrorKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error_kind'],
+      ),
+      reuploaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reuploaded'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TransfersTable createAlias(String alias) {
+    return $TransfersTable(attachedDatabase, alias);
+  }
+}
+
+class TransferRow extends DataClass implements Insertable<TransferRow> {
+  final String storyId;
+  final String draftId;
+  final String spaceId;
+
+  /// The story as JSON, in the shape of the backend row.
+  final String story;
+
+  /// The joined WAV, while there is one (the player can use it).
+  final String? wavPath;
+  final String? filePath;
+  final String? contentType;
+  final int? bytes;
+  final String? storagePath;
+  final bool compressed;
+  final String stage;
+  final int attempts;
+  final int nextTryAt;
+  final String? lastErrorKind;
+  final bool reuploaded;
+  final int createdAt;
+  final int updatedAt;
+  const TransferRow({
+    required this.storyId,
+    required this.draftId,
+    required this.spaceId,
+    required this.story,
+    this.wavPath,
+    this.filePath,
+    this.contentType,
+    this.bytes,
+    this.storagePath,
+    required this.compressed,
+    required this.stage,
+    required this.attempts,
+    required this.nextTryAt,
+    this.lastErrorKind,
+    required this.reuploaded,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['story_id'] = Variable<String>(storyId);
+    map['draft_id'] = Variable<String>(draftId);
+    map['space_id'] = Variable<String>(spaceId);
+    map['story'] = Variable<String>(story);
+    if (!nullToAbsent || wavPath != null) {
+      map['wav_path'] = Variable<String>(wavPath);
+    }
+    if (!nullToAbsent || filePath != null) {
+      map['file_path'] = Variable<String>(filePath);
+    }
+    if (!nullToAbsent || contentType != null) {
+      map['content_type'] = Variable<String>(contentType);
+    }
+    if (!nullToAbsent || bytes != null) {
+      map['bytes'] = Variable<int>(bytes);
+    }
+    if (!nullToAbsent || storagePath != null) {
+      map['storage_path'] = Variable<String>(storagePath);
+    }
+    map['compressed'] = Variable<bool>(compressed);
+    map['stage'] = Variable<String>(stage);
+    map['attempts'] = Variable<int>(attempts);
+    map['next_try_at'] = Variable<int>(nextTryAt);
+    if (!nullToAbsent || lastErrorKind != null) {
+      map['last_error_kind'] = Variable<String>(lastErrorKind);
+    }
+    map['reuploaded'] = Variable<bool>(reuploaded);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  TransfersCompanion toCompanion(bool nullToAbsent) {
+    return TransfersCompanion(
+      storyId: Value(storyId),
+      draftId: Value(draftId),
+      spaceId: Value(spaceId),
+      story: Value(story),
+      wavPath: wavPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wavPath),
+      filePath: filePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(filePath),
+      contentType: contentType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentType),
+      bytes: bytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bytes),
+      storagePath: storagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storagePath),
+      compressed: Value(compressed),
+      stage: Value(stage),
+      attempts: Value(attempts),
+      nextTryAt: Value(nextTryAt),
+      lastErrorKind: lastErrorKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastErrorKind),
+      reuploaded: Value(reuploaded),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory TransferRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TransferRow(
+      storyId: serializer.fromJson<String>(json['storyId']),
+      draftId: serializer.fromJson<String>(json['draftId']),
+      spaceId: serializer.fromJson<String>(json['spaceId']),
+      story: serializer.fromJson<String>(json['story']),
+      wavPath: serializer.fromJson<String?>(json['wavPath']),
+      filePath: serializer.fromJson<String?>(json['filePath']),
+      contentType: serializer.fromJson<String?>(json['contentType']),
+      bytes: serializer.fromJson<int?>(json['bytes']),
+      storagePath: serializer.fromJson<String?>(json['storagePath']),
+      compressed: serializer.fromJson<bool>(json['compressed']),
+      stage: serializer.fromJson<String>(json['stage']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      nextTryAt: serializer.fromJson<int>(json['nextTryAt']),
+      lastErrorKind: serializer.fromJson<String?>(json['lastErrorKind']),
+      reuploaded: serializer.fromJson<bool>(json['reuploaded']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'storyId': serializer.toJson<String>(storyId),
+      'draftId': serializer.toJson<String>(draftId),
+      'spaceId': serializer.toJson<String>(spaceId),
+      'story': serializer.toJson<String>(story),
+      'wavPath': serializer.toJson<String?>(wavPath),
+      'filePath': serializer.toJson<String?>(filePath),
+      'contentType': serializer.toJson<String?>(contentType),
+      'bytes': serializer.toJson<int?>(bytes),
+      'storagePath': serializer.toJson<String?>(storagePath),
+      'compressed': serializer.toJson<bool>(compressed),
+      'stage': serializer.toJson<String>(stage),
+      'attempts': serializer.toJson<int>(attempts),
+      'nextTryAt': serializer.toJson<int>(nextTryAt),
+      'lastErrorKind': serializer.toJson<String?>(lastErrorKind),
+      'reuploaded': serializer.toJson<bool>(reuploaded),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  TransferRow copyWith({
+    String? storyId,
+    String? draftId,
+    String? spaceId,
+    String? story,
+    Value<String?> wavPath = const Value.absent(),
+    Value<String?> filePath = const Value.absent(),
+    Value<String?> contentType = const Value.absent(),
+    Value<int?> bytes = const Value.absent(),
+    Value<String?> storagePath = const Value.absent(),
+    bool? compressed,
+    String? stage,
+    int? attempts,
+    int? nextTryAt,
+    Value<String?> lastErrorKind = const Value.absent(),
+    bool? reuploaded,
+    int? createdAt,
+    int? updatedAt,
+  }) => TransferRow(
+    storyId: storyId ?? this.storyId,
+    draftId: draftId ?? this.draftId,
+    spaceId: spaceId ?? this.spaceId,
+    story: story ?? this.story,
+    wavPath: wavPath.present ? wavPath.value : this.wavPath,
+    filePath: filePath.present ? filePath.value : this.filePath,
+    contentType: contentType.present ? contentType.value : this.contentType,
+    bytes: bytes.present ? bytes.value : this.bytes,
+    storagePath: storagePath.present ? storagePath.value : this.storagePath,
+    compressed: compressed ?? this.compressed,
+    stage: stage ?? this.stage,
+    attempts: attempts ?? this.attempts,
+    nextTryAt: nextTryAt ?? this.nextTryAt,
+    lastErrorKind: lastErrorKind.present
+        ? lastErrorKind.value
+        : this.lastErrorKind,
+    reuploaded: reuploaded ?? this.reuploaded,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  TransferRow copyWithCompanion(TransfersCompanion data) {
+    return TransferRow(
+      storyId: data.storyId.present ? data.storyId.value : this.storyId,
+      draftId: data.draftId.present ? data.draftId.value : this.draftId,
+      spaceId: data.spaceId.present ? data.spaceId.value : this.spaceId,
+      story: data.story.present ? data.story.value : this.story,
+      wavPath: data.wavPath.present ? data.wavPath.value : this.wavPath,
+      filePath: data.filePath.present ? data.filePath.value : this.filePath,
+      contentType: data.contentType.present
+          ? data.contentType.value
+          : this.contentType,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+      storagePath: data.storagePath.present
+          ? data.storagePath.value
+          : this.storagePath,
+      compressed: data.compressed.present
+          ? data.compressed.value
+          : this.compressed,
+      stage: data.stage.present ? data.stage.value : this.stage,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      nextTryAt: data.nextTryAt.present ? data.nextTryAt.value : this.nextTryAt,
+      lastErrorKind: data.lastErrorKind.present
+          ? data.lastErrorKind.value
+          : this.lastErrorKind,
+      reuploaded: data.reuploaded.present
+          ? data.reuploaded.value
+          : this.reuploaded,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransferRow(')
+          ..write('storyId: $storyId, ')
+          ..write('draftId: $draftId, ')
+          ..write('spaceId: $spaceId, ')
+          ..write('story: $story, ')
+          ..write('wavPath: $wavPath, ')
+          ..write('filePath: $filePath, ')
+          ..write('contentType: $contentType, ')
+          ..write('bytes: $bytes, ')
+          ..write('storagePath: $storagePath, ')
+          ..write('compressed: $compressed, ')
+          ..write('stage: $stage, ')
+          ..write('attempts: $attempts, ')
+          ..write('nextTryAt: $nextTryAt, ')
+          ..write('lastErrorKind: $lastErrorKind, ')
+          ..write('reuploaded: $reuploaded, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    storyId,
+    draftId,
+    spaceId,
+    story,
+    wavPath,
+    filePath,
+    contentType,
+    bytes,
+    storagePath,
+    compressed,
+    stage,
+    attempts,
+    nextTryAt,
+    lastErrorKind,
+    reuploaded,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TransferRow &&
+          other.storyId == this.storyId &&
+          other.draftId == this.draftId &&
+          other.spaceId == this.spaceId &&
+          other.story == this.story &&
+          other.wavPath == this.wavPath &&
+          other.filePath == this.filePath &&
+          other.contentType == this.contentType &&
+          other.bytes == this.bytes &&
+          other.storagePath == this.storagePath &&
+          other.compressed == this.compressed &&
+          other.stage == this.stage &&
+          other.attempts == this.attempts &&
+          other.nextTryAt == this.nextTryAt &&
+          other.lastErrorKind == this.lastErrorKind &&
+          other.reuploaded == this.reuploaded &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TransfersCompanion extends UpdateCompanion<TransferRow> {
+  final Value<String> storyId;
+  final Value<String> draftId;
+  final Value<String> spaceId;
+  final Value<String> story;
+  final Value<String?> wavPath;
+  final Value<String?> filePath;
+  final Value<String?> contentType;
+  final Value<int?> bytes;
+  final Value<String?> storagePath;
+  final Value<bool> compressed;
+  final Value<String> stage;
+  final Value<int> attempts;
+  final Value<int> nextTryAt;
+  final Value<String?> lastErrorKind;
+  final Value<bool> reuploaded;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const TransfersCompanion({
+    this.storyId = const Value.absent(),
+    this.draftId = const Value.absent(),
+    this.spaceId = const Value.absent(),
+    this.story = const Value.absent(),
+    this.wavPath = const Value.absent(),
+    this.filePath = const Value.absent(),
+    this.contentType = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.storagePath = const Value.absent(),
+    this.compressed = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.nextTryAt = const Value.absent(),
+    this.lastErrorKind = const Value.absent(),
+    this.reuploaded = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TransfersCompanion.insert({
+    required String storyId,
+    required String draftId,
+    required String spaceId,
+    required String story,
+    this.wavPath = const Value.absent(),
+    this.filePath = const Value.absent(),
+    this.contentType = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.storagePath = const Value.absent(),
+    this.compressed = const Value.absent(),
+    required String stage,
+    this.attempts = const Value.absent(),
+    this.nextTryAt = const Value.absent(),
+    this.lastErrorKind = const Value.absent(),
+    this.reuploaded = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : storyId = Value(storyId),
+       draftId = Value(draftId),
+       spaceId = Value(spaceId),
+       story = Value(story),
+       stage = Value(stage),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<TransferRow> custom({
+    Expression<String>? storyId,
+    Expression<String>? draftId,
+    Expression<String>? spaceId,
+    Expression<String>? story,
+    Expression<String>? wavPath,
+    Expression<String>? filePath,
+    Expression<String>? contentType,
+    Expression<int>? bytes,
+    Expression<String>? storagePath,
+    Expression<bool>? compressed,
+    Expression<String>? stage,
+    Expression<int>? attempts,
+    Expression<int>? nextTryAt,
+    Expression<String>? lastErrorKind,
+    Expression<bool>? reuploaded,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (storyId != null) 'story_id': storyId,
+      if (draftId != null) 'draft_id': draftId,
+      if (spaceId != null) 'space_id': spaceId,
+      if (story != null) 'story': story,
+      if (wavPath != null) 'wav_path': wavPath,
+      if (filePath != null) 'file_path': filePath,
+      if (contentType != null) 'content_type': contentType,
+      if (bytes != null) 'bytes': bytes,
+      if (storagePath != null) 'storage_path': storagePath,
+      if (compressed != null) 'compressed': compressed,
+      if (stage != null) 'stage': stage,
+      if (attempts != null) 'attempts': attempts,
+      if (nextTryAt != null) 'next_try_at': nextTryAt,
+      if (lastErrorKind != null) 'last_error_kind': lastErrorKind,
+      if (reuploaded != null) 'reuploaded': reuploaded,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TransfersCompanion copyWith({
+    Value<String>? storyId,
+    Value<String>? draftId,
+    Value<String>? spaceId,
+    Value<String>? story,
+    Value<String?>? wavPath,
+    Value<String?>? filePath,
+    Value<String?>? contentType,
+    Value<int?>? bytes,
+    Value<String?>? storagePath,
+    Value<bool>? compressed,
+    Value<String>? stage,
+    Value<int>? attempts,
+    Value<int>? nextTryAt,
+    Value<String?>? lastErrorKind,
+    Value<bool>? reuploaded,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return TransfersCompanion(
+      storyId: storyId ?? this.storyId,
+      draftId: draftId ?? this.draftId,
+      spaceId: spaceId ?? this.spaceId,
+      story: story ?? this.story,
+      wavPath: wavPath ?? this.wavPath,
+      filePath: filePath ?? this.filePath,
+      contentType: contentType ?? this.contentType,
+      bytes: bytes ?? this.bytes,
+      storagePath: storagePath ?? this.storagePath,
+      compressed: compressed ?? this.compressed,
+      stage: stage ?? this.stage,
+      attempts: attempts ?? this.attempts,
+      nextTryAt: nextTryAt ?? this.nextTryAt,
+      lastErrorKind: lastErrorKind ?? this.lastErrorKind,
+      reuploaded: reuploaded ?? this.reuploaded,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (storyId.present) {
+      map['story_id'] = Variable<String>(storyId.value);
+    }
+    if (draftId.present) {
+      map['draft_id'] = Variable<String>(draftId.value);
+    }
+    if (spaceId.present) {
+      map['space_id'] = Variable<String>(spaceId.value);
+    }
+    if (story.present) {
+      map['story'] = Variable<String>(story.value);
+    }
+    if (wavPath.present) {
+      map['wav_path'] = Variable<String>(wavPath.value);
+    }
+    if (filePath.present) {
+      map['file_path'] = Variable<String>(filePath.value);
+    }
+    if (contentType.present) {
+      map['content_type'] = Variable<String>(contentType.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<int>(bytes.value);
+    }
+    if (storagePath.present) {
+      map['storage_path'] = Variable<String>(storagePath.value);
+    }
+    if (compressed.present) {
+      map['compressed'] = Variable<bool>(compressed.value);
+    }
+    if (stage.present) {
+      map['stage'] = Variable<String>(stage.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (nextTryAt.present) {
+      map['next_try_at'] = Variable<int>(nextTryAt.value);
+    }
+    if (lastErrorKind.present) {
+      map['last_error_kind'] = Variable<String>(lastErrorKind.value);
+    }
+    if (reuploaded.present) {
+      map['reuploaded'] = Variable<bool>(reuploaded.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransfersCompanion(')
+          ..write('storyId: $storyId, ')
+          ..write('draftId: $draftId, ')
+          ..write('spaceId: $spaceId, ')
+          ..write('story: $story, ')
+          ..write('wavPath: $wavPath, ')
+          ..write('filePath: $filePath, ')
+          ..write('contentType: $contentType, ')
+          ..write('bytes: $bytes, ')
+          ..write('storagePath: $storagePath, ')
+          ..write('compressed: $compressed, ')
+          ..write('stage: $stage, ')
+          ..write('attempts: $attempts, ')
+          ..write('nextTryAt: $nextTryAt, ')
+          ..write('lastErrorKind: $lastErrorKind, ')
+          ..write('reuploaded: $reuploaded, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AudioFilesTable extends AudioFiles
+    with TableInfo<$AudioFilesTable, AudioFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _storyIdMeta = const VerificationMeta(
+    'storyId',
+  );
+  @override
+  late final GeneratedColumn<String> storyId = GeneratedColumn<String>(
+    'story_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<int> bytes = GeneratedColumn<int>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
+  @override
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastPlayedAtMeta = const VerificationMeta(
+    'lastPlayedAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastPlayedAt = GeneratedColumn<int>(
+    'last_played_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    storyId,
+    path,
+    bytes,
+    source,
+    pinned,
+    lastPlayedAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioFileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('story_id')) {
+      context.handle(
+        _storyIdMeta,
+        storyId.isAcceptableOrUnknown(data['story_id']!, _storyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storyIdMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    }
+    if (data.containsKey('last_played_at')) {
+      context.handle(
+        _lastPlayedAtMeta,
+        lastPlayedAt.isAcceptableOrUnknown(
+          data['last_played_at']!,
+          _lastPlayedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {storyId};
+  @override
+  AudioFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioFileRow(
+      storyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}story_id'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bytes'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
+      lastPlayedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_played_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AudioFilesTable createAlias(String alias) {
+    return $AudioFilesTable(attachedDatabase, alias);
+  }
+}
+
+class AudioFileRow extends DataClass implements Insertable<AudioFileRow> {
+  final String storyId;
+
+  /// Relative to the app support directory.
+  final String path;
+  final int bytes;
+
+  /// `own` (recorded here) or `downloaded`.
+  final String source;
+  final bool pinned;
+  final int? lastPlayedAt;
+  final int createdAt;
+  const AudioFileRow({
+    required this.storyId,
+    required this.path,
+    required this.bytes,
+    required this.source,
+    required this.pinned,
+    this.lastPlayedAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['story_id'] = Variable<String>(storyId);
+    map['path'] = Variable<String>(path);
+    map['bytes'] = Variable<int>(bytes);
+    map['source'] = Variable<String>(source);
+    map['pinned'] = Variable<bool>(pinned);
+    if (!nullToAbsent || lastPlayedAt != null) {
+      map['last_played_at'] = Variable<int>(lastPlayedAt);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  AudioFilesCompanion toCompanion(bool nullToAbsent) {
+    return AudioFilesCompanion(
+      storyId: Value(storyId),
+      path: Value(path),
+      bytes: Value(bytes),
+      source: Value(source),
+      pinned: Value(pinned),
+      lastPlayedAt: lastPlayedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPlayedAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AudioFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioFileRow(
+      storyId: serializer.fromJson<String>(json['storyId']),
+      path: serializer.fromJson<String>(json['path']),
+      bytes: serializer.fromJson<int>(json['bytes']),
+      source: serializer.fromJson<String>(json['source']),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      lastPlayedAt: serializer.fromJson<int?>(json['lastPlayedAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'storyId': serializer.toJson<String>(storyId),
+      'path': serializer.toJson<String>(path),
+      'bytes': serializer.toJson<int>(bytes),
+      'source': serializer.toJson<String>(source),
+      'pinned': serializer.toJson<bool>(pinned),
+      'lastPlayedAt': serializer.toJson<int?>(lastPlayedAt),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  AudioFileRow copyWith({
+    String? storyId,
+    String? path,
+    int? bytes,
+    String? source,
+    bool? pinned,
+    Value<int?> lastPlayedAt = const Value.absent(),
+    int? createdAt,
+  }) => AudioFileRow(
+    storyId: storyId ?? this.storyId,
+    path: path ?? this.path,
+    bytes: bytes ?? this.bytes,
+    source: source ?? this.source,
+    pinned: pinned ?? this.pinned,
+    lastPlayedAt: lastPlayedAt.present ? lastPlayedAt.value : this.lastPlayedAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  AudioFileRow copyWithCompanion(AudioFilesCompanion data) {
+    return AudioFileRow(
+      storyId: data.storyId.present ? data.storyId.value : this.storyId,
+      path: data.path.present ? data.path.value : this.path,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+      source: data.source.present ? data.source.value : this.source,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      lastPlayedAt: data.lastPlayedAt.present
+          ? data.lastPlayedAt.value
+          : this.lastPlayedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioFileRow(')
+          ..write('storyId: $storyId, ')
+          ..write('path: $path, ')
+          ..write('bytes: $bytes, ')
+          ..write('source: $source, ')
+          ..write('pinned: $pinned, ')
+          ..write('lastPlayedAt: $lastPlayedAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    storyId,
+    path,
+    bytes,
+    source,
+    pinned,
+    lastPlayedAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioFileRow &&
+          other.storyId == this.storyId &&
+          other.path == this.path &&
+          other.bytes == this.bytes &&
+          other.source == this.source &&
+          other.pinned == this.pinned &&
+          other.lastPlayedAt == this.lastPlayedAt &&
+          other.createdAt == this.createdAt);
+}
+
+class AudioFilesCompanion extends UpdateCompanion<AudioFileRow> {
+  final Value<String> storyId;
+  final Value<String> path;
+  final Value<int> bytes;
+  final Value<String> source;
+  final Value<bool> pinned;
+  final Value<int?> lastPlayedAt;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const AudioFilesCompanion({
+    this.storyId = const Value.absent(),
+    this.path = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.source = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.lastPlayedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioFilesCompanion.insert({
+    required String storyId,
+    required String path,
+    required int bytes,
+    required String source,
+    this.pinned = const Value.absent(),
+    this.lastPlayedAt = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : storyId = Value(storyId),
+       path = Value(path),
+       bytes = Value(bytes),
+       source = Value(source),
+       createdAt = Value(createdAt);
+  static Insertable<AudioFileRow> custom({
+    Expression<String>? storyId,
+    Expression<String>? path,
+    Expression<int>? bytes,
+    Expression<String>? source,
+    Expression<bool>? pinned,
+    Expression<int>? lastPlayedAt,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (storyId != null) 'story_id': storyId,
+      if (path != null) 'path': path,
+      if (bytes != null) 'bytes': bytes,
+      if (source != null) 'source': source,
+      if (pinned != null) 'pinned': pinned,
+      if (lastPlayedAt != null) 'last_played_at': lastPlayedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioFilesCompanion copyWith({
+    Value<String>? storyId,
+    Value<String>? path,
+    Value<int>? bytes,
+    Value<String>? source,
+    Value<bool>? pinned,
+    Value<int?>? lastPlayedAt,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return AudioFilesCompanion(
+      storyId: storyId ?? this.storyId,
+      path: path ?? this.path,
+      bytes: bytes ?? this.bytes,
+      source: source ?? this.source,
+      pinned: pinned ?? this.pinned,
+      lastPlayedAt: lastPlayedAt ?? this.lastPlayedAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (storyId.present) {
+      map['story_id'] = Variable<String>(storyId.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<int>(bytes.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (lastPlayedAt.present) {
+      map['last_played_at'] = Variable<int>(lastPlayedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioFilesCompanion(')
+          ..write('storyId: $storyId, ')
+          ..write('path: $path, ')
+          ..write('bytes: $bytes, ')
+          ..write('source: $source, ')
+          ..write('pinned: $pinned, ')
+          ..write('lastPlayedAt: $lastPlayedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AudioPinsTable extends AudioPins
+    with TableInfo<$AudioPinsTable, AudioPinRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioPinsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _scopeMeta = const VerificationMeta('scope');
+  @override
+  late final GeneratedColumn<String> scope = GeneratedColumn<String>(
+    'scope',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [scope, targetId, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_pins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioPinRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('scope')) {
+      context.handle(
+        _scopeMeta,
+        scope.isAcceptableOrUnknown(data['scope']!, _scopeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {scope, targetId};
+  @override
+  AudioPinRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioPinRow(
+      scope: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AudioPinsTable createAlias(String alias) {
+    return $AudioPinsTable(attachedDatabase, alias);
+  }
+}
+
+class AudioPinRow extends DataClass implements Insertable<AudioPinRow> {
+  /// `story`, `person` or `all`.
+  final String scope;
+
+  /// The story or person id; empty for `all`.
+  final String targetId;
+  final int createdAt;
+  const AudioPinRow({
+    required this.scope,
+    required this.targetId,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['scope'] = Variable<String>(scope);
+    map['target_id'] = Variable<String>(targetId);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  AudioPinsCompanion toCompanion(bool nullToAbsent) {
+    return AudioPinsCompanion(
+      scope: Value(scope),
+      targetId: Value(targetId),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AudioPinRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioPinRow(
+      scope: serializer.fromJson<String>(json['scope']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'scope': serializer.toJson<String>(scope),
+      'targetId': serializer.toJson<String>(targetId),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  AudioPinRow copyWith({String? scope, String? targetId, int? createdAt}) =>
+      AudioPinRow(
+        scope: scope ?? this.scope,
+        targetId: targetId ?? this.targetId,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  AudioPinRow copyWithCompanion(AudioPinsCompanion data) {
+    return AudioPinRow(
+      scope: data.scope.present ? data.scope.value : this.scope,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioPinRow(')
+          ..write('scope: $scope, ')
+          ..write('targetId: $targetId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(scope, targetId, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioPinRow &&
+          other.scope == this.scope &&
+          other.targetId == this.targetId &&
+          other.createdAt == this.createdAt);
+}
+
+class AudioPinsCompanion extends UpdateCompanion<AudioPinRow> {
+  final Value<String> scope;
+  final Value<String> targetId;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const AudioPinsCompanion({
+    this.scope = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioPinsCompanion.insert({
+    required String scope,
+    required String targetId,
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : scope = Value(scope),
+       targetId = Value(targetId),
+       createdAt = Value(createdAt);
+  static Insertable<AudioPinRow> custom({
+    Expression<String>? scope,
+    Expression<String>? targetId,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (scope != null) 'scope': scope,
+      if (targetId != null) 'target_id': targetId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioPinsCompanion copyWith({
+    Value<String>? scope,
+    Value<String>? targetId,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return AudioPinsCompanion(
+      scope: scope ?? this.scope,
+      targetId: targetId ?? this.targetId,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (scope.present) {
+      map['scope'] = Variable<String>(scope.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioPinsCompanion(')
+          ..write('scope: $scope, ')
+          ..write('targetId: $targetId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MemoryFeedbackEntriesTable extends MemoryFeedbackEntries
+    with TableInfo<$MemoryFeedbackEntriesTable, MemoryFeedbackRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MemoryFeedbackEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _memoryKeyMeta = const VerificationMeta(
+    'memoryKey',
+  );
+  @override
+  late final GeneratedColumn<String> memoryKey = GeneratedColumn<String>(
+    'memory_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hiddenAtMeta = const VerificationMeta(
+    'hiddenAt',
+  );
+  @override
+  late final GeneratedColumn<int> hiddenAt = GeneratedColumn<int>(
+    'hidden_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fewerKindMeta = const VerificationMeta(
+    'fewerKind',
+  );
+  @override
+  late final GeneratedColumn<String> fewerKind = GeneratedColumn<String>(
+    'fewer_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [memoryKey, hiddenAt, fewerKind];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'memory_feedback';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MemoryFeedbackRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('memory_key')) {
+      context.handle(
+        _memoryKeyMeta,
+        memoryKey.isAcceptableOrUnknown(data['memory_key']!, _memoryKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_memoryKeyMeta);
+    }
+    if (data.containsKey('hidden_at')) {
+      context.handle(
+        _hiddenAtMeta,
+        hiddenAt.isAcceptableOrUnknown(data['hidden_at']!, _hiddenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hiddenAtMeta);
+    }
+    if (data.containsKey('fewer_kind')) {
+      context.handle(
+        _fewerKindMeta,
+        fewerKind.isAcceptableOrUnknown(data['fewer_kind']!, _fewerKindMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {memoryKey};
+  @override
+  MemoryFeedbackRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MemoryFeedbackRow(
+      memoryKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}memory_key'],
+      )!,
+      hiddenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hidden_at'],
+      )!,
+      fewerKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fewer_kind'],
+      ),
+    );
+  }
+
+  @override
+  $MemoryFeedbackEntriesTable createAlias(String alias) {
+    return $MemoryFeedbackEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class MemoryFeedbackRow extends DataClass
+    implements Insertable<MemoryFeedbackRow> {
+  /// `<kind>:<id>` for a hidden memory, `fewer:<kind>` for "Fewer like this".
+  final String memoryKey;
+
+  /// Milliseconds since epoch when it was chosen.
+  final int hiddenAt;
+  final String? fewerKind;
+  const MemoryFeedbackRow({
+    required this.memoryKey,
+    required this.hiddenAt,
+    this.fewerKind,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['memory_key'] = Variable<String>(memoryKey);
+    map['hidden_at'] = Variable<int>(hiddenAt);
+    if (!nullToAbsent || fewerKind != null) {
+      map['fewer_kind'] = Variable<String>(fewerKind);
+    }
+    return map;
+  }
+
+  MemoryFeedbackEntriesCompanion toCompanion(bool nullToAbsent) {
+    return MemoryFeedbackEntriesCompanion(
+      memoryKey: Value(memoryKey),
+      hiddenAt: Value(hiddenAt),
+      fewerKind: fewerKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fewerKind),
+    );
+  }
+
+  factory MemoryFeedbackRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MemoryFeedbackRow(
+      memoryKey: serializer.fromJson<String>(json['memoryKey']),
+      hiddenAt: serializer.fromJson<int>(json['hiddenAt']),
+      fewerKind: serializer.fromJson<String?>(json['fewerKind']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'memoryKey': serializer.toJson<String>(memoryKey),
+      'hiddenAt': serializer.toJson<int>(hiddenAt),
+      'fewerKind': serializer.toJson<String?>(fewerKind),
+    };
+  }
+
+  MemoryFeedbackRow copyWith({
+    String? memoryKey,
+    int? hiddenAt,
+    Value<String?> fewerKind = const Value.absent(),
+  }) => MemoryFeedbackRow(
+    memoryKey: memoryKey ?? this.memoryKey,
+    hiddenAt: hiddenAt ?? this.hiddenAt,
+    fewerKind: fewerKind.present ? fewerKind.value : this.fewerKind,
+  );
+  MemoryFeedbackRow copyWithCompanion(MemoryFeedbackEntriesCompanion data) {
+    return MemoryFeedbackRow(
+      memoryKey: data.memoryKey.present ? data.memoryKey.value : this.memoryKey,
+      hiddenAt: data.hiddenAt.present ? data.hiddenAt.value : this.hiddenAt,
+      fewerKind: data.fewerKind.present ? data.fewerKind.value : this.fewerKind,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryFeedbackRow(')
+          ..write('memoryKey: $memoryKey, ')
+          ..write('hiddenAt: $hiddenAt, ')
+          ..write('fewerKind: $fewerKind')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(memoryKey, hiddenAt, fewerKind);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MemoryFeedbackRow &&
+          other.memoryKey == this.memoryKey &&
+          other.hiddenAt == this.hiddenAt &&
+          other.fewerKind == this.fewerKind);
+}
+
+class MemoryFeedbackEntriesCompanion
+    extends UpdateCompanion<MemoryFeedbackRow> {
+  final Value<String> memoryKey;
+  final Value<int> hiddenAt;
+  final Value<String?> fewerKind;
+  final Value<int> rowid;
+  const MemoryFeedbackEntriesCompanion({
+    this.memoryKey = const Value.absent(),
+    this.hiddenAt = const Value.absent(),
+    this.fewerKind = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MemoryFeedbackEntriesCompanion.insert({
+    required String memoryKey,
+    required int hiddenAt,
+    this.fewerKind = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : memoryKey = Value(memoryKey),
+       hiddenAt = Value(hiddenAt);
+  static Insertable<MemoryFeedbackRow> custom({
+    Expression<String>? memoryKey,
+    Expression<int>? hiddenAt,
+    Expression<String>? fewerKind,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (memoryKey != null) 'memory_key': memoryKey,
+      if (hiddenAt != null) 'hidden_at': hiddenAt,
+      if (fewerKind != null) 'fewer_kind': fewerKind,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MemoryFeedbackEntriesCompanion copyWith({
+    Value<String>? memoryKey,
+    Value<int>? hiddenAt,
+    Value<String?>? fewerKind,
+    Value<int>? rowid,
+  }) {
+    return MemoryFeedbackEntriesCompanion(
+      memoryKey: memoryKey ?? this.memoryKey,
+      hiddenAt: hiddenAt ?? this.hiddenAt,
+      fewerKind: fewerKind ?? this.fewerKind,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (memoryKey.present) {
+      map['memory_key'] = Variable<String>(memoryKey.value);
+    }
+    if (hiddenAt.present) {
+      map['hidden_at'] = Variable<int>(hiddenAt.value);
+    }
+    if (fewerKind.present) {
+      map['fewer_kind'] = Variable<String>(fewerKind.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoryFeedbackEntriesCompanion(')
+          ..write('memoryKey: $memoryKey, ')
+          ..write('hiddenAt: $hiddenAt, ')
+          ..write('fewerKind: $fewerKind, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -1543,6 +3530,11 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $OutboxEntriesTable outboxEntries = $OutboxEntriesTable(this);
   late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
   late final $ListeningTable listening = $ListeningTable(this);
+  late final $TransfersTable transfers = $TransfersTable(this);
+  late final $AudioFilesTable audioFiles = $AudioFilesTable(this);
+  late final $AudioPinsTable audioPins = $AudioPinsTable(this);
+  late final $MemoryFeedbackEntriesTable memoryFeedbackEntries =
+      $MemoryFeedbackEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1552,6 +3544,10 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     outboxEntries,
     syncMeta,
     listening,
+    transfers,
+    audioFiles,
+    audioPins,
+    memoryFeedbackEntries,
   ];
 }
 
@@ -2424,6 +4420,1065 @@ typedef $$ListeningTableProcessedTableManager =
       ListeningData,
       PrefetchHooks Function()
     >;
+typedef $$TransfersTableCreateCompanionBuilder =
+    TransfersCompanion Function({
+      required String storyId,
+      required String draftId,
+      required String spaceId,
+      required String story,
+      Value<String?> wavPath,
+      Value<String?> filePath,
+      Value<String?> contentType,
+      Value<int?> bytes,
+      Value<String?> storagePath,
+      Value<bool> compressed,
+      required String stage,
+      Value<int> attempts,
+      Value<int> nextTryAt,
+      Value<String?> lastErrorKind,
+      Value<bool> reuploaded,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$TransfersTableUpdateCompanionBuilder =
+    TransfersCompanion Function({
+      Value<String> storyId,
+      Value<String> draftId,
+      Value<String> spaceId,
+      Value<String> story,
+      Value<String?> wavPath,
+      Value<String?> filePath,
+      Value<String?> contentType,
+      Value<int?> bytes,
+      Value<String?> storagePath,
+      Value<bool> compressed,
+      Value<String> stage,
+      Value<int> attempts,
+      Value<int> nextTryAt,
+      Value<String?> lastErrorKind,
+      Value<bool> reuploaded,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$TransfersTableFilterComposer
+    extends Composer<_$LocalDatabase, $TransfersTable> {
+  $$TransfersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get storyId => $composableBuilder(
+    column: $table.storyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get draftId => $composableBuilder(
+    column: $table.draftId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get spaceId => $composableBuilder(
+    column: $table.spaceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get story => $composableBuilder(
+    column: $table.story,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wavPath => $composableBuilder(
+    column: $table.wavPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get filePath => $composableBuilder(
+    column: $table.filePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get storagePath => $composableBuilder(
+    column: $table.storagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get compressed => $composableBuilder(
+    column: $table.compressed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nextTryAt => $composableBuilder(
+    column: $table.nextTryAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastErrorKind => $composableBuilder(
+    column: $table.lastErrorKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reuploaded => $composableBuilder(
+    column: $table.reuploaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TransfersTableOrderingComposer
+    extends Composer<_$LocalDatabase, $TransfersTable> {
+  $$TransfersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get storyId => $composableBuilder(
+    column: $table.storyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get draftId => $composableBuilder(
+    column: $table.draftId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get spaceId => $composableBuilder(
+    column: $table.spaceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get story => $composableBuilder(
+    column: $table.story,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get wavPath => $composableBuilder(
+    column: $table.wavPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get filePath => $composableBuilder(
+    column: $table.filePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get storagePath => $composableBuilder(
+    column: $table.storagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get compressed => $composableBuilder(
+    column: $table.compressed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nextTryAt => $composableBuilder(
+    column: $table.nextTryAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastErrorKind => $composableBuilder(
+    column: $table.lastErrorKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reuploaded => $composableBuilder(
+    column: $table.reuploaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TransfersTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $TransfersTable> {
+  $$TransfersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get storyId =>
+      $composableBuilder(column: $table.storyId, builder: (column) => column);
+
+  GeneratedColumn<String> get draftId =>
+      $composableBuilder(column: $table.draftId, builder: (column) => column);
+
+  GeneratedColumn<String> get spaceId =>
+      $composableBuilder(column: $table.spaceId, builder: (column) => column);
+
+  GeneratedColumn<String> get story =>
+      $composableBuilder(column: $table.story, builder: (column) => column);
+
+  GeneratedColumn<String> get wavPath =>
+      $composableBuilder(column: $table.wavPath, builder: (column) => column);
+
+  GeneratedColumn<String> get filePath =>
+      $composableBuilder(column: $table.filePath, builder: (column) => column);
+
+  GeneratedColumn<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  GeneratedColumn<String> get storagePath => $composableBuilder(
+    column: $table.storagePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get compressed => $composableBuilder(
+    column: $table.compressed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stage =>
+      $composableBuilder(column: $table.stage, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<int> get nextTryAt =>
+      $composableBuilder(column: $table.nextTryAt, builder: (column) => column);
+
+  GeneratedColumn<String> get lastErrorKind => $composableBuilder(
+    column: $table.lastErrorKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reuploaded => $composableBuilder(
+    column: $table.reuploaded,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$TransfersTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $TransfersTable,
+          TransferRow,
+          $$TransfersTableFilterComposer,
+          $$TransfersTableOrderingComposer,
+          $$TransfersTableAnnotationComposer,
+          $$TransfersTableCreateCompanionBuilder,
+          $$TransfersTableUpdateCompanionBuilder,
+          (
+            TransferRow,
+            BaseReferences<_$LocalDatabase, $TransfersTable, TransferRow>,
+          ),
+          TransferRow,
+          PrefetchHooks Function()
+        > {
+  $$TransfersTableTableManager(_$LocalDatabase db, $TransfersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransfersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TransfersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TransfersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> storyId = const Value.absent(),
+                Value<String> draftId = const Value.absent(),
+                Value<String> spaceId = const Value.absent(),
+                Value<String> story = const Value.absent(),
+                Value<String?> wavPath = const Value.absent(),
+                Value<String?> filePath = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                Value<int?> bytes = const Value.absent(),
+                Value<String?> storagePath = const Value.absent(),
+                Value<bool> compressed = const Value.absent(),
+                Value<String> stage = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> nextTryAt = const Value.absent(),
+                Value<String?> lastErrorKind = const Value.absent(),
+                Value<bool> reuploaded = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TransfersCompanion(
+                storyId: storyId,
+                draftId: draftId,
+                spaceId: spaceId,
+                story: story,
+                wavPath: wavPath,
+                filePath: filePath,
+                contentType: contentType,
+                bytes: bytes,
+                storagePath: storagePath,
+                compressed: compressed,
+                stage: stage,
+                attempts: attempts,
+                nextTryAt: nextTryAt,
+                lastErrorKind: lastErrorKind,
+                reuploaded: reuploaded,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String storyId,
+                required String draftId,
+                required String spaceId,
+                required String story,
+                Value<String?> wavPath = const Value.absent(),
+                Value<String?> filePath = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                Value<int?> bytes = const Value.absent(),
+                Value<String?> storagePath = const Value.absent(),
+                Value<bool> compressed = const Value.absent(),
+                required String stage,
+                Value<int> attempts = const Value.absent(),
+                Value<int> nextTryAt = const Value.absent(),
+                Value<String?> lastErrorKind = const Value.absent(),
+                Value<bool> reuploaded = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TransfersCompanion.insert(
+                storyId: storyId,
+                draftId: draftId,
+                spaceId: spaceId,
+                story: story,
+                wavPath: wavPath,
+                filePath: filePath,
+                contentType: contentType,
+                bytes: bytes,
+                storagePath: storagePath,
+                compressed: compressed,
+                stage: stage,
+                attempts: attempts,
+                nextTryAt: nextTryAt,
+                lastErrorKind: lastErrorKind,
+                reuploaded: reuploaded,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TransfersTable, TransferRow>(table),
+                  BaseReferences<_$LocalDatabase, $TransfersTable, TransferRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TransfersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $TransfersTable,
+      TransferRow,
+      $$TransfersTableFilterComposer,
+      $$TransfersTableOrderingComposer,
+      $$TransfersTableAnnotationComposer,
+      $$TransfersTableCreateCompanionBuilder,
+      $$TransfersTableUpdateCompanionBuilder,
+      (
+        TransferRow,
+        BaseReferences<_$LocalDatabase, $TransfersTable, TransferRow>,
+      ),
+      TransferRow,
+      PrefetchHooks Function()
+    >;
+typedef $$AudioFilesTableCreateCompanionBuilder =
+    AudioFilesCompanion Function({
+      required String storyId,
+      required String path,
+      required int bytes,
+      required String source,
+      Value<bool> pinned,
+      Value<int?> lastPlayedAt,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$AudioFilesTableUpdateCompanionBuilder =
+    AudioFilesCompanion Function({
+      Value<String> storyId,
+      Value<String> path,
+      Value<int> bytes,
+      Value<String> source,
+      Value<bool> pinned,
+      Value<int?> lastPlayedAt,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$AudioFilesTableFilterComposer
+    extends Composer<_$LocalDatabase, $AudioFilesTable> {
+  $$AudioFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get storyId => $composableBuilder(
+    column: $table.storyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AudioFilesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $AudioFilesTable> {
+  $$AudioFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get storyId => $composableBuilder(
+    column: $table.storyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AudioFilesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $AudioFilesTable> {
+  $$AudioFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get storyId =>
+      $composableBuilder(column: $table.storyId, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<int> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<int> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AudioFilesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $AudioFilesTable,
+          AudioFileRow,
+          $$AudioFilesTableFilterComposer,
+          $$AudioFilesTableOrderingComposer,
+          $$AudioFilesTableAnnotationComposer,
+          $$AudioFilesTableCreateCompanionBuilder,
+          $$AudioFilesTableUpdateCompanionBuilder,
+          (
+            AudioFileRow,
+            BaseReferences<_$LocalDatabase, $AudioFilesTable, AudioFileRow>,
+          ),
+          AudioFileRow,
+          PrefetchHooks Function()
+        > {
+  $$AudioFilesTableTableManager(_$LocalDatabase db, $AudioFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AudioFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AudioFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> storyId = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<int> bytes = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<int?> lastPlayedAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioFilesCompanion(
+                storyId: storyId,
+                path: path,
+                bytes: bytes,
+                source: source,
+                pinned: pinned,
+                lastPlayedAt: lastPlayedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String storyId,
+                required String path,
+                required int bytes,
+                required String source,
+                Value<bool> pinned = const Value.absent(),
+                Value<int?> lastPlayedAt = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AudioFilesCompanion.insert(
+                storyId: storyId,
+                path: path,
+                bytes: bytes,
+                source: source,
+                pinned: pinned,
+                lastPlayedAt: lastPlayedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AudioFilesTable, AudioFileRow>(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $AudioFilesTable,
+                    AudioFileRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AudioFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $AudioFilesTable,
+      AudioFileRow,
+      $$AudioFilesTableFilterComposer,
+      $$AudioFilesTableOrderingComposer,
+      $$AudioFilesTableAnnotationComposer,
+      $$AudioFilesTableCreateCompanionBuilder,
+      $$AudioFilesTableUpdateCompanionBuilder,
+      (
+        AudioFileRow,
+        BaseReferences<_$LocalDatabase, $AudioFilesTable, AudioFileRow>,
+      ),
+      AudioFileRow,
+      PrefetchHooks Function()
+    >;
+typedef $$AudioPinsTableCreateCompanionBuilder =
+    AudioPinsCompanion Function({
+      required String scope,
+      required String targetId,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$AudioPinsTableUpdateCompanionBuilder =
+    AudioPinsCompanion Function({
+      Value<String> scope,
+      Value<String> targetId,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$AudioPinsTableFilterComposer
+    extends Composer<_$LocalDatabase, $AudioPinsTable> {
+  $$AudioPinsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AudioPinsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $AudioPinsTable> {
+  $$AudioPinsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AudioPinsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $AudioPinsTable> {
+  $$AudioPinsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get scope =>
+      $composableBuilder(column: $table.scope, builder: (column) => column);
+
+  GeneratedColumn<String> get targetId =>
+      $composableBuilder(column: $table.targetId, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AudioPinsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $AudioPinsTable,
+          AudioPinRow,
+          $$AudioPinsTableFilterComposer,
+          $$AudioPinsTableOrderingComposer,
+          $$AudioPinsTableAnnotationComposer,
+          $$AudioPinsTableCreateCompanionBuilder,
+          $$AudioPinsTableUpdateCompanionBuilder,
+          (
+            AudioPinRow,
+            BaseReferences<_$LocalDatabase, $AudioPinsTable, AudioPinRow>,
+          ),
+          AudioPinRow,
+          PrefetchHooks Function()
+        > {
+  $$AudioPinsTableTableManager(_$LocalDatabase db, $AudioPinsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AudioPinsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AudioPinsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioPinsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> scope = const Value.absent(),
+                Value<String> targetId = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioPinsCompanion(
+                scope: scope,
+                targetId: targetId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String scope,
+                required String targetId,
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AudioPinsCompanion.insert(
+                scope: scope,
+                targetId: targetId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AudioPinsTable, AudioPinRow>(table),
+                  BaseReferences<_$LocalDatabase, $AudioPinsTable, AudioPinRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AudioPinsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $AudioPinsTable,
+      AudioPinRow,
+      $$AudioPinsTableFilterComposer,
+      $$AudioPinsTableOrderingComposer,
+      $$AudioPinsTableAnnotationComposer,
+      $$AudioPinsTableCreateCompanionBuilder,
+      $$AudioPinsTableUpdateCompanionBuilder,
+      (
+        AudioPinRow,
+        BaseReferences<_$LocalDatabase, $AudioPinsTable, AudioPinRow>,
+      ),
+      AudioPinRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MemoryFeedbackEntriesTableCreateCompanionBuilder =
+    MemoryFeedbackEntriesCompanion Function({
+      required String memoryKey,
+      required int hiddenAt,
+      Value<String?> fewerKind,
+      Value<int> rowid,
+    });
+typedef $$MemoryFeedbackEntriesTableUpdateCompanionBuilder =
+    MemoryFeedbackEntriesCompanion Function({
+      Value<String> memoryKey,
+      Value<int> hiddenAt,
+      Value<String?> fewerKind,
+      Value<int> rowid,
+    });
+
+class $$MemoryFeedbackEntriesTableFilterComposer
+    extends Composer<_$LocalDatabase, $MemoryFeedbackEntriesTable> {
+  $$MemoryFeedbackEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get memoryKey => $composableBuilder(
+    column: $table.memoryKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hiddenAt => $composableBuilder(
+    column: $table.hiddenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fewerKind => $composableBuilder(
+    column: $table.fewerKind,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MemoryFeedbackEntriesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $MemoryFeedbackEntriesTable> {
+  $$MemoryFeedbackEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get memoryKey => $composableBuilder(
+    column: $table.memoryKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hiddenAt => $composableBuilder(
+    column: $table.hiddenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fewerKind => $composableBuilder(
+    column: $table.fewerKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MemoryFeedbackEntriesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $MemoryFeedbackEntriesTable> {
+  $$MemoryFeedbackEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get memoryKey =>
+      $composableBuilder(column: $table.memoryKey, builder: (column) => column);
+
+  GeneratedColumn<int> get hiddenAt =>
+      $composableBuilder(column: $table.hiddenAt, builder: (column) => column);
+
+  GeneratedColumn<String> get fewerKind =>
+      $composableBuilder(column: $table.fewerKind, builder: (column) => column);
+}
+
+class $$MemoryFeedbackEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $MemoryFeedbackEntriesTable,
+          MemoryFeedbackRow,
+          $$MemoryFeedbackEntriesTableFilterComposer,
+          $$MemoryFeedbackEntriesTableOrderingComposer,
+          $$MemoryFeedbackEntriesTableAnnotationComposer,
+          $$MemoryFeedbackEntriesTableCreateCompanionBuilder,
+          $$MemoryFeedbackEntriesTableUpdateCompanionBuilder,
+          (
+            MemoryFeedbackRow,
+            BaseReferences<
+              _$LocalDatabase,
+              $MemoryFeedbackEntriesTable,
+              MemoryFeedbackRow
+            >,
+          ),
+          MemoryFeedbackRow,
+          PrefetchHooks Function()
+        > {
+  $$MemoryFeedbackEntriesTableTableManager(
+    _$LocalDatabase db,
+    $MemoryFeedbackEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MemoryFeedbackEntriesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MemoryFeedbackEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MemoryFeedbackEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> memoryKey = const Value.absent(),
+                Value<int> hiddenAt = const Value.absent(),
+                Value<String?> fewerKind = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryFeedbackEntriesCompanion(
+                memoryKey: memoryKey,
+                hiddenAt: hiddenAt,
+                fewerKind: fewerKind,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String memoryKey,
+                required int hiddenAt,
+                Value<String?> fewerKind = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MemoryFeedbackEntriesCompanion.insert(
+                memoryKey: memoryKey,
+                hiddenAt: hiddenAt,
+                fewerKind: fewerKind,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MemoryFeedbackEntriesTable, MemoryFeedbackRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $MemoryFeedbackEntriesTable,
+                    MemoryFeedbackRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MemoryFeedbackEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $MemoryFeedbackEntriesTable,
+      MemoryFeedbackRow,
+      $$MemoryFeedbackEntriesTableFilterComposer,
+      $$MemoryFeedbackEntriesTableOrderingComposer,
+      $$MemoryFeedbackEntriesTableAnnotationComposer,
+      $$MemoryFeedbackEntriesTableCreateCompanionBuilder,
+      $$MemoryFeedbackEntriesTableUpdateCompanionBuilder,
+      (
+        MemoryFeedbackRow,
+        BaseReferences<
+          _$LocalDatabase,
+          $MemoryFeedbackEntriesTable,
+          MemoryFeedbackRow
+        >,
+      ),
+      MemoryFeedbackRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -2436,4 +5491,12 @@ class $LocalDatabaseManager {
       $$SyncMetaTableTableManager(_db, _db.syncMeta);
   $$ListeningTableTableManager get listening =>
       $$ListeningTableTableManager(_db, _db.listening);
+  $$TransfersTableTableManager get transfers =>
+      $$TransfersTableTableManager(_db, _db.transfers);
+  $$AudioFilesTableTableManager get audioFiles =>
+      $$AudioFilesTableTableManager(_db, _db.audioFiles);
+  $$AudioPinsTableTableManager get audioPins =>
+      $$AudioPinsTableTableManager(_db, _db.audioPins);
+  $$MemoryFeedbackEntriesTableTableManager get memoryFeedbackEntries =>
+      $$MemoryFeedbackEntriesTableTableManager(_db, _db.memoryFeedbackEntries);
 }

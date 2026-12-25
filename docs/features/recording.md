@@ -10,7 +10,7 @@ a locked screen never loses recorded audio.
   resume and every 30 seconds of recording. `record` 7.2.0 has no ADTS
   encoder on either platform, so both iOS and Android use the spec's
   fallback: **WAV (PCM 16-bit, 16 kHz, mono)** for new takes (speech quality,
-  about 32 KB/s; see "Faster saving"). A draft recorded before this keeps its
+  about 32 KB/s; see "Saving without `fast_send`"). A draft recorded before this keeps its
   own rate (below). Rotation stops the old file
   then starts the next; the gap is tens of milliseconds (spec allows < 50 ms).
 - The draft index (`drafts.json`) is written **before** the recorder starts,
@@ -181,11 +181,65 @@ WhatsApp audio saved to Files, an old cassette transfer).
   date, year, topic, narrators, people mentioned, photos). The theme is the
   app's own (no separate auth palette).
 
-## Faster saving
+## Send in one tap (spec 13)
 
-Saving felt slow even for a short take, for two reasons, and both are fixed.
+Spec and deviations: [13-fast-send](../designs/13-fast-send.md). Flag
+`fast_send`, read once at start-up: on in dev and staging, off in production
+until the owner turns it on in PostHog. It needs the on-device database
+(`local_first`); the card states show on the new Home, so turn `home_v2` on
+first. With the flag off, saving works as in "Saving without `fast_send`".
 
-**Smaller files.** New takes are recorded at 16 kHz, mono, 16-bit PCM WAV
+- **Send sheet** (`presentation/send_story_sheet.dart`, `send_story_view.dart`)
+  opens from Done and after picking a file: play the take, an optional title
+  (empty uses "{narrator} · {date}"), who can listen (Only me · The family ·
+  Choose people; **always starts at Only me**) with its sentence, **Send**,
+  and "Add more details" (the full form, whose Save also goes through the
+  queue). Closing the sheet any other way opens the full form.
+- **The queue** (`lib/core/media/transfer_queue.dart`): the story appears on
+  Home at once. Then: join the WAV segments, read 60 waveform peaks, compress
+  to AAC-LC 48 kbps mono M4A (`MediaCodec` / `AVAssetWriter`), put the MP4
+  index first, keep the file in `<app support>/audio/`, upload it to a signed
+  upload URL in the background (`background_downloader` 9.7.1), check the
+  stored size, create the story row. At most two uploads at once.
+- **Never lost:** every stage is stored in the database before its work
+  starts, so a kill, a restart or no signal resumes. The draft and its
+  segments are deleted only after the story row exists. A story is created
+  once (one job per draft, a random v4 id per story).
+- **Failures:** no network waits and sends later; server errors back off and
+  give up after 10 tries; a 401/403 refreshes the session once; an object of
+  the wrong size is uploaded once more; a failed encoder sends the WAV; more
+  than 100 MB is refused. "Couldn't send" keeps the story with "Try again".
+- **While sending** you can play it, edit its details (the job changes) and
+  delete it (the upload stops, the file, draft and anything already on the
+  server are removed).
+- **The row** is created when the app next runs: after a background upload
+  iOS and Android don't promise the app time to do it.
+- **Not yet checked on a device:** both native encoders, the background
+  upload with a locked phone, compression time and size (spec AC-1, 2, 4).
+- Analytics: `story_send_tapped` {has_title, visibility}, `story_sent`
+  {ms_bucket, bytes_bucket, compressed}, `story_send_failed` {stage, kind},
+  `story_send_retried`. No names, titles, paths or ids.
+- Tests: `test/core/media/`, `send_story_sheet_test`, `sending_card_test`,
+  `audio_player_local_test`, `local_story_repository_transfer_test`,
+  `transfer_providers_test`, `golden/fast_send_golden_test.dart`,
+  `integration_test/fast_send_test.dart`.
+
+**Demo & post**
+- Hook: "Tap send. Her story finishes uploading by itself."
+- Scenario: record, Done, type a title, Send, watch Preparing → Sending →
+  Sent on Home, play it (`integration_test/fast_send_test.dart`; the upload
+  in it is simulated).
+- Caption (EN): Record a story and send it in one tap. It gets smaller on
+  your phone and finishes on its own, even if the signal drops.
+- Caption (AR, Egyptian): سجّل الحكاية وابعتها بضغطة واحدة. بتصغر على
+  موبايلك وبتكمل لوحدها حتى لو النت قطع.
+- Hashtags: #Hekayetna #FamilyStories #Flutter #BuildInPublic
+
+## Saving without `fast_send`
+
+How the full form saves while the flag is off.
+
+**Smaller takes.** New takes are recorded at 16 kHz, mono, 16-bit PCM WAV
 (`RecordSegmentRecorder.configFor(SegmentFormat.speech)`): 32 KB/s, about
 1.9 MB a minute. Before, the plugin defaults were used (`record` 7.2.0:
 44.1 kHz, 2 channels, 176 KB/s, about 10.6 MB a minute). `sampleRate` and

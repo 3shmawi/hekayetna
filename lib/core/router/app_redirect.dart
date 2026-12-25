@@ -1,6 +1,8 @@
 import 'package:family_stories/core/auth/auth.dart';
 import 'package:family_stories/core/auth/auth_redirect.dart';
 import 'package:family_stories/core/backend/backend.dart';
+import 'package:family_stories/core/router/elder_redirect.dart';
+import 'package:family_stories/features/elder/data/elder_mode.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:flutter/foundation.dart';
 
@@ -9,7 +11,7 @@ import 'package:flutter/foundation.dart';
 String? appRedirect(Uri uri) {
   final onboarding = onboardingRedirect(uri, seen: Onboarding.seen.value);
   if (onboarding != null) return onboarding;
-  return authRedirect(
+  final auth = authRedirect(
     uri,
     signedIn: Auth.isSignedIn,
     // Demo mode (no backend configured) keeps every path reachable so the
@@ -19,6 +21,8 @@ String? appRedirect(Uri uri) {
     demoBypass: demoModeSignedInOverride ?? !Backend.isConfigured,
     passwordRecovery: Auth.passwordRecovery.value,
   );
+  if (auth != null) return auth;
+  return elderRedirect(uri, active: ElderMode.active.value);
 }
 
 /// Test hook: forces the demo-mode bypass on/off. Null (the default)
@@ -27,4 +31,4 @@ bool? demoModeSignedInOverride;
 
 /// What [appRedirect] depends on.
 Listenable get redirectChanges =>
-    Listenable.merge([Auth.changes, Onboarding.seen]);
+    Listenable.merge([Auth.changes, Onboarding.seen, ElderMode.active]);

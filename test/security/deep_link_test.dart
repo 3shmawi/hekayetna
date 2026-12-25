@@ -1,5 +1,7 @@
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/core/auth/auth.dart';
+import 'package:family_stories/core/media/audio_library.dart';
 import 'package:family_stories/core/router/app_redirect.dart';
 import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/router/not_found_page.dart';
@@ -8,7 +10,24 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
+import 'package:family_stories/features/elder/data/elder_mode.dart';
+import 'package:family_stories/features/elder/presentation/elder_home_page.dart';
+import 'package:family_stories/features/export/data/export_flag.dart';
+import 'package:family_stories/features/export/data/story_exporter.dart';
+import 'package:family_stories/features/export/presentation/export_page.dart';
+import 'package:family_stories/features/export/presentation/export_providers.dart';
+import 'package:family_stories/features/family/data/remembrance_flag.dart';
+import 'package:family_stories/features/family/presentation/family_screens.dart';
+import 'package:family_stories/features/memories/data/memories_flag.dart';
+import 'package:family_stories/features/memories/presentation/reminders_page.dart';
+import 'package:family_stories/features/prompts/data/prompt_library_loader.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
+import 'package:family_stories/features/recording/presentation/record_page.dart';
+import 'package:family_stories/features/settings/data/app_settings.dart';
+import 'package:family_stories/features/settings/data/settings_repository.dart';
+import 'package:family_stories/features/settings/presentation/settings_controller.dart';
+import 'package:family_stories/features/settings/presentation/settings_page.dart';
+import 'package:family_stories/features/settings/presentation/storage_page.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/features/stories/presentation/story_search_page.dart';
@@ -17,21 +36,57 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/elder_app.dart' show elderPrompts;
+import '../helpers/fake_library.dart';
 
 /// Deep links are untrusted input: unknown or crafted paths must land on a
 /// safe screen, never crash or open something unexpected.
 void main() {
-  setUp(() => demoModeSignedInOverride = false);
+  late SettingsRepository settings;
+
+  setUp(() async {
+    demoModeSignedInOverride = false;
+    SharedPreferences.setMockInitialValues({});
+    settings = SettingsRepository(await SharedPreferences.getInstance());
+  });
   tearDown(() => demoModeSignedInOverride = null);
 
-  Future<void> pumpRouter(WidgetTester tester) async {
+  Future<void> pumpRouter(
+    WidgetTester tester, {
+    FakeLibrary? library,
+    bool remembrance = false,
+    bool memories = false,
+    Duration flagDelay = Duration.zero,
+    bool export = false,
+  }) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [draftStoreProvider.overrideWithValue(MemoryDraftStore())],
+        overrides: [
+          draftStoreProvider.overrideWithValue(MemoryDraftStore()),
+          settingsRepositoryProvider.overrideWithValue(settings),
+          if (remembrance)
+            remembranceEnabledProvider.overrideWith((ref) async => true),
+          memoriesEnabledProvider.overrideWith((ref) async {
+            if (flagDelay > Duration.zero) {
+              await Future<void>.delayed(flagDelay);
+            }
+            return memories;
+          }),
+          exportArchiveEnabledProvider.overrideWith((ref) async => export),
+          // No plugin: the page only has to open.
+          exportPlanProvider.overrideWith(
+            (ref) async => const ExportPlan(stories: []),
+          ),
+          // The app's loader needs real async.
+          promptLibraryProvider.overrideWith((ref) => elderPrompts),
+          if (library != null) audioLibraryProvider.overrideWithValue(library),
+        ],
         child: AppUi.testWrap(
           ScreenUtilInit(
             designSize: AppDimens.designSize,
@@ -74,6 +129,234 @@ void main() {
     // Signed out, the app lands on its own sign-in screen: the crafted
     // query never leaves the app.
     expect(find.byType(SignInPage), findsOneWidget);
+  });
+
+  group('elder mode', () {
+    tearDown(() {
+      ElderMode.active.value = false;
+      Auth.user.value = null;
+    });
+
+    testWidgets('on: crafted links land on the elder screens or nowhere', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      ElderMode.active.value = true;
+      await settings.save(const AppSettings(elderPersonId: 'p-sitto'));
+      await pumpRouter(tester);
+
+      for (final path in [
+        '/stories/s1',
+        '/record/new-story/d1',
+        '/family/manage',
+        '/settings?redirect=https://evil.example.com',
+        '/easy/../settings',
+        '/easy/settings',
+        '/easygoing',
+        '/easy/%2e%2e/account',
+        '/join/<script>',
+        '/easy?from=//evil.example.com',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(ElderHomePage), findsOneWidget, reason: path);
+        expect(find.byType(SettingsPage), findsNothing, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+    });
+
+    testWidgets('signed out: the elder screens ask to sign in', (tester) async {
+      ElderMode.active.value = true;
+      await pumpRouter(tester);
+
+      for (final path in ['/easy', '/easy/record', '/easy/listen']) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(SignInPage), findsOneWidget, reason: path);
+        expect(find.byType(ElderHomePage), findsNothing, reason: path);
+      }
+    });
+
+    testWidgets('off: elder links open the normal app', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      for (final path in [
+        '/easy',
+        '/easy/record',
+        '/easy/listen?id=../../account',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(StoryFeedPage), findsOneWidget, reason: path);
+        expect(find.byType(ElderHomePage), findsNothing, reason: path);
+      }
+    });
+  });
+
+  group('download our stories', () {
+    tearDown(() {
+      ElderMode.active.value = false;
+      Auth.user.value = null;
+    });
+
+    testWidgets('signed out: asks to sign in', (tester) async {
+      await pumpRouter(tester, export: true);
+
+      appRouter.go('/settings/export');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(ExportPage), findsNothing);
+    });
+
+    testWidgets('flag off: opens Settings', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      appRouter.go('/settings/export');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(ExportPage), findsNothing);
+      expect(find.byKey(const Key('settings_export')), findsNothing);
+    });
+
+    testWidgets('crafted text starts nothing and leads nowhere else', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, export: true);
+
+      appRouter.go(
+        '/settings/export?start=true&to=/etc/passwd'
+        '&redirect=https://evil.example.com',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExportPage), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+
+      appRouter.go('/settings/export/..%2F..%2Faccount');
+      await tester.pumpAndSettle();
+      expect(find.byType(NotFoundPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('elder mode sends it to the elder home', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      ElderMode.active.value = true;
+      await settings.save(const AppSettings(elderPersonId: 'p-sitto'));
+      await pumpRouter(tester, export: true);
+
+      appRouter.go('/settings/export');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ElderHomePage), findsOneWidget);
+      expect(find.byType(ExportPage), findsNothing);
+    });
+  });
+
+  group('memories', () {
+    tearDown(() {
+      ElderMode.active.value = false;
+      Auth.user.value = null;
+    });
+
+    testWidgets('hostile or unknown memory links go Home', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, memories: true);
+
+      for (final path in [
+        '/memories/on_this_day/nobody',
+        '/memories/nope/s-om-ali',
+        '/memories/on_this_day/%3Cscript%3E',
+        '/memories/on_this_day/..%2F..%2Faccount',
+        "/memories/birthday/p-giddu';drop table persons;--",
+        '/memories/birthday/nobody',
+        '/memories/birthday/p-sitto', // no birth date: nothing to say
+        '/memories/anniversary/p-sitto', // alive
+        '/memories/question/not-a-question',
+        '/memories/on_this_day/${'a' * 5000}',
+        '/memories/on_this_day/s-om-ali%00',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(StoryFeedPage), findsOneWidget, reason: path);
+        expect(find.byType(StoryPage), findsNothing, reason: path);
+        expect(find.byType(PersonDetailScreen), findsNothing, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+    });
+
+    testWidgets('a good link opens it, query text is ignored', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, memories: true);
+
+      appRouter.go(
+        '/memories/on_this_day/s-om-ali?redirect=https://evil.example.com',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StoryPage), findsOneWidget);
+    });
+
+    testWidgets('flag off: memory links and Reminders are not there', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      appRouter.go('/memories/on_this_day/s-om-ali');
+      await tester.pumpAndSettle();
+      expect(find.byType(StoryFeedPage), findsOneWidget);
+      expect(find.byType(StoryPage), findsNothing);
+
+      appRouter.go('/settings/reminders');
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(RemindersPage), findsNothing);
+    });
+
+    testWidgets('flag off but still loading: Reminders never opens', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, flagDelay: const Duration(seconds: 1));
+
+      appRouter.go('/settings/reminders');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(RemindersPage), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(RemindersPage), findsNothing);
+    });
+
+    testWidgets('signed out: asks to sign in, opens nothing', (tester) async {
+      await pumpRouter(tester, memories: true);
+
+      appRouter.go('/memories/on_this_day/s-om-ali');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.byType(StoryPage), findsNothing);
+    });
+
+    testWidgets('elder mode sends a memory link to the elder home', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      ElderMode.active.value = true;
+      await settings.save(const AppSettings(elderPersonId: 'p-sitto'));
+      await pumpRouter(tester, memories: true);
+
+      appRouter.go('/memories/on_this_day/s-om-ali');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ElderHomePage), findsOneWidget);
+      expect(find.byType(StoryPage), findsNothing);
+    });
   });
 
   group('sign-in', () {
@@ -123,6 +406,61 @@ void main() {
       }
     });
 
+    testWidgets('a crafted memory or person view is ignored', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, remembrance: true);
+
+      for (final about in [
+        'nobody',
+        'p-sitto', // alive
+        "p-giddu'; drop table persons; --",
+        '<script>alert(1)</script>',
+        'a' * 5000,
+        '',
+      ]) {
+        appRouter.go(
+          Uri(path: '/record', queryParameters: {'about': about}).toString(),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(RecordPage), findsOneWidget, reason: about);
+        expect(find.byKey(const Key('record_memory')), findsNothing);
+        expect(tester.takeException(), isNull, reason: about);
+      }
+
+      for (final path in [
+        '/family/people/p-giddu?view=%3Cscript%3E',
+        '/family/people/p-giddu?view=details&view=//evil.example.com',
+        '/family/people/nobody?view=details',
+        '/family/people/${'a' * 5000}',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(PersonDetailScreen), findsOneWidget, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+    });
+
+    testWidgets('a memory link pre-fills, and works again once removed', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, remembrance: true);
+
+      for (var i = 0; i < 2; i++) {
+        appRouter.go('/record?about=p-giddu');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('record_memory')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('record_memory')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('record_memory')), findsNothing);
+        expect(
+          appRouter.routerDelegate.currentConfiguration.uri.toString(),
+          '/record',
+        );
+      }
+    });
+
     testWidgets('?from= after sign-in never leaves the app', (tester) async {
       Auth.user.value = const AppUser(id: 'user-1');
       await pumpRouter(tester);
@@ -138,6 +476,38 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(StoryFeedPage), findsOneWidget, reason: from);
       }
+    });
+
+    testWidgets('storage opens settings while the feature is off', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'user-1');
+      await pumpRouter(tester);
+
+      for (final path in [
+        '/settings/storage',
+        '/settings/storage?redirect=https://evil.example.com',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsPage), findsOneWidget, reason: path);
+        expect(find.byType(StoragePage), findsNothing, reason: path);
+      }
+    });
+
+    testWidgets('storage opens when on; crafted paths do not', (tester) async {
+      await pumpRouter(tester, library: FakeLibrary(const AudioShelf()));
+
+      appRouter.go('/settings/storage?limit=999999&from=//evil.example.com');
+      await tester.pumpAndSettle();
+      expect(find.byType(StoragePage), findsOneWidget);
+
+      appRouter.go('/settings/storage/../../account');
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInPage), findsOneWidget);
+      appRouter.go('/settings/storage/delete');
+      await tester.pumpAndSettle();
+      expect(find.byType(NotFoundPage), findsOneWidget);
     });
   });
 }

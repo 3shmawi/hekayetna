@@ -1,3 +1,5 @@
+import 'package:family_stories/features/family/domain/remembrance.dart';
+
 /// Family domain models. Account (user), Person, and Story are separate
 /// concepts: a person exists in the family network without any account.
 class FamilySpace {
@@ -43,6 +45,7 @@ class FamilyMember {
     required this.displayName,
     required this.role,
     this.personId,
+    this.joinedAt,
   });
 
   /// A `family_memberships` row with its profile joined in.
@@ -52,12 +55,16 @@ class FamilyMember {
     displayName: (j['profiles'] as Map?)?['display_name'] as String? ?? '',
     role: j['role'] as String,
     personId: j['person_id'] as String?,
+    joinedAt: DateTime.tryParse(j['joined_at'] as String? ?? ''),
   );
   final String id;
   final String userId;
   final String displayName;
   final String role; // 'owner' | 'member'
   final String? personId;
+
+  /// When they joined the family; null when unknown.
+  final DateTime? joinedAt;
 
   bool get isOwner => role == 'owner';
 }
@@ -77,6 +84,9 @@ class Person {
     this.bio,
     this.linkedUserId,
     this.gender,
+    this.birthDate,
+    this.deathDate,
+    this.showMercyLine = true,
   });
 
   factory Person.fromJson(Map<String, dynamic> j) => Person(
@@ -94,6 +104,9 @@ class Person {
       'male' => PersonGender.male,
       _ => null,
     },
+    birthDate: parseDateOnly(j['birth_date'] as String?),
+    deathDate: parseDateOnly(j['death_date'] as String?),
+    showMercyLine: j['show_mercy_line'] as bool? ?? true,
   );
 
   /// The shape the backend sends, so [Person.fromJson] reads it back.
@@ -108,6 +121,9 @@ class Person {
     'linked_user_id': linkedUserId,
     'created_by': createdBy,
     'gender': gender?.name,
+    'birth_date': formatDateOnly(birthDate),
+    'death_date': formatDateOnly(deathDate),
+    'show_mercy_line': showMercyLine,
   };
   final String id;
   final String spaceId;
@@ -119,6 +135,14 @@ class Person {
   final String? linkedUserId;
   final String createdBy;
   final PersonGender? gender;
+
+  /// Exact days (date-only, see domain/remembrance.dart); the `approx`
+  /// texts above stay for "about 2019".
+  final DateTime? birthDate;
+  final DateTime? deathDate;
+
+  /// Whether their remembrance page says "الله يرحمه" in Arabic.
+  final bool showMercyLine;
 }
 
 enum RelationshipType { parent, child, spouse, sibling }

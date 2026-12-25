@@ -8,10 +8,13 @@ import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
+import 'package:family_stories/features/family/data/remembrance_flag.dart';
 import 'package:family_stories/features/family/domain/family_graph.dart';
+import 'package:family_stories/features/family/domain/remembrance.dart';
 import 'package:family_stories/features/family/presentation/family_tree_canvas.dart';
 import 'package:family_stories/features/family/presentation/family_tree_providers.dart';
 import 'package:family_stories/features/family/presentation/person_sheet.dart';
+import 'package:family_stories/features/family/presentation/remembrance/remembrance_providers.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -26,6 +29,7 @@ class FamilyTreePage extends ConsumerStatefulWidget {
     required this.spaceId,
     required this.spaceName,
     required this.onOpenPerson,
+    this.onOpenDetails,
     super.key,
   });
 
@@ -35,6 +39,10 @@ class FamilyTreePage extends ConsumerStatefulWidget {
   /// Opens a person (the person sheet lands in the next slice; until then
   /// this goes to the existing person page).
   final ValueChanged<String> onOpenPerson;
+
+  /// Opens the plain person page, also for someone whose page is a
+  /// remembrance page; defaults to [onOpenPerson].
+  final ValueChanged<String>? onOpenDetails;
 
   @override
   ConsumerState<FamilyTreePage> createState() => _FamilyTreePageState();
@@ -68,7 +76,15 @@ class _FamilyTreePageState extends ConsumerState<FamilyTreePage> {
 
   Future<void> _openMenu(FamilyGraph graph, String id) async {
     final name = graph.persons[id]?.fullName ?? '';
-    final action = await showPersonQuickMenu(context, name: name);
+    final person = graph.persons[id];
+    final action = await showPersonQuickMenu(
+      context,
+      name: name,
+      remembered:
+          person != null &&
+          (ref.read(remembranceEnabledProvider).value ?? false) &&
+          isRemembered(person),
+    );
     if (!mounted) return;
     unawaited(
       Analytics.capture('person_long_press_action', {'action': ?action?.name}),
@@ -89,6 +105,10 @@ class _FamilyTreePageState extends ConsumerState<FamilyTreePage> {
         context.go(AppRoutes.stories);
       case PersonAction.addRelative || PersonAction.edit || PersonAction.photos:
         // These use the existing person page flows.
+        (widget.onOpenDetails ?? widget.onOpenPerson)(id);
+      case PersonAction.memory:
+        addMemory(context, id);
+      case PersonAction.page:
         widget.onOpenPerson(id);
     }
   }
@@ -96,6 +116,8 @@ class _FamilyTreePageState extends ConsumerState<FamilyTreePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // Read by the long-press menu; watched so it is ready by then.
+    ref.watch(remembranceEnabledProvider);
     final async = ref.watch(familyGraphProvider(widget.spaceId));
     return async.when(
       // A background sync reloads the graph; the tree stays on screen.

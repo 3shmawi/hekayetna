@@ -8,6 +8,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
+    // Compresses recordings before they are sent (spec 13).
+    AudioCompressor(flutterEngine.dartExecutor.binaryMessenger)
     // Free space for the recording low-storage guard (spec 02).
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.mohager.hekayetna/storage")
         .setMethodCallHandler { call, result ->

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:family_stories/core/theme/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -203,4 +205,19 @@ abstract final class AppTextStyles {
   /// The letter in a 52 px people-rail circle: 700 18, 24 / 28.
   static TextStyle railInitial({required bool arabic}) =>
       _plain(arabic, 18, FontWeight.w700, 24, 28);
+
+  // Elder mode (spec 08): the spec's sizes are minimums, so screen scaling
+  // only ever makes them bigger. The system text size still applies.
+
+  static TextStyle _elder(double size, FontWeight weight) => TextStyle(
+    fontSize: math.max(size, size.sp),
+    fontWeight: weight,
+    height: 1.35,
+  );
+
+  static TextStyle get elderGreeting => _elder(30, FontWeight.w700);
+  static TextStyle get elderButton => _elder(30, FontWeight.w700);
+  static TextStyle get elderTitle => _elder(24, FontWeight.w700);
+  static TextStyle get elderBody => _elder(22, FontWeight.w500);
+  static TextStyle get elderHint => _elder(18, FontWeight.w400);
 }

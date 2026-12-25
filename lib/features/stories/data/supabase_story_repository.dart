@@ -212,7 +212,26 @@ class SupabaseStoryRepository implements StoryRepository {
     // making a shared story private takes their access away. A family story
     // that stays a family story keeps its snapshot: re-saving it must not
     // share it with members who joined after it was shared.
-    if (visibilityChanged || story.visibility == StoryVisibility.selected) {
+    // A "selected" story loses only the people taken off it: the others are
+    // never removed, so a failure half way can't cost them the story.
+    final staysSelected =
+        before != null &&
+        !visibilityChanged &&
+        story.visibility == StoryVisibility.selected;
+    if (staysSelected) {
+      final removed = [
+        for (final u in before.recipientUserIds)
+          if (!story.recipientUserIds.contains(u)) u,
+      ];
+      if (removed.isNotEmpty) {
+        await _client
+            .from('story_recipients')
+            .delete()
+            .eq('story_id', story.id)
+            .inFilter('grantee_user_id', removed);
+      }
+    } else if (visibilityChanged ||
+        story.visibility == StoryVisibility.selected) {
       await _client.from('story_recipients').delete().eq('story_id', story.id);
     }
     await _client
@@ -232,7 +251,11 @@ class SupabaseStoryRepository implements StoryRepository {
     await _client.from('story_narrators').delete().eq('story_id', story.id);
     await _client.from('story_people').delete().eq('story_id', story.id);
     await _client.from('story_photos').delete().eq('story_id', story.id);
-    await _syncJoins(story.id, story);
+    await _syncJoins(
+      story.id,
+      story,
+      heard: staysSelected ? before.recipientUserIds : const [],
+    );
     return (await _getStory(story.id))!;
   }
 
@@ -269,7 +292,12 @@ class SupabaseStoryRepository implements StoryRepository {
     });
   }
 
-  Future<void> _syncJoins(String storyId, Story story) => _insertAll({
+  /// [heard]: who has the story already and needs no new grant.
+  Future<void> _syncJoins(
+    String storyId,
+    Story story, {
+    List<String> heard = const [],
+  }) => _insertAll({
     'story_narrators': [
       for (var i = 0; i < story.narratorIds.length; i++)
         {'story_id': storyId, 'person_id': story.narratorIds[i], 'position': i},
@@ -283,7 +311,8 @@ class SupabaseStoryRepository implements StoryRepository {
     'story_recipients': [
       if (story.visibility == StoryVisibility.selected)
         for (final u in story.recipientUserIds)
-          {'story_id': storyId, 'grantee_user_id': u, 'granted_by': _uid},
+          if (!heard.contains(u))
+            {'story_id': storyId, 'grantee_user_id': u, 'granted_by': _uid},
     ],
   });
 

@@ -475,6 +475,53 @@ void main() {
       },
     );
 
+    test('a selected story keeps its people: only changes are sent', () async {
+      world.responses['stories.select'] = [
+        _row(
+          visibility: 'selected',
+          recipients: [
+            {'grantee_user_id': 'u2'},
+            {'grantee_user_id': 'u3'},
+          ],
+        ),
+      ];
+      await repo.updateStory(
+        _story(
+          visibility: StoryVisibility.selected,
+          recipients: const ['u2', 'u4'],
+        ),
+      );
+      final delete = world.on('story_recipients', 'delete').single;
+      expect(delete.chain.join(' '), contains('inFilter(grantee_user_id,[u3]'));
+      final insert = world.on('story_recipients', 'insert').single;
+      expect(
+        [
+          for (final r in insert.args.single! as List)
+            (r as Map).values.toList()[1],
+        ],
+        ['u4'],
+      );
+    });
+
+    test('adding one person removes nobody', () async {
+      world.responses['stories.select'] = [
+        _row(
+          visibility: 'selected',
+          recipients: [
+            {'grantee_user_id': 'u2'},
+          ],
+        ),
+      ];
+      await repo.updateStory(
+        _story(
+          visibility: StoryVisibility.selected,
+          recipients: const ['u2', 'u4'],
+        ),
+      );
+      expect(world.on('story_recipients', 'delete'), isEmpty);
+      expect(world.on('story_recipients', 'insert'), hasLength(1));
+    });
+
     test('a backend error becomes Failed', () async {
       world.responses['stories.select'] = [_row()];
       world.responses['stories.update'] = _boom;

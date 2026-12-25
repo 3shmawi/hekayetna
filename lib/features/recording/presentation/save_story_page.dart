@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
@@ -17,7 +18,9 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/ui/auth_chrome.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/photos/data/models.dart';
+import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
 import 'package:family_stories/features/recording/presentation/upload_recording.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
@@ -109,13 +112,18 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       setState(() => _missing = true);
       return;
     }
+    final about = draft.aboutPersonId;
+    // A memory of someone assumes no narrator: the last one may be them.
     final narrator =
         draft.narratorPersonId ??
-        ref.read(settingsControllerProvider).lastNarratorId;
+        (about == null
+            ? ref.read(settingsControllerProvider).lastNarratorId
+            : null);
     setState(() {
       _draft = draft;
       _topic = draft.topic;
       if (narrator != null) _narrators.add(narrator);
+      if (about != null) _people.add(about);
     });
     _maybePrepare();
   }
@@ -126,6 +134,8 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
   void _maybePrepare() {
     final draft = _draft;
     if (draft == null || _prepareStarted || !mounted) return;
+    // The send queue uploads by itself (spec 13).
+    if (ref.read(fastSendProvider)) return;
     if (ref.read(onlineProvider).value != true) return;
     _prepareStarted = true;
     unawaited(_prepare(draft));
@@ -189,10 +199,12 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       _failure = null;
     });
     if (validateStoryForm(_input).isNotEmpty) return;
+    if (ref.read(fastSendProvider)) return await _send(draft);
     setState(() {
       _busy = true;
       _phase = SavePhase.preparing;
     });
+    final recorder = ref.read(recorderServiceProvider);
     Result<m.Story> result;
     try {
       await _player?.pause();
@@ -210,7 +222,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           peopleIds: _people.toList(),
           recipientUserIds: _recipients.toList(),
           photoIds: _photos.toList(),
-          waveform: ref.read(recorderServiceProvider).waveform,
+          waveform: recorder.waveform,
         ),
         onPhase: (p) {
           if (mounted) setState(() => _phase = p);
@@ -220,9 +232,13 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       unawaited(Monitoring.captureException(e, st));
       result = Failed(AppFailure.from(e));
     }
+    if (result is Success<m.Story>) await recorder.release(draft.id);
     if (!mounted) return;
     switch (result) {
       case Success(:final value):
+        if (draft.aboutPersonId != null) {
+          unawaited(Analytics.capture('memory_recorded'));
+        }
         unawaited(
           Analytics.capture('story_saved', {
             'visibility': _visibility.name,
@@ -232,6 +248,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           }),
         );
         ref.invalidate(storyFeedProvider);
+        ref.read(reminderPromptProvider.notifier).storySent();
         showAppMessage(context, context.l10n.saveStorySaved);
         context.go(AppRoutes.storyDetail(value.id));
       case Failed(:final failure):
@@ -248,6 +265,67 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
         });
     }
   }
+
+  /// With `fast_send` the queue takes the story from here (spec 13).
+  Future<void> _send(m.StoryDraft draft) async {
+    final recorder = ref.read(recorderServiceProvider);
+    setState(() => _busy = true);
+    try {
+      await _player?.stop();
+      final space = await ref.read(currentSpaceProvider.future);
+      if (space == null) throw const NotFoundFailure();
+      unawaited(
+        Analytics.capture('story_send_tapped', {
+          'has_title': true,
+          'visibility': _visibility.name,
+        }),
+      );
+      await ref
+          .read(transferQueueProvider)!
+          .send(
+            draft,
+            m.Story(
+              id: '',
+              spaceId: space.id,
+              title: _title.text.trim(),
+              description: _nullIfBlank(_description.text),
+              topic: _topic,
+              approxDateLabel: _nullIfBlank(_dateLabel.text),
+              approxYear: _input.year,
+              visibility: _visibility,
+              audioPath: '',
+              durationSeconds: draft.durationSeconds,
+              createdBy: '',
+              createdAt: draft.createdAt,
+              narratorIds: _narrators.toList(),
+              peopleIds: _people.toList(),
+              photoIds: _photos.toList(),
+              recipientUserIds: _recipients.toList(),
+            ),
+          );
+      await recorder.release(draft.id);
+    } on Object catch (e, st) {
+      unawaited(Monitoring.captureException(e, st));
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _failure = AppFailure.from(e);
+        });
+      }
+      return;
+    }
+    if (draft.aboutPersonId != null) {
+      unawaited(Analytics.capture('memory_recorded'));
+    }
+    if (!mounted) return;
+    ref
+      ..invalidate(storyFeedProvider)
+      ..read(reminderPromptProvider.notifier).storySent();
+    context.go(AppRoutes.stories);
+  }
+
+  static String? _nullIfBlank(String text) =>
+      text.trim().isEmpty ? null : text.trim();
 
   void _waitForSave() {
     if (mounted) showAppMessage(context, context.l10n.saveStoryWaitForSave);
@@ -324,6 +402,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       ref,
       narratorPersonId: old.narratorPersonId,
       topic: old.topic,
+      aboutPersonId: old.aboutPersonId,
     );
     if (next == null || !mounted) return;
     unawaited(ref.read(storySaverProvider).discardPrepared(old.id));
@@ -398,6 +477,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
   Widget build(BuildContext context) {
     final s = context.l10n;
     final online = ref.watch(onlineProvider).value ?? true;
+    final fastSend = ref.watch(fastSendProvider);
     ref.listen(onlineProvider, (_, next) {
       if (next.value ?? false) _maybePrepare();
     });
@@ -446,7 +526,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!online)
+            if (!online && !fastSend)
               Padding(
                 padding: EdgeInsets.only(bottom: AppDimens.sm),
                 child: Text(
@@ -476,7 +556,9 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
             AppButton.primary(
               label: _failure != null ? s.retry : s.saveStoryButton,
               busy: _busy,
-              onPressed: online && _draft != null && !_busy ? _save : null,
+              onPressed: (online || fastSend) && _draft != null && !_busy
+                  ? _save
+                  : null,
             ),
           ],
         ),

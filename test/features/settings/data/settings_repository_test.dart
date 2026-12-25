@@ -1,3 +1,4 @@
+import 'package:family_stories/core/media/download_plan.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +52,29 @@ void main() {
       await repository.save(const AppSettings());
 
       expect(repository.load().locale, isNull);
+    });
+
+    test('saves the storage limit and when to download', () async {
+      final repository = await create();
+      expect(repository.load().storageLimit, StorageLimit.gb1);
+      expect(repository.load().downloadPolicy, DownloadPolicy.wifi);
+      const settings = AppSettings(
+        storageLimit: StorageLimit.gb5,
+        downloadPolicy: DownloadPolicy.never,
+      );
+
+      await repository.save(settings);
+
+      expect(repository.load(), settings);
+    });
+
+    test('unknown stored values fall back to the defaults', () async {
+      final repository = await create({
+        'settings.storage_limit': '9PB',
+        'settings.download_policy': '<script>',
+      });
+
+      expect(repository.load(), const AppSettings());
     });
   });
 }

@@ -1,6 +1,6 @@
 # Spec 15 · Memories and gentle reminders (like Google Photos)
 
-Status: ready for review (owner decisions D1–D2 have defaults) · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
+Status: built (see Deviations; owner decisions D1–D2 use the defaults) · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
 PR title: `feat: memories on home and gentle reminders — on this day, birthdays, anniversaries`
 Branch: `feat/15-memories` · Depends on: 12, 14 (09 for anniversaries) · Flag: `memories`
 
@@ -118,3 +118,29 @@ or dates.
 
 - **D1 Names on the lock screen**: off by default (privacy) · on.
 - **D2 Reminder time**: 7:00 pm daily (default) · morning.
+
+## Deviations (as built)
+
+- No migration or new pickers: `0013_person_dates.sql` (spec 09) already has
+  `birth_date` and `death_date`.
+- `flutter_local_notifications` 22.3.3, not 23.x: 23 needs AGP 9.1.1 and
+  compileSdk 37 (this project: 8.13.2 / 36).
+- Anniversary and birthday **notifications** come only on the day itself; the
+  row shows the whole window. A memory is told once per 14-day plan.
+- `told_about_this_time` falls on a day taken from the story id (once a year).
+- `not_heard`: one weekday per ISO week, family stories by someone else only,
+  and only with the listening history (`audio_cache`).
+- `question`: Monday. "Fewer like this": every other day for 90 days.
+- The row hides an anniversary already on the spec 09 card, and the question
+  while the question card shows. Notifications still count both.
+- Without the local database, hidden/fewer live in SharedPreferences.
+- Home keeps its loading skeleton until the memory inputs are read, so the row
+  doesn't appear late and push the feed down.
+- From the second launch only for the row's permission sheet (never at first
+  launch); a sent story asks at once.
+- Demo mode schedules and asks nothing.
+- The design canvas was not available; AC-3 and AC-7 "matches the artboard"
+  are not checked. Goldens cover the row and Reminders.
+- AC-8's privacy policy line is not done: the `website/` folder is not in the
+  repository.
+

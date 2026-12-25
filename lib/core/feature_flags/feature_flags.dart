@@ -51,8 +51,43 @@ abstract final class Flags {
   /// production from the PostHog dashboard.
   static const homeV2 = 'home_v2';
 
+  /// Stories kept on the phone for offline listening (spec 14). On in dev
+  /// and staging; the owner turns it on in production from the PostHog
+  /// dashboard. Needs the on-device database.
+  static const audioCache = 'audio_cache';
+
   /// Stories and family are read from the on-device database and synced
   /// (spec 12). On in dev and staging; the owner turns it on in production
   /// from the PostHog dashboard. Read once at start-up.
   static const localFirst = 'local_first';
+
+  /// Send in one tap: stories are compressed on the phone and uploaded in
+  /// the background (spec 13). Needs `local_first`. On in dev and staging;
+  /// the owner turns it on in production from the PostHog dashboard. Read
+  /// once at start-up.
+  static const fastSend = 'fast_send';
+
+  /// Remembrance pages and the anniversary card for family who passed
+  /// (spec 09). On in dev and staging; the owner turns it on in production
+  /// from the PostHog dashboard after reviewing the copy.
+  static const remembrance = 'remembrance';
+
+  /// Elder mode (spec 08): two big buttons on a grandparent's own phone. On
+  /// in dev and staging; the owner turns it on in production from the
+  /// PostHog dashboard after reviewing the copy.
+  static const elderMode = 'elder_mode';
+
+  /// The memories row on Home and the gentle reminders (spec 15). On in dev
+  /// and staging; the owner turns it on in production from the PostHog
+  /// dashboard after reviewing the copy.
+  static const memories = 'memories';
+
+  /// Audience icons, "joined, share?" and grouped search with recent
+  /// searches (spec 16, sections 3 and 4). On in dev and staging.
+  static const shareAndSearch = 'share_and_search';
+
+  /// Settings › Download our stories (spec 18, section 4): a ZIP of every
+  /// story the member can hear. On in dev and staging; the owner turns it on
+  /// in production from the PostHog dashboard after reviewing the copy.
+  static const exportArchive = 'export_archive';
 }

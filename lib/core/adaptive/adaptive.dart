@@ -119,6 +119,20 @@ abstract final class AdaptiveIcons {
   static IconData info(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.info_circle : Icons.info_outline;
 
+  /// A story kept on the phone: an arrow down to a line.
+  static IconData onPhone(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.arrow_down_to_line
+      : Icons.download_outlined;
+
+  /// Download our stories (spec 18).
+  static IconData archive(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.archivebox : Icons.archive_outlined;
+
+  /// Settings › Storage.
+  static IconData storage(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.tray_arrow_down
+      : Icons.sd_storage_outlined;
+
   /// The update sheet / forced-update screen.
   static IconData update(BuildContext context) => context.isCupertino
       ? CupertinoIcons.arrow_down_circle
@@ -149,6 +163,9 @@ abstract final class AdaptiveIcons {
   // the record icon is terracotta.
 
   /// The centre tab and recording: the mic.
+  static IconData reminders(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.bell : Icons.notifications_outlined;
+
   static IconData record(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.mic : Icons.mic_none;
 
@@ -227,6 +244,14 @@ abstract final class AdaptiveIcons {
   static IconData lock(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.lock_fill : Icons.lock_outline;
 
+  /// Audience: chosen people can hear it (two people).
+  static IconData chosenPeople(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.person_2_fill : Icons.people_outline;
+
+  /// Audience: the whole family (a house).
+  static IconData house(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.house : Icons.home_outlined;
+
   /// Empty state placeholder.
   static IconData empty(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.tray : Icons.inbox_outlined;
@@ -234,6 +259,12 @@ abstract final class AdaptiveIcons {
   /// No connection.
   static IconData offline(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.wifi_slash : Icons.wifi_off_outlined;
+
+  /// A story waiting for the internet. SF Symbols' cloud-with-a-slash has
+  /// no `CupertinoIcons` glyph, so iOS shows the slashed Wi-Fi.
+  static IconData waitingToUpload(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.wifi_slash
+      : Icons.cloud_off_outlined;
 
   /// Something went wrong.
   static IconData problem(BuildContext context) => context.isCupertino
@@ -271,6 +302,9 @@ abstract final class AdaptiveIcons {
   static IconData calendar(BuildContext context) => context.isCupertino
       ? CupertinoIcons.calendar
       : Icons.calendar_month_outlined;
+
+  static IconData moon(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.moon : Icons.nightlight_outlined;
 
   static IconData photo(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.photo : Icons.photo_outlined;
@@ -318,4 +352,64 @@ abstract final class AdaptiveIcons {
   static IconData onboardingReady(BuildContext context) => context.isCupertino
       ? CupertinoIcons.checkmark_seal
       : Icons.rocket_launch_outlined;
+}
+
+/// Picks one calendar day: the wheels on iOS, the calendar on Android.
+/// Returns null when cancelled.
+Future<DateTime?> showAdaptiveDayPicker(
+  BuildContext context, {
+  required DateTime first,
+  required DateTime initial,
+  required DateTime last,
+}) async {
+  if (!context.isCupertino) {
+    return await showDatePicker(
+      context: context,
+      firstDate: first,
+      initialDate: initial,
+      lastDate: last,
+    );
+  }
+  var picked = initial;
+  final ok = await showCupertinoModalPopup<bool>(
+    context: context,
+    builder: (popup) {
+      final m = MaterialLocalizations.of(popup);
+      return Material(
+        color: Theme.of(popup).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(popup, false),
+                    child: Text(m.cancelButtonLabel),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(popup, true),
+                    child: Text(m.okButtonLabel),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: MediaQuery.sizeOf(popup).height / 3,
+                child: CupertinoDatePicker(
+                  mode: CupertinoDatePickerMode.date,
+                  minimumDate: first,
+                  maximumDate: last,
+                  initialDateTime: initial,
+                  onDateTimeChanged: (d) => picked = d,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return (ok ?? false) ? picked : null;
 }

@@ -1,7 +1,8 @@
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
-import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
+import 'package:family_stories/core/ui/app_ui.dart' as ui show StoryVisibility;
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/home_sections.dart';
@@ -42,10 +43,19 @@ class HomeView extends StatefulWidget {
     required this.onSeeQuestions,
     this.onRetry,
     this.questionSlot,
+    this.anniversarySlot,
+    this.memoriesSlot,
     this.onCardExpanded,
     this.onPreviewOpened,
     this.onPlayingCardVisible,
     this.waitingIds = const {},
+    this.sending = const {},
+    this.onPhoneIds = const {},
+    this.onPhoneOnly,
+    this.onToggleOnPhone,
+    this.keepOptions,
+    this.showAudience = false,
+    this.canInviteToHear = false,
     super.key,
   });
 
@@ -77,6 +87,12 @@ class HomeView extends StatefulWidget {
   final VoidCallback onSeeQuestions;
   final VoidCallback? onRetry;
 
+  /// The anniversary cards (spec 09), under the header.
+  final Widget? anniversarySlot;
+
+  /// The memories row (spec 15), under the people rail.
+  final Widget? memoriesSlot;
+
   /// The question-of-the-week card, between the new and earlier lists.
   final Widget? questionSlot;
   final VoidCallback? onCardExpanded;
@@ -90,6 +106,25 @@ class HomeView extends StatefulWidget {
 
   /// Stories with a change the server doesn't have yet (spec 12).
   final Set<String> waitingIds;
+
+  /// Stories being sent, by id (spec 13).
+  final Map<String, CardSending> sending;
+
+  /// Stories whose audio is on this phone (spec 14).
+  final Set<String> onPhoneIds;
+
+  /// Whether only those are shown; null hides the chip.
+  final bool? onPhoneOnly;
+  final VoidCallback? onToggleOnPhone;
+
+  /// Whether the preview offers to keep a story or to remove it.
+  final ({bool keep, bool remove}) Function(Story story)? keepOptions;
+
+  /// Whether the member's own cards say who can hear them (spec 16).
+  final bool showAudience;
+
+  /// Whether the preview offers "Invite someone to hear this".
+  final bool canInviteToHear;
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -161,6 +196,11 @@ class _HomeViewState extends State<HomeView> {
           ),
         ),
       ),
+      if (widget.anniversarySlot case final slot?)
+        SliverPadding(
+          padding: side.copyWith(top: AppDimens.homeGap),
+          sliver: SliverToBoxAdapter(child: slot),
+        ),
       if (empty)
         SliverPadding(
           padding: side.copyWith(bottom: bottom),
@@ -210,8 +250,14 @@ class _HomeViewState extends State<HomeView> {
     }
     final s = context.l10n;
     final locale = Localizations.localeOf(context);
+    final onPhoneOnly = widget.onPhoneOnly ?? false;
     final sections = HomeSections.build(
-      stories: data,
+      stories: onPhoneOnly
+          ? [
+              for (final s in data)
+                if (widget.onPhoneIds.contains(s.id)) s,
+            ]
+          : data,
       lastVisit: widget.lastVisit,
       narratorId: widget.selectedNarratorId,
     );
@@ -239,16 +285,23 @@ class _HomeViewState extends State<HomeView> {
             people: rail,
             selectedId: widget.selectedNarratorId,
             onSelect: widget.onPerson,
+            onPhoneOnly: widget.onPhoneOnly,
+            onToggleOnPhone: widget.onToggleOnPhone,
           ),
         ),
       ),
+      if (widget.memoriesSlot case final slot?)
+        SliverPadding(
+          padding: EdgeInsetsDirectional.only(top: AppDimens.homeGap),
+          sliver: SliverToBoxAdapter(child: slot),
+        ),
       SliverPadding(
         padding: side.copyWith(top: AppDimens.homeGap, bottom: bottom),
         sliver: SliverList(
           delegate: SliverChildListDelegate([
             if (shown == 0)
               EmptyView(
-                message: s.noStoriesBody,
+                message: onPhoneOnly ? s.nothingOnPhone : s.noStoriesBody,
                 icon: AdaptiveIcons.stories(context),
               ),
             if (hasNew) ...[
@@ -307,8 +360,20 @@ class _HomeViewState extends State<HomeView> {
     return HomeStoryCard(
       key: isThis ? _playingKey : ValueKey(story.id),
       title: story.title,
+      sending: widget.sending[story.id],
+      onPhone: widget.onPhoneIds.contains(story.id),
       narratorName: narrator,
       subtitle: subtitle,
+      audience:
+          widget.showAudience &&
+              widget.currentUserId != null &&
+              story.createdBy == widget.currentUserId
+          ? switch (story.visibility) {
+              StoryVisibility.private => ui.StoryVisibility.onlyMe,
+              StoryVisibility.selected => ui.StoryVisibility.selectedPeople,
+              StoryVisibility.family => ui.StoryVisibility.wholeFamily,
+            }
+          : null,
       durationSeconds: story.durationSeconds,
       positionSeconds: isThis ? player.position.inSeconds : null,
       heights: [
@@ -337,6 +402,7 @@ class _HomeViewState extends State<HomeView> {
     List<CardPerson> people,
   ) async {
     widget.onPreviewOpened?.call(via);
+    final keep = widget.keepOptions?.call(story);
     final action = await showStoryPreview(
       context,
       StoryPreviewData(
@@ -346,6 +412,12 @@ class _HomeViewState extends State<HomeView> {
             '${homeDuration(context, story.durationSeconds)}',
         title: story.title,
         people: people,
+        canKeep: keep?.keep ?? false,
+        canRemove: keep?.remove ?? false,
+        // A family share is a snapshot: the newcomer would not hear it.
+        canInviteToHear:
+            widget.canInviteToHear &&
+            story.visibility != StoryVisibility.family,
         isCreator:
             widget.currentUserId != null &&
             story.createdBy == widget.currentUserId,

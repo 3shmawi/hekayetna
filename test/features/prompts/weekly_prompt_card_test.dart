@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/features/family/data/demo_family_repository.dart';
+import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/prompts/data/prompt_library_loader.dart';
 import 'package:family_stories/features/prompts/data/saved_prompts_store.dart';
@@ -47,6 +49,7 @@ void main() {
     WidgetTester tester, {
     required DateTime today,
     bool flag = true,
+    DemoFamilyRepository? family,
   }) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
@@ -81,7 +84,9 @@ void main() {
           promptLibraryProvider.overrideWith((_) => lib),
           interviewPromptsEnabledProvider.overrideWith((_) async => flag),
           promptsClockProvider.overrideWithValue(() => today),
-          familyRepositoryProvider.overrideWithValue(DemoFamilyRepository()),
+          familyRepositoryProvider.overrideWithValue(
+            family ?? DemoFamilyRepository(),
+          ),
           storyRepositoryProvider.overrideWithValue(DemoStoryRepository()),
           settingsRepositoryProvider.overrideWithValue(
             SettingsRepository(prefs),
@@ -128,6 +133,15 @@ void main() {
     // The question names who to ask, like the Main artboard.
     expect(find.textContaining('Ask '), findsWidgets);
     expect(find.text(l10nEn.promptsWeekTitle), findsOneWidget);
+  });
+
+  testWidgets('never asks someone with only an exact date of passing', (
+    tester,
+  ) async {
+    await pump(tester, today: DateTime(2026, 11, 26), family: _AllPassed());
+    // Nobody left to ask: no card at all.
+    expect(find.byKey(const ValueKey('weekly-prompt')), findsNothing);
+    expect(find.textContaining('Ask '), findsNothing);
   });
 
   testWidgets('a different week shows a different question', (tester) async {
@@ -181,4 +195,20 @@ void main() {
     await pump(tester, flag: false, today: DateTime(2026, 11, 26));
     expect(events, isEmpty);
   });
+}
+
+/// Everyone has an exact date of passing and no approximate one.
+class _AllPassed extends DemoFamilyRepository {
+  @override
+  Future<Result<List<Person>>> listPersons(String spaceId) async {
+    final result = await super.listPersons(spaceId);
+    return Success([
+      for (final p in (result as Success<List<Person>>).value)
+        Person.fromJson({
+          ...p.toRow(),
+          'approx_death_date': null,
+          'death_date': '2021-02-28',
+        }),
+    ]);
+  }
 }

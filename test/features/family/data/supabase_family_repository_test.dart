@@ -228,6 +228,30 @@ void main() {
       expect(call.chain.first, 'eq(id,p1)');
       expect((call.args.single! as Map).containsKey('space_id'), isFalse);
     });
+    test('createPerson and updatePerson send the exact dates', () async {
+      world.responses['persons.insert'] = _person();
+      world.responses['persons.update'] = _person();
+      final dated = Person(
+        id: 'p1',
+        spaceId: 'sp',
+        fullName: 'Giddu',
+        createdBy: 'u1',
+        birthDate: DateTime.utc(1934, 3, 2),
+        deathDate: DateTime.utc(2021, 12, 31),
+        showMercyLine: false,
+      );
+
+      await repo.createPerson(dated);
+      await repo.updatePerson(dated);
+
+      for (final op in ['insert', 'update']) {
+        final values = world.on('persons', op).single.args.single! as Map;
+        expect(values['birth_date'], '1934-03-02', reason: op);
+        expect(values['death_date'], '2021-12-31', reason: op);
+        expect(values['show_mercy_line'], isFalse, reason: op);
+      }
+    });
+
     test('updatePerson failure', () async {
       world.responses['persons.update'] = _boom;
       expect(await repo.updatePerson(_newPerson), isA<Failed<Person>>());

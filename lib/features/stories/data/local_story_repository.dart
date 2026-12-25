@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:family_stories/core/local_db/local_store.dart';
+import 'package:family_stories/core/media/transfer_queue.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/sync/outbox_op.dart';
@@ -10,13 +11,18 @@ import 'package:family_stories/features/stories/data/story_repository.dart';
 
 /// Stories from the on-device database (spec 12). Reads never wait for the
 /// network once the first sync is done; edits show at once and are sent by
-/// the [SyncEngine]. Audio and new stories still go to [remote] directly
-/// (until spec 13).
+/// the [SyncEngine]. Audio and new stories saved from the form still go to
+/// [remote] directly; a story the [queue] is sending is changed there.
 class LocalStoryRepository implements StoryRepository {
-  LocalStoryRepository({required this.engine, required this.remote});
+  LocalStoryRepository({
+    required this.engine,
+    required this.remote,
+    this.queue,
+  });
 
   final SyncEngine engine;
   final StoryRepository remote;
+  final TransferQueue? queue;
 
   LocalStore get _store => engine.store;
 
@@ -48,6 +54,7 @@ class LocalStoryRepository implements StoryRepository {
 
   @override
   Future<Result<Story>> updateStory(Story story) => _local(() async {
+    if (await queue?.edit(story) ?? false) return story;
     final current = await _store.row(RowKind.story, story.id);
     if (current == null) throw const NotFoundFailure();
     await _store.change(
@@ -67,6 +74,7 @@ class LocalStoryRepository implements StoryRepository {
   /// Queues the delete; the audio file goes with it, after the row.
   @override
   Future<Result<void>> deleteStory(String storyId) => _local(() async {
+    if (await queue?.cancel(storyId) ?? false) return;
     final current = await _store.row(RowKind.story, storyId);
     if (current == null) return;
     await _store.change(

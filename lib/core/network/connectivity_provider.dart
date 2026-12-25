@@ -6,3 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final onlineProvider = StreamProvider<bool>(
   (ref) => ConnectivityStatus.onlineChanges,
 );
+
+/// Wi-Fi, mobile data or nothing; for downloads that may only use Wi-Fi.
+final connectionKindProvider = StreamProvider<ConnectionKind>(
+  (ref) => ConnectivityStatus.kindChanges,
+);

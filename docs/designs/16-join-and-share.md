@@ -1,6 +1,6 @@
 # Spec 16 · Join in one tap, share with care, find anything fast
 
-Status: ready for review · **needs owner decisions D1 (domain) and D2 (sign-in methods) before section 1/2 start**; section 3–4 can start anytime
+Status: sections 3 and 4 built; 1 and 2 wait for D1, D2 (flag `share_and_search`; not checked on a device)
 PR title: `feat: one-tap invite links, easier sign-in and faster search`
 Branch: `feat/16-join-and-share` · Depends on: 06 (merged), 12 · Flag: `join_links`
 
@@ -119,3 +119,41 @@ link|referrer|paste|code}, `join_completed`, `story_share_suggested`,
   `familystories://join/<code>` (works only when the app is installed).
 - **D2 Sign-in methods**: Apple + Google + email code (default proposal) ·
   keep email + password only.
+
+## Deviations (sections 3 and 4)
+
+- Flag `share_and_search`, not `join_links` (kept for section 1).
+- **Family-shared stories and new members.** A family share is a snapshot
+  (migration 0003): people who join later do not get it. The app's update
+  cannot add one person to a family story without changing who else hears it,
+  so such a story shows no card and has no **Invite someone to hear this**.
+  The house icon and "The whole family can hear this" mean the family at the
+  time of sharing. Owner decision: whether people who join later should be
+  offered older family stories.
+- "Join dates" come from `family_memberships.joined_at`, now read by the
+  member list (no migration).
+- Only an anniversary card outranks the "joined, share?" card; the memories
+  row stays under the people rail.
+- A person in search opens with `go`, so Back returns to the Family tab.
+- Chips and offline search already existed; search was not moved.
+- Share needs the server: it is not queued offline.
+
+## Copy for owner review
+
+| English | Arabic |
+|---|---|
+| Only you can hear this | إنت بس اللي تقدر تسمعها |
+| Chosen people can hear this | اللي إنت مختارهم بس يقدروا يسمعوها |
+| The whole family can hear this | العيلة كلها تقدر تسمعها |
+| Invite someone to hear this | اعزم حد يسمعها |
+| {gender, select, female{{name} joined. Let her hear “{title}”?} male{{name} joined. Let him hear “{title}”?} other{{name} joined. Let them hear “{title}”?}} | {gender, select, female{{name} انضمت للعيلة. تسمّعها «{title}»؟} male{{name} انضم للعيلة. تسمّعه «{title}»؟} other{{name} معانا دلوقتي. تشارك «{title}» مع {name}؟}} |
+| Share | شارك |
+| Not now | مش دلوقتي |
+| Shared with {name} | اتشاركت مع {name} |
+| Couldn't share it. Check your connection and try again. | ماعرفناش نشاركها. اتأكد من الإنترنت وجرّب تاني. |
+| You'll hear the stories people choose to share with you. Nothing you record is shared until you choose. | هتسمع الحكايات اللي العيلة تختار تشاركها معاك. وأي حاجة تسجّلها مش هتتشارك غير لما إنت تختار. |
+| People | الناس |
+| Stories | الحكايات |
+| Recent searches | دوّرت قبل كده على |
+| Clear | امسح |
+| Remove “{query}” | شيل «{query}» |

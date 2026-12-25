@@ -17,6 +17,10 @@ updates:
       # Needs Dart 3.14. Remove when .fvmrc moves to a Flutter that ships it.
       - dependency-name: very_good_analysis
         versions: ['>=11.1.0']
+      # 23.x needs AGP 9.1.1 and compileSdk 37. Remove when the Android
+      # project moves there.
+      - dependency-name: flutter_local_notifications
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /

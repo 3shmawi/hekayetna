@@ -1,6 +1,6 @@
 # Spec 13 · Send like WhatsApp: small files, background upload, never lost
 
-Status: ready for review (owner decisions D1–D3 below have defaults) · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
+Status: built 2026-12-24 behind `fast_send`, not yet checked on devices (see "Deviations"; D1–D3 use the defaults) · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
 PR title: `feat: send a story in one tap — it uploads in the background, five times smaller`
 Branch: `feat/13-fast-send` · Depends on: 12 · Flag: `fast_send` (dev/staging on)
 
@@ -181,3 +181,25 @@ bytes_bucket, compressed}, `story_send_failed` {stage, kind},
   you tap Done).
 - TUS resumable uploads for files over 6 MB, if AC-4 shows retries of
   whole files on weak networks.
+
+## Deviations
+
+- The story id is a random v4 kept with the job (one job per draft), not
+  derived from the audio's content; no SHA-256 is computed.
+- The row is saved by the queue itself, after the outbox drains, not as an
+  outbox operation.
+- After a background upload, iOS and Android insert the row when the app
+  next gets CPU time, not from the background.
+- Photos chosen in "Add more details" still upload online only, as before.
+- `background_downloader` 9.7.1 needs iOS 14, so the app's minimum iOS moved
+  from 13.0 to 14.0.
+- The waveform has 60 bars (the recorder's in-memory one had 64; the
+  database accepts up to 128).
+- The card states are on the new Home (`home_v2`) and the story page, not on
+  the old feed.
+- The design canvas was not opened; the screens follow this text and the
+  existing components. On iOS the *Waiting* icon is a slashed Wi-Fi
+  (`CupertinoIcons` has no slashed cloud).
+- AC-1, AC-2 and AC-4 were not measured on devices; neither native encoder
+  has been compiled or run.
+

@@ -67,8 +67,10 @@ class RecorderState {
 class RecorderTransitions {
   const RecorderTransitions._();
 
+  /// From `stopped` too: a finished take is safe in its draft and must never
+  /// block the next recording.
   static RecorderState start(RecorderState s, String draftId) {
-    if (s.status != RecorderStatus.idle && s.status != RecorderStatus.failed) {
+    if (s.canStop) {
       return s;
     }
     return RecorderState(status: RecorderStatus.recording, draftId: draftId);
@@ -129,6 +131,7 @@ abstract class RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
+    String? aboutPersonId,
   });
 
   /// Continues an interrupted draft: keeps its closed segments, appends a
@@ -144,4 +147,15 @@ abstract class RecorderService {
   Future<void> stop();
   Future<void> discard();
   Future<void> dispose();
+}
+
+extension RecorderRelease on RecorderService {
+  /// Call when [draftId] was saved or handed to the send queue: Record goes
+  /// back to its start instead of showing the finished take. Another take is
+  /// left alone.
+  Future<void> release(String draftId) async {
+    if (state.status == RecorderStatus.stopped && state.draftId == draftId) {
+      await discard();
+    }
+  }
 }

@@ -5,6 +5,7 @@ import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/demo_family_repository.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/presentation/join_screen.dart';
+import 'package:family_stories/features/stories/data/share_search_flag.dart';
 import 'package:family_stories/l10n/gen/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +70,32 @@ void main() {
           },
         );
       }
+    }
+  }
+
+  for (final locale in ['en', 'ar']) {
+    for (final care in [true, false]) {
+      testWidgets('$locale, flag $care: says what the newcomer will see', (
+        t,
+      ) async {
+        await t.pumpApp(
+          ProviderScope(
+            overrides: [
+              familyRepositoryProvider.overrideWithValue(_Preview('F', 3)),
+              shareAndSearchEnabledProvider.overrideWith((_) async => care),
+            ],
+            child: const JoinScreen(rawCode: '7K4QM9X'),
+          ),
+          locale: Locale(locale),
+        );
+        await t.pumpAndSettle();
+
+        expect(
+          find.text(lookupAppLocalizations(Locale(locale)).joinWhatYouSee),
+          care ? findsOneWidget : findsNothing,
+        );
+        await t.expectAccessible();
+      });
     }
   }
 

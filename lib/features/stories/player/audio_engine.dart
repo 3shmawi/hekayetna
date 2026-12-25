@@ -4,7 +4,8 @@ import 'package:just_audio/just_audio.dart';
 
 /// The slice of an audio player the controller needs. Tests use a fake.
 abstract class AudioEngine {
-  /// Loads [url] and seeks to [position] before any playback.
+  /// Loads [url] (or the file at that absolute path) and seeks to
+  /// [position] before any playback.
   Future<void> load(String url, {Duration position = Duration.zero});
   Future<void> play();
   Future<void> pause();
@@ -38,7 +39,11 @@ class JustAudioEngine implements AudioEngine {
 
   @override
   Future<void> load(String url, {Duration position = Duration.zero}) async {
-    await _player.setUrl(url, initialPosition: position);
+    if (url.startsWith('/')) {
+      await _player.setFilePath(url, initialPosition: position);
+    } else {
+      await _player.setUrl(url, initialPosition: position);
+    }
   }
 
   @override

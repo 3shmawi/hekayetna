@@ -52,6 +52,7 @@ class _Recorder implements RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
+    String? aboutPersonId,
   }) async => started.add((topic: topic, promptId: promptId));
   @override
   Future<void> pause({PauseReason reason = PauseReason.user}) async {}

@@ -7,12 +7,19 @@ also a deep link.
 |---|---|
 | `/` | Home |
 | `/settings` | Settings |
+| `/settings/storage` | Storage: space used, limit, automatic downloads. Takes no parameters; opens Settings while the `audio_cache` flag is off or nobody is signed in |
+| `/settings/export` | Download our stories (spec 18; signed-in only). Takes no parameters and starts nothing by itself; opens Settings while the `export_archive` flag is off |
+| `/settings/reminders` | Reminders (spec 15). Takes no parameters; opens Settings while the `memories` flag is off |
+| `/memories/<kind>/<id>` | Opened by a reminder (spec 15; signed-in only). `kind` is `anniversary`, `birthday`, `on_this_day`, `told_about_this_time`, `not_heard` or `question`; `id` is up to 64 of `A-Z a-z 0-9 _ -`. Opens the story, person or Record; anything unknown or not available, or the flag off, opens Home. Query text is ignored |
+| `/easy`, `/easy/listen`, `/easy/record` | Elder mode home, listen and record (spec 08; signed-in only). Take no parameters. While elder mode is on, every other link except sign-in, `/new-password` and `/welcome` lands on `/easy`; while it is off (or the `elder_mode` flag is), these open Home |
 | `/sign-in` | Sign in / create account (`?from=<path inside the app>`) |
 | `/account` | Account — signed-in only |
 | `/new-password` | Set a new password after a reset link — signed-in only |
 | `/welcome` | First-launch welcome (shown once instead of `/`) |
 | `/join/<code>` | Confirm joining a family (7-character short code or old UUID code); signed-in only |
 | `/family/invite` | Invite page: code, QR, share (signed-in only) |
+| `/record` | Record. `?about=<person id>` starts "a memory of" them (spec 09): used only while the `remembrance` flag is on and the id is a person of this family who has passed; anything else is ignored |
+| `/family/people/<id>` | A person (signed-in only). Someone who has passed gets the remembrance page while `remembrance` is on; `?view=details` (only that exact value) opens the plain page with photos and relationships |
 | `/stories/search` | Search stories (signed-in only). Opens over the tab bar; takes no parameters, any `?query` is ignored. Registered before `/stories/<id>` |
 | `/family/manage` | People & members: the directory list, add a person, remove members (signed-in only) |
 

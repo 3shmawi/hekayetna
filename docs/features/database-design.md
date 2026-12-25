@@ -26,6 +26,32 @@ The access tests are `supabase/tests/family_access.test.sql` and
   takes their access away; a family story that stays a family story keeps
   its original snapshot.
 
+## On the device (schema v3)
+
+The drift database (`lib/core/local_db/`) is not the server schema. Version 1
+(spec 12) has `local_rows`, `outbox_entries`, `sync_meta` and `listening`.
+Version 2 (spec 13) adds, with an upgrade that keeps version 1 data:
+
+| Table | One row per | Columns |
+|---|---|---|
+| `transfers` | story being sent | story_id (key), draft_id (unique), space_id, story (JSON), wav_path, file_path, content_type, bytes, storage_path, compressed, stage, attempts, next_try_at, last_error_kind, reuploaded, created_at, updated_at |
+| `audio_files` | audio file kept | story_id (key), path, bytes, source (`own`/`downloaded`), pinned, last_played_at, created_at |
+
+Version 3 (spec 14) adds `audio_pins`, emptied with the rest:
+
+| Table | One row per | Columns |
+|---|---|---|
+| `audio_pins` | thing to keep on the phone | scope (`story`/`person`/`all`), target_id (`''` for `all`), created_at; key (scope, target_id) |
+
+Whether a downloaded file is kept is computed from `audio_pins` alone;
+`audio_files.pinned` only marks the member's own recordings. `listening`
+now holds resume positions, and `sync_meta` keys `audio_skip:<story id>`
+mark stories the member removed, so they aren't downloaded again by
+themselves.
+
+Paths are relative to the app support directory (the iOS container moves
+between updates). No URL or token is stored. No server change.
+
 ## Entity map
 
 ```
@@ -137,11 +163,22 @@ app (delete-after-failed-insert) or by its owner, who can always see and
 delete their own objects while still a member. Two cases outlive that path:
 the app dies between upload and row insert, and the uploader is removed from
 the space before cleaning up (membership gates even the owner branch, so a
-removed member's orphans become unreachable). Before production, add a
-scheduled janitor: a security-definer function or dashboard SQL run by the
-space owner that deletes storage objects whose `{story|photo}` path segment
-has no matching row after a grace period (e.g. 24 hours). Until that exists,
-these objects consume storage but are readable by no one.
+removed member's orphans become unreachable). They use storage but nobody can
+read them.
+
+`0014_orphan_media.sql` finds them and **deletes nothing**. In the Supabase SQL
+editor (or with the service role; app users are refused):
+
+```sql
+select * from public.orphan_media_counts();  -- files and bytes per bucket
+select * from public.orphan_media();         -- the list
+```
+
+Listed: files older than 7 days (never under 24 hours) whose story, photo or
+person row is gone. Other files of an existing story, and paths that aren't
+ours, are left out. Removing them is the next step and waits for the owner to
+look at the counts: it can't be undone, and it must go through the Storage API
+(deleting `storage.objects` rows in SQL leaves the files behind).
 
 ## AI-ready extension points (not built)
 
@@ -170,3 +207,6 @@ with its people, a member's with their display name); and
 `sync_manifest(p_space)`, **security invoker**, so row-level security decides
 which `[id, updated_at]` pairs a phone gets. `authenticated` only.
 pgTAP: `supabase/tests/sync_manifest.test.sql`.
+`0013_person_dates.sql` (spec 09, additive): `persons.birth_date`,
+`death_date`, `show_mercy_line`, with the same row-level security as the rest
+of `persons`. pgTAP: `supabase/tests/person_dates.test.sql`.

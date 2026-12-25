@@ -42,7 +42,9 @@ class _Recorder implements RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
-  }) async {}
+    String? aboutPersonId,
+  }) async => started.add(draftId);
+  final started = <String>[];
   @override
   Future<void> pause({PauseReason reason = PauseReason.user}) async {}
   @override
@@ -85,6 +87,18 @@ void main() {
     expect(find.text(l10nEn.micPermissionTitle), findsOneWidget);
     expect(find.text(l10nEn.micPermissionBody), findsOneWidget);
     await t.expectAccessible();
+  });
+
+  testWidgets('Record works again after a finished take', (t) async {
+    await pumpRecord(t);
+    recorder.emit(
+      const RecorderState(status: RecorderStatus.stopped, draftId: 'old'),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byType(RecordButton));
+    await t.pumpAndSettle();
+    expect(recorder.started, hasLength(1));
+    expect(recorder.started.single, isNot('old'));
   });
 
   testWidgets('storage full is shown to the user', (t) async {

@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/audio_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
+import 'package:family_stories/core/media/audio_cache.dart';
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -82,9 +86,23 @@ final audioPlayerControllerProvider =
 class AudioPlayerController extends Notifier<PlayerState> {
   final _subs = <StreamSubscription<Object?>>[];
   DateTime? _urlFetchedAt;
+
+  /// Playing a file on the phone, which never expires.
+  var _local = false;
+
+  /// The story's local file failed: use the network.
+  var _skipLocal = false;
   String? _audioPath;
   var _refreshing = false;
   var _queue = <Story>[];
+
+  /// Where playing started from, for analytics.
+  var _from = 'other';
+
+  /// The last position written to the phone.
+  Duration _saved = Duration.zero;
+
+  static const Duration _saveEvery = Duration(seconds: 10);
 
   AudioEngine get _engine => ref.read(audioEngineProvider);
 
@@ -94,12 +112,15 @@ class AudioPlayerController extends Notifier<PlayerState> {
     _subs
       ..add(
         engine.positionStream.listen((p) {
-          if (state.storyId != null) state = state.copyWith(position: p);
+          if (state.storyId == null) return;
+          state = state.copyWith(position: p);
+          if ((p - _saved).abs() >= _saveEvery) savePosition();
         }),
       )
       ..add(
         engine.completed.listen((_) {
           if (state.storyId == null) return;
+          _finished(state.storyId!);
           state = state.copyWith(
             status: PlayerStatus.completed,
             position: state.duration,
@@ -116,32 +137,81 @@ class AudioPlayerController extends Notifier<PlayerState> {
     });
     // Stops on sign-out (and when the user changes).
     ref.listen(currentUserIdProvider, (prev, next) {
-      if (prev != next) unawaited(stop());
+      // Nothing is written: the database is no longer this member's.
+      if (prev != next) unawaited(stop(save: false));
     });
     return const PlayerState();
   }
 
+  /// Writes where the loaded story is, so it can be continued (spec 14).
+  void savePosition() {
+    final id = state.storyId;
+    final position = state.position;
+    if (id == null || position <= Duration.zero) return;
+    if (state.status
+        case PlayerStatus.idle ||
+            PlayerStatus.loading ||
+            PlayerStatus.completed) {
+      return;
+    }
+    final store = ref.read(listeningStoreProvider);
+    if (store == null) return;
+    _saved = position;
+    unawaited(_write(id, store.save(id, position)));
+  }
+
+  void _finished(String id) {
+    final store = ref.read(listeningStoreProvider);
+    if (store != null) unawaited(_write(id, store.finish(id)));
+  }
+
+  Future<void> _write(String id, Future<void> writing) async {
+    try {
+      await writing;
+      ref.invalidate(resumePositionProvider(id));
+    } on Object catch (error, stackTrace) {
+      unawaited(Monitoring.captureException(error, stackTrace));
+    }
+  }
+
   /// Starts [story], or toggles it when it is already the loaded one.
-  Future<void> playStory(Story story) async {
+  /// [at] starts somewhere else than the beginning ("Continue from").
+  Future<void> playStory(
+    Story story, {
+    String from = 'other',
+    Duration at = Duration.zero,
+  }) async {
     if (!_queue.any((q) => q.id == story.id)) _queue = [];
-    if (state.storyId == story.id && state.status != PlayerStatus.error) {
+    if (at == Duration.zero &&
+        state.storyId == story.id &&
+        state.status != PlayerStatus.error) {
       await toggle();
       return;
     }
+    savePosition();
+    _from = from;
+    _saved = at;
     state = PlayerState(
       storyId: story.id,
       title: story.title,
       status: PlayerStatus.loading,
       duration: Duration(seconds: story.durationSeconds),
+      position: at,
       speed: state.speed,
     );
     _audioPath = story.audioPath;
-    final loaded = await _load(Duration.zero);
+    _local = false;
+    _skipLocal = false;
+    final loaded = await _load(at);
     if (!loaded || state.storyId != story.id) return;
     await _engine.setSpeed(state.speed);
     state = state.copyWith(status: PlayerStatus.playing);
     _startPlayback(story.id);
-    unawaited(Analytics.capture('story_played'));
+    unawaited(
+      ref.read(audioLibraryProvider) == null
+          ? Analytics.capture('story_played')
+          : Analytics.capture('story_played', {'from': _from, 'local': _local}),
+    );
   }
 
   /// The stories queued by [playQueue], in order.
@@ -154,9 +224,10 @@ class AudioPlayerController extends Notifier<PlayerState> {
   bool get hasPrevious => _queueIndex > 0;
 
   /// Plays [stories] one after another, starting at the first.
-  Future<void> playQueue(List<Story> stories) async {
+  Future<void> playQueue(List<Story> stories, {String from = 'other'}) async {
     if (stories.isEmpty) return;
     _queue = List.of(stories);
+    _from = from;
     await _playFresh(stories.first);
   }
 
@@ -170,8 +241,9 @@ class AudioPlayerController extends Notifier<PlayerState> {
 
   /// Starts [story] from the beginning even if it is the loaded one.
   Future<void> _playFresh(Story story) async {
+    savePosition();
     if (state.storyId == story.id) state = const PlayerState();
-    await playStory(story);
+    await playStory(story, from: _from);
   }
 
   Future<void> toggle() async {
@@ -180,6 +252,7 @@ class AudioPlayerController extends Notifier<PlayerState> {
       case PlayerStatus.playing:
         await _engine.pause();
         state = state.copyWith(status: PlayerStatus.paused);
+        savePosition();
       case PlayerStatus.paused:
         await _resume(state.position);
       case PlayerStatus.completed:
@@ -208,12 +281,14 @@ class AudioPlayerController extends Notifier<PlayerState> {
     if (state.storyId != null) await _engine.setSpeed(speed);
   }
 
-  Future<void> stop() async {
+  Future<void> stop({bool save = true}) async {
     _queue = [];
     if (state.storyId == null) return;
+    if (save) savePosition();
     state = PlayerState(speed: state.speed);
     _audioPath = null;
     _urlFetchedAt = null;
+    _local = false;
     await _engine.stop();
   }
 
@@ -252,13 +327,51 @@ class AudioPlayerController extends Notifier<PlayerState> {
   }
 
   bool get _urlExpired {
+    if (_local) return false;
     final at = _urlFetchedAt;
     return at == null ||
         ref.read(playerClockProvider)().difference(at) >= signedUrlLifetime;
   }
 
-  /// Fetches a fresh signed URL and loads it at [position].
+  /// Loads the file on the phone when there is one (spec 13).
+  Future<bool> _loadLocal(Duration position) async {
+    _local = false;
+    final cache = ref.read(audioCacheProvider);
+    final id = state.storyId;
+    if (cache == null || id == null || _skipLocal) return false;
+    try {
+      final file =
+          await cache.localPath(id) ??
+          await ref.read(transferQueueProvider)?.previewPath(id);
+      if (file == null) return false;
+      await _engine.load(file, position: position);
+      _local = true;
+      unawaited(cache.touch(id));
+      return true;
+    } on Object catch (error, stackTrace) {
+      unawaited(Monitoring.captureException(error, stackTrace));
+      await _dropLocal(id);
+      return false;
+    }
+  }
+
+  /// A downloaded copy that doesn't play is deleted. Our own recording is
+  /// never removed: it may be the only copy.
+  Future<void> _dropLocal(String storyId) async {
+    _skipLocal = true;
+    final cache = ref.read(audioCacheProvider);
+    if ((await cache?.entry(storyId))?.source == AudioCache.downloaded) {
+      await cache?.remove(storyId);
+    }
+  }
+
+  /// Loads the file on the phone, or a fresh signed URL, at [position].
   Future<bool> _load(Duration position) async {
+    if (await _loadLocal(position)) {
+      final d = _engine.duration;
+      if (d != null) state = state.copyWith(duration: d);
+      return true;
+    }
     final path = _audioPath;
     if (path == null) return false;
     final urlResult = await ref
@@ -284,6 +397,10 @@ class AudioPlayerController extends Notifier<PlayerState> {
         }
         final d = _engine.duration;
         if (d != null) state = state.copyWith(duration: d);
+        // Streaming now; the next play is from the phone.
+        final library = ref.read(audioLibraryProvider);
+        final id = state.storyId;
+        if (library != null && id != null) unawaited(library.ensure(id));
         return true;
     }
   }
@@ -296,6 +413,7 @@ class AudioPlayerController extends Notifier<PlayerState> {
     try {
       final position = _engine.position;
       final wasPlaying = state.status == PlayerStatus.playing;
+      if (_local) await _dropLocal(state.storyId!);
       final ok = await _load(position);
       if (!ok) return;
       await _engine.setSpeed(state.speed);

@@ -34,3 +34,8 @@ Start with [`../CLAUDE.md`](../CLAUDE.md) (rules + stack), then:
 - [Onboarding](features/onboarding.md)
 - [Recording that survives anything](features/recording.md)
 - [Search stories](features/search.md)
+- [Invite and share with care](features/invite.md)
+- [Remembrance (family who passed)](features/remembrance.md)
+- [Elder mode](features/elder_mode.md)
+- [Memories and gentle reminders](features/memories.md)
+- [Download our stories](features/export.md)

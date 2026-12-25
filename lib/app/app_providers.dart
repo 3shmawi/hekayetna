@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/auth/auth.dart';
 import 'package:family_stories/core/backend/backend.dart';
 import 'package:family_stories/core/device/screen_awake.dart';
@@ -90,7 +91,11 @@ final storyRepositoryProvider = Provider<StoryRepository>((ref) {
   final remote = ref.watch(remoteStoryRepositoryProvider);
   final engine = ref.watch(syncEngineProvider);
   if (engine == null) return remote;
-  return LocalStoryRepository(engine: engine, remote: remote);
+  return LocalStoryRepository(
+    engine: engine,
+    remote: remote,
+    queue: ref.watch(transferQueueProvider),
+  );
 });
 
 final recorderServiceProvider = Provider<RecorderService>((ref) {

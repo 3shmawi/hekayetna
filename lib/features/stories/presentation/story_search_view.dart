@@ -5,6 +5,7 @@ import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
+import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_search.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
@@ -36,6 +37,14 @@ class StorySearchView extends StatelessWidget {
     this.playingStoryId,
     this.loadingStoryId,
     this.onRetry,
+    this.grouped = false,
+    this.people = const [],
+    this.onOpenPerson,
+    this.recents = const [],
+    this.onRecent,
+    this.onRemoveRecent,
+    this.onClearRecents,
+    this.onSubmitted,
     super.key,
   });
 
@@ -62,6 +71,20 @@ class StorySearchView extends StatelessWidget {
   final String? playingStoryId;
   final String? loadingStoryId;
   final VoidCallback? onRetry;
+
+  /// Spec 16: "People" and "Stories" sections and recent searches.
+  final bool grouped;
+
+  /// The people matching [query] by name.
+  final List<Person> people;
+  final ValueChanged<Person>? onOpenPerson;
+
+  /// Newest first; shown before anything is searched.
+  final List<String> recents;
+  final ValueChanged<String>? onRecent;
+  final ValueChanged<String>? onRemoveRecent;
+  final VoidCallback? onClearRecents;
+  final ValueChanged<String>? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +113,7 @@ class StorySearchView extends StatelessWidget {
                 autocorrect: false,
                 enableSuggestions: false,
                 onChanged: onChanged,
+                onSubmitted: onSubmitted,
                 trailing: value.text.isEmpty
                     ? null
                     : AppIconButton(
@@ -131,27 +155,25 @@ class StorySearchView extends StatelessWidget {
   Widget _found(BuildContext context, List<Story> found) {
     final s = context.l10n;
     final noQuery = normalizeForSearch(query).isEmpty;
-    if (noQuery && selection.isAll) {
-      return Padding(
-        padding: EdgeInsetsDirectional.symmetric(horizontal: AppDimens.lg),
-        child: Align(
-          alignment: AlignmentDirectional.topStart,
-          child: Text(
-            s.searchHelper,
-            key: const Key('search_helper'),
-            style: AppTextStyles.body.copyWith(color: context.hk.inkSoft),
-          ),
-        ),
-      );
-    }
-    if (found.isEmpty) {
+    if (noQuery && selection.isAll) return _start(context);
+    final persons = grouped && !noQuery ? people : const <Person>[];
+    if (found.isEmpty && persons.isEmpty) {
       return EmptyView(
         title: s.searchNoResultsTitle,
         message: noQuery ? s.searchHelper : s.searchNoResults(_shown(query)),
         icon: AdaptiveIcons.search(context),
       );
     }
-    return ListView(
+    final head = <Widget>[
+      if (persons.isNotEmpty) ...[
+        _header(s.searchPeople),
+        for (final person in persons) _person(context, person),
+        SizedBox(height: AppDimens.lg),
+      ],
+      if (grouped && found.isNotEmpty) _header(s.stories),
+    ];
+    // Built lazily: a large family's list stays fast.
+    return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsetsDirectional.fromSTEB(
         AppDimens.lg,
@@ -159,9 +181,14 @@ class StorySearchView extends StatelessWidget {
         AppDimens.lg,
         AppDimens.lg,
       ),
-      children: [
-        for (final (i, story) in found.indexed) ...[
-          FadeSlideIn(
+      itemCount: head.length + found.length,
+      itemBuilder: (context, index) {
+        if (index < head.length) return head[index];
+        final i = index - head.length;
+        final story = found[i];
+        return Padding(
+          padding: EdgeInsetsDirectional.only(bottom: AppDimens.lg),
+          child: FadeSlideIn(
             index: i,
             child: StoryCard(
               title: story.title,
@@ -178,11 +205,122 @@ class StorySearchView extends StatelessWidget {
               onPlay: () => onPlay(story),
             ),
           ),
-          SizedBox(height: AppDimens.lg),
-        ],
+        );
+      },
+    );
+  }
+
+  /// Nothing searched yet: the hint, and the recent searches.
+  Widget _start(BuildContext context) {
+    final s = context.l10n;
+    final helper = Text(
+      s.searchHelper,
+      key: const Key('search_helper'),
+      style: AppTextStyles.body.copyWith(color: context.hk.inkSoft),
+    );
+    final padding = EdgeInsetsDirectional.symmetric(horizontal: AppDimens.lg);
+    if (!grouped || recents.isEmpty) {
+      return Padding(
+        padding: padding,
+        child: Align(alignment: AlignmentDirectional.topStart, child: helper),
+      );
+    }
+    return ListView(
+      padding: padding,
+      children: [
+        helper,
+        SizedBox(height: AppDimens.lg),
+        Row(
+          children: [
+            Expanded(child: _header(s.searchRecent)),
+            AppButton.text(
+              key: const Key('search_recent_clear'),
+              label: s.searchRecentClear,
+              onPressed: onClearRecents,
+            ),
+          ],
+        ),
+        for (final recent in recents) _recent(context, recent),
+        SizedBox(height: AppDimens.lg),
       ],
     );
   }
+
+  Widget _header(String title) => Padding(
+    padding: EdgeInsetsDirectional.only(bottom: AppDimens.sm),
+    child: Semantics(header: true, child: AppSectionLabel(title)),
+  );
+
+  Widget _person(BuildContext context, Person person) => _row(
+    context,
+    key: Key('search_person_${person.id}'),
+    label: person.fullName,
+    leading: ExcludeSemantics(child: PersonAvatar(name: person.fullName)),
+    onTap: () => onOpenPerson?.call(person),
+  );
+
+  Widget _recent(BuildContext context, String recent) => Row(
+    children: [
+      Expanded(
+        child: _row(
+          context,
+          key: Key('search_recent_$recent'),
+          label: recent,
+          leading: Icon(
+            AdaptiveIcons.search(context),
+            size: AppDimens.iconSm,
+            color: context.hk.inkSoft,
+          ),
+          onTap: () => onRecent?.call(recent),
+        ),
+      ),
+      AppIconButton(
+        key: Key('search_recent_remove_$recent'),
+        icon: AdaptiveIcons.close(context),
+        tooltip: context.l10n.searchRecentRemove(recent),
+        onPressed: () => onRemoveRecent?.call(recent),
+      ),
+    ],
+  );
+
+  Widget _row(
+    BuildContext context, {
+    required Key key,
+    required String label,
+    required Widget leading,
+    required VoidCallback onTap,
+  }) => Semantics(
+    key: key,
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: AppPressable(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: AppDimens.menuRow),
+        child: Padding(
+          padding: EdgeInsetsDirectional.symmetric(vertical: AppDimens.xs),
+          child: Row(
+            children: [
+              leading,
+              SizedBox(width: AppDimens.md),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// The query as typed, trimmed and cut so a pasted wall of text cannot
   /// fill the empty state.

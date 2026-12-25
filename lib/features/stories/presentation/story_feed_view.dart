@@ -32,6 +32,7 @@ class StoryFeedView extends StatelessWidget {
     this.onSearch,
     this.onRetry,
     this.questionSlot,
+    this.anniversarySlot,
     super.key,
   });
 
@@ -55,6 +56,9 @@ class StoryFeedView extends StatelessWidget {
   final VoidCallback? onAccount;
   final VoidCallback? onSearch;
   final VoidCallback? onRetry;
+
+  /// The anniversary cards (spec 09), above everything else in the list.
+  final Widget? anniversarySlot;
 
   /// Spec 07 fills this with the question-of-the-week card.
   final Widget? questionSlot;
@@ -141,6 +145,8 @@ class StoryFeedView extends StatelessWidget {
           AppDimens.lg,
         ),
         children: [
+          ?anniversarySlot,
+          if (anniversarySlot != null) SizedBox(height: AppDimens.lg),
           ?questionSlot,
           if (questionSlot != null) SizedBox(height: AppDimens.lg),
           Padding(

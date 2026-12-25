@@ -204,16 +204,7 @@ class _ContinueRecordingScreenState
     // A finished draft is already complete: keep it as it is.
     if (draft != null && draft.status != DraftStatus.finished) {
       await store.save(
-        StoryDraft(
-          id: draft.id,
-          segments: draft.segments,
-          status: DraftStatus.finished,
-          narratorPersonId: draft.narratorPersonId,
-          topic: draft.topic,
-          promptId: draft.promptId,
-          createdAt: draft.createdAt,
-          updatedAt: DateTime.now(),
-        ),
+        draft.copyWith(status: DraftStatus.finished, updatedAt: DateTime.now()),
       );
     }
     if (!mounted) return;

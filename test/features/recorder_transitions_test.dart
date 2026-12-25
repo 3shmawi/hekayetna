@@ -46,6 +46,15 @@ void main() {
     expect(again.draftId, 'd1');
   });
 
+  test('a finished take does not block the next recording', () {
+    final done = RecorderTransitions.stop(
+      RecorderTransitions.start(idle, 'd1'),
+    );
+    final next = RecorderTransitions.start(done, 'd2');
+    expect(next.status, RecorderStatus.recording);
+    expect(next.draftId, 'd2');
+  });
+
   test('discard always returns to idle', () {
     final rec = RecorderTransitions.start(idle, 'd1');
     expect(RecorderTransitions.discard(rec).status, RecorderStatus.idle);

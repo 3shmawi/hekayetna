@@ -6,6 +6,7 @@ import 'package:family_stories/core/privacy/consent_sheet.dart';
 import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/features/elder/data/elder_mode.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_screen.dart';
 import 'package:flutter/widgets.dart';
@@ -69,6 +70,9 @@ class _LaunchRecoveryListenerState
     if (_done || _checking || !mounted) return;
     final path = widget.router.routerDelegate.currentConfiguration.uri.path;
     if (path != AppRoutes.home) return;
+    // An elder is never stopped by the continue screen; the draft is offered
+    // once elder mode is off.
+    if (ElderMode.active.value) return;
     if (ConsentListener.isNeeded &&
         Consent.analytics.value == ConsentChoice.unknown) {
       return;

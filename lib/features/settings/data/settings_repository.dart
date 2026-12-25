@@ -1,3 +1,5 @@
+import 'package:family_stories/core/media/download_plan.dart';
+import 'package:family_stories/core/notifications/reminder_planner.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,14 @@ class SettingsRepository {
   static const _themeModeKey = 'settings.theme_mode';
   static const _narratorKey = 'settings.last_narrator_id';
   static const _promptsKey = 'settings.show_prompts';
+  static const _limitKey = 'settings.storage_limit';
+  static const _downloadKey = 'settings.download_policy';
+  static const _remindersKey = 'settings.reminders_on';
+  static const _kindsOffKey = 'settings.reminder_kinds_off';
+  static const _timeKey = 'settings.reminder_minutes';
+  static const _namesKey = 'settings.reminder_names';
+  static const elderPersonKey = 'elder_mode_person_id';
+  static const elderSetByKey = 'elder_mode_set_by_name';
 
   AppSettings load() {
     final languageCode = _prefs.getString(_localeKey);
@@ -22,7 +32,29 @@ class SettingsRepository {
           ThemeMode.values.asNameMap()[themeModeName] ?? ThemeMode.system,
       lastNarratorId: _prefs.getString(_narratorKey),
       showPrompts: _prefs.getBool(_promptsKey) ?? true,
+      storageLimit:
+          StorageLimit.values.asNameMap()[_prefs.getString(_limitKey)] ??
+          StorageLimit.gb1,
+      downloadPolicy:
+          DownloadPolicy.values.asNameMap()[_prefs.getString(_downloadKey)] ??
+          DownloadPolicy.wifi,
+      elderPersonId: _prefs.getString(elderPersonKey),
+      elderSetByName: _prefs.getString(elderSetByKey),
+      remindersOn: _prefs.getBool(_remindersKey) ?? true,
+      reminderKindsOff: {...?_prefs.getStringList(_kindsOffKey)},
+      reminderMinutes: allowedReminderMinutes(
+        _prefs.getInt(_timeKey) ?? kDefaultReminderMinutes,
+      ),
+      reminderNames: _prefs.getBool(_namesKey) ?? false,
     );
+  }
+
+  Future<void> _setOrRemove(String key, String? value) async {
+    if (value == null) {
+      await _prefs.remove(key);
+    } else {
+      await _prefs.setString(key, value);
+    }
   }
 
   Future<void> save(AppSettings settings) async {
@@ -40,5 +72,13 @@ class SettingsRepository {
       await _prefs.setString(_narratorKey, narrator);
     }
     await _prefs.setBool(_promptsKey, settings.showPrompts);
+    await _prefs.setString(_limitKey, settings.storageLimit.name);
+    await _prefs.setString(_downloadKey, settings.downloadPolicy.name);
+    await _setOrRemove(elderPersonKey, settings.elderPersonId);
+    await _setOrRemove(elderSetByKey, settings.elderSetByName);
+    await _prefs.setBool(_remindersKey, settings.remindersOn);
+    await _prefs.setStringList(_kindsOffKey, [...settings.reminderKindsOff]);
+    await _prefs.setInt(_timeKey, settings.reminderMinutes);
+    await _prefs.setBool(_namesKey, settings.reminderNames);
   }
 }

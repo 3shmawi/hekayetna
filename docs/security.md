@@ -109,7 +109,7 @@ Built (spec 12):
   returned to this member (family name and invite codes, members, people,
   relationships, stories and their recipients, photo details), the outbox of
   unsent changes and listening positions. No tokens: the session stays with
-  the Supabase client. No audio yet.
+  the Supabase client. Audio is in separate files (specs 13 and 14).
 - **Whose it is**: bound to one member. Another member signing in wipes it
   before anything is read; leaving or being removed from the family empties
   it at the next sync.
@@ -124,11 +124,70 @@ Built (spec 12):
 - **Access loss**: the manifest sync deletes rows the server no longer
   returns. A revoked share disappears at the next sync.
 
-Planned (specs 13–18): audio files in `audio/` removed with their rows,
-pending transfers and notifications cleared on sign-out.
+Built (spec 13, flag `fast_send`):
 
-- **Uploads** use signed upload URLs created by the signed-in user (storage
-  insert policies apply); the URL is never logged or sent to analytics.
+- **Audio files** in `<app support>/audio/`: the member's own sent
+  recordings, kept after sending. Removed with their story row, and all of
+  them on sign-out, account deletion, another member signing in or loss of
+  the family. Excluded from backups (iOS `isExcludedFromBackup`, Android
+  both XML files). The send jobs are two more tables in the database above.
+  Drafts stay on the phone on sign-out, as before.
+- **Signed upload URLs** are created by the signed-in user, so the storage
+  insert policies apply. A new one for every attempt. The URL carries a
+  token: the app never logs it, stores it, or puts it in analytics or
+  monitoring, and it does not switch on `background_downloader`'s task
+  database (`trackTasks`).
+- **The uploader's native store does hold the URL** while an upload runs:
+  Android keeps the task in `databases/com.bbflight.background_downloader.db`
+  (excluded from backups) and iOS in the URLSession task and Application
+  Support. Android removes the entry when the task ends; a final update the
+  app has not collected yet keeps the task until the next start. The token
+  is good for one object path and expires after two hours.
+- **New Android components** come with the package: a job service that only
+  the system can bind (`BIND_JOB_SERVICE`), and a receiver and provider
+  that are not exported.
+
+Built (spec 14, flag `audio_cache`):
+
+- **Downloaded stories** are files in the same `<app support>/audio/`
+  directory: in the app sandbox, excluded from backups, iOS file protection
+  `completeUntilFirstUserAuthentication`, not separately encrypted.
+- **Only what the member may hear**: a file is registered only if its story
+  row is still on the phone, checked in the same database transaction. A
+  story that leaves the phone (revoked, deleted, other family) takes its
+  file with it and cancels its download; sign-out cancels all of them and
+  deletes the folder. A revoked share keeps playing from the phone until
+  the next sync, which is longer than a signed URL's 15 minutes.
+- **Signed download URLs** (15 minutes) are asked for right before each
+  download. The app never logs, stores or reports them. As for uploads,
+  `background_downloader`'s native store holds the URL while the task runs,
+  and its task database stays off.
+- Story ids name files only when they are plain (`[A-Za-z0-9_-]`); the file
+  extension is taken from the path only if it is plain too.
+
+Reminders (spec 15) are scheduled on the phone and all cancelled on sign-out,
+account deletion, switching them off and elder mode. Android permissions used:
+`POST_NOTIFICATIONS` (already in the manifest, asked at run time) and
+`RECEIVE_BOOT_COMPLETED`; no exact-alarm permission; both plugin receivers are
+`exported="false"` (tested).
+
+Built (spec 18, flag `export_archive`, [export.md](features/export.md)):
+
+- **The export is a plain ZIP**: every recording the member can hear, titles,
+  descriptions, people and display names. It is not encrypted. Once shared it
+  has **left the app's protection**: row level security, sign-out, revoking a
+  share and account deletion no longer reach it. The page says so.
+- It holds no user ids, emails, storage paths, signed URLs, invite codes or
+  tokens (tested). Download URLs are never stored, logged or reported; errors
+  from the download and the ZIP are not sent to monitoring as they are,
+  because their text can hold a URL or a title.
+- The app's copy stays in the cache directory (never backed up) and is
+  removed as described in export.md, always at sign-out and account deletion.
+  Android's share sheet makes a second copy in `cache/share_plus/`, removed
+  the same way.
+
+Planned (specs 17–18):
+
 - **Notifications** show no names or titles on the lock screen unless the
   user turns names on (spec 15 D1); push payloads carry ids only (spec 17).
 - **Push secrets** (Firebase service account) live only in Supabase

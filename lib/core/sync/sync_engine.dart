@@ -59,6 +59,11 @@ class SyncEngine {
   /// Changes the server just refused, to tell the user once.
   Stream<OutboxOp> get refused => _refused.stream;
 
+  final _completed = StreamController<void>.broadcast();
+
+  /// A run that succeeded just ended.
+  Stream<void> get completed => _completed.stream;
+
   Future<AppFailure?>? _running;
   Future<AppFailure?>? _next;
   Timer? _retry;
@@ -97,6 +102,7 @@ class SyncEngine {
     _retry?.cancel();
     await _running;
     await _refused.close();
+    await _completed.close();
   }
 
   /// Puts a refused change back in the queue as a new change on top of the
@@ -142,6 +148,7 @@ class SyncEngine {
       _ => SyncPhase.failed,
     });
     await _scheduleRetry();
+    if (failure == null && !_disposed) _completed.add(null);
     return failure;
   }
 

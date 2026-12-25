@@ -13,6 +13,10 @@ const kStoryTopics = <String>[
   'lessons_for_future',
 ];
 
+/// The topic "Add a memory" pre-fills (spec 09 asks for "memories", which is
+/// not a topic; this is the closest neutral one).
+const kMemoryTopic = 'life_events';
+
 String topicLabel(AppLocalizations l10n, String topic) => switch (topic) {
   'childhood_first_home' => l10n.topic_childhood_first_home,
   'parents_grandparents' => l10n.topic_parents_grandparents,

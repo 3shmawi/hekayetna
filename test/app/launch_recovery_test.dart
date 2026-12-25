@@ -9,9 +9,11 @@ import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/features/elder/data/elder_mode.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
+import 'package:family_stories/features/recording/presentation/continue_recording_screen.dart';
 import 'package:family_stories/features/recording/presentation/launch_recovery_listener.dart';
 import 'package:family_stories/features/recording/presentation/record_page.dart';
 import 'package:family_stories/features/recording/presentation/save_story_page.dart';
@@ -51,6 +53,7 @@ class _Recorder implements RecorderService {
     String? narratorPersonId,
     String? topic,
     String? promptId,
+    String? aboutPersonId,
   }) async {}
   @override
   Future<void> pause({PauseReason reason = PauseReason.user}) async {}
@@ -141,6 +144,25 @@ void main() {
   }
 
   final title = l10nEn.resumeTitleNoNarrator;
+
+  testWidgets('elder mode: an interrupted take does not open a sheet', (
+    t,
+  ) async {
+    ElderMode.active.value = true;
+    addTearDown(() => ElderMode.active.value = false);
+    await pumpApp(t, drafts: [_draft(DraftStatus.interrupted)]);
+
+    expect(find.text(title), findsNothing);
+    expect(find.byType(ContinueRecordingScreen), findsNothing);
+
+    // Turned off again: the draft is offered on the next visit home.
+    ElderMode.active.value = false;
+    appRouter.go('/family');
+    await t.pumpAndSettle();
+    appRouter.go('/stories');
+    await t.pumpAndSettle();
+    expect(find.text(title), findsOneWidget);
+  });
 
   testWidgets('opens as a bottom sheet over the feed, once per launch', (
     t,

@@ -212,6 +212,10 @@ class DemoFamilyRepository implements FamilyRepository {
       approxDeathDate: person.approxDeathDate,
       bio: person.bio,
       createdBy: person.createdBy,
+      gender: person.gender,
+      birthDate: person.birthDate,
+      deathDate: person.deathDate,
+      showMercyLine: person.showMercyLine,
     );
     _persons.add(p);
     return p;

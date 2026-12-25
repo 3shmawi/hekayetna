@@ -176,7 +176,10 @@ void main() {
     final row = personRow('p')
       ..['gender'] = 'female'
       ..['bio'] = 'b'
-      ..['linked_user_id'] = 'u';
+      ..['linked_user_id'] = 'u'
+      ..['birth_date'] = '1934-03-01'
+      ..['death_date'] = '2021-02-28'
+      ..['show_mercy_line'] = false;
 
     expect(Person.fromJson(row).toRow(), row);
   });

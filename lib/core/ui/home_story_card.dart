@@ -32,8 +32,15 @@ class HomeStoryCard extends StatefulWidget {
     this.isPlaying = false,
     this.isLoading = false,
     this.onExpandedChanged,
+    this.sending,
+    this.onPhone = false,
+    this.audience,
     super.key,
   });
+
+  /// Who can hear it, as a small icon after [subtitle]; only set on the
+  /// member's own stories (spec 16).
+  final StoryVisibility? audience;
 
   final String title;
   final String narratorName;
@@ -58,6 +65,12 @@ class HomeStoryCard extends StatefulWidget {
   final VoidCallback onMore;
   final VoidCallback onLongPress;
   final ValueChanged<bool>? onExpandedChanged;
+
+  /// Set while the story is being sent (spec 13).
+  final CardSending? sending;
+
+  /// Its audio is on this phone (spec 14).
+  final bool onPhone;
 
   @override
   State<HomeStoryCard> createState() => _HomeStoryCardState();
@@ -198,7 +211,14 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
           isPlaying: widget.isPlaying,
           isLoading: widget.isLoading,
           onPlay: widget.onPlay,
+          showRing: widget.sending?.hasRing ?? false,
+          ring: widget.sending?.ring,
+          onPhone: widget.onPhone,
         ),
+        if (widget.sending case final sending?) ...[
+          SizedBox(height: AppDimens.cardGap),
+          SendingLine(sending: sending),
+        ],
         if (widget.people.isNotEmpty) ...[
           if (!button) SizedBox(height: AppDimens.cardGap),
           _grow(
@@ -243,7 +263,6 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
   }
 
   Widget _topRow(BuildContext context, bool arabic, TextStyle nameStyle) {
-    final hk = context.hk;
     return Row(
       children: [
         SizedBox(
@@ -262,18 +281,52 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
                 overflow: TextOverflow.ellipsis,
                 style: nameStyle,
               ),
-              Text(
-                widget.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.homeSmall(
-                  arabic: arabic,
-                ).copyWith(color: hk.inkSoft),
-              ),
+              _subtitle(context, arabic),
             ],
           ),
         ),
         SizedBox(width: AppDimens.cardMoreReserve),
+      ],
+    );
+  }
+
+  Widget _subtitle(BuildContext context, bool arabic) {
+    final color = context.hk.inkSoft;
+    final text = Text(
+      widget.subtitle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTextStyles.homeSmall(arabic: arabic).copyWith(color: color),
+    );
+    final audience = widget.audience;
+    if (audience == null) return text;
+    final s = context.l10n;
+    final (icon, label) = switch (audience) {
+      StoryVisibility.onlyMe => (
+        AdaptiveIcons.lock(context),
+        s.audienceOnlyYou,
+      ),
+      StoryVisibility.selectedPeople => (
+        AdaptiveIcons.chosenPeople(context),
+        s.audienceChosen,
+      ),
+      StoryVisibility.wholeFamily => (
+        AdaptiveIcons.house(context),
+        s.audienceFamily,
+      ),
+    };
+    return Row(
+      children: [
+        Flexible(child: text),
+        SizedBox(width: AppDimens.xs),
+        // Scales with the text; smaller than its line, so no shift.
+        Icon(
+          icon,
+          key: Key('card_audience_${audience.name}'),
+          size: MediaQuery.textScalerOf(context).scale(AppDimens.iconAudience),
+          color: color,
+          semanticLabel: label,
+        ),
       ],
     );
   }

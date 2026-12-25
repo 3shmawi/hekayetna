@@ -184,6 +184,23 @@ void main() {
       expect(values.containsKey('linked_user_id'), isFalse);
     });
 
+    test(
+      'personCreate sends the dates; old queued ones keep the line on',
+      () async {
+        await remote.push(
+          _op(OpType.personCreate, RowKind.person, {
+            ...personRow('p1'),
+            'death_date': '2021-12-24',
+          }),
+        );
+
+        final values = world.on('persons', 'insert').single.args.single! as Map;
+        expect(values['death_date'], '2021-12-24');
+        expect(values['birth_date'], isNull);
+        expect(values['show_mercy_line'], isTrue);
+      },
+    );
+
     test('an insert that already arrived succeeds', () async {
       world.responses['persons.insert'] = const PostgrestException(
         message: 'duplicate',

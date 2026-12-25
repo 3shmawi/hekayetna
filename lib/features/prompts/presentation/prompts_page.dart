@@ -7,6 +7,7 @@ import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/domain/remembrance.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/prompts/data/prompt_library_loader.dart';
 import 'package:family_stories/features/prompts/domain/interview_prompt.dart';
@@ -53,7 +54,7 @@ class _PromptsPageState extends ConsumerState<PromptsPage> {
   List<AskablePerson> _askable(List<Person> persons, List<Story> stories) {
     return orderAsking([
       for (final p in persons)
-        if (p.approxDeathDate == null)
+        if (!isRemembered(p))
           AskablePerson(
             id: p.id,
             name: p.fullName,

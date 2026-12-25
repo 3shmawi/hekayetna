@@ -32,6 +32,9 @@ class StoryView extends StatelessWidget {
     this.people = const [],
     this.photos,
     this.onPersonTap,
+    this.sending,
+    this.resumeFrom,
+    this.onContinue,
     super.key,
   });
 
@@ -55,6 +58,14 @@ class StoryView extends StatelessWidget {
   final VoidCallback onSpeed;
   final ValueChanged<StoryMenuAction> onMenu;
   final ValueChanged<Person>? onPersonTap;
+
+  /// Set while the story is being sent (spec 13).
+  final CardSending? sending;
+
+  /// Where the member stopped last time (spec 14); offered while the player
+  /// is not on this story.
+  final Duration? resumeFrom;
+  final VoidCallback? onContinue;
 
   bool get _mine => player.storyId == story.id;
 
@@ -129,6 +140,10 @@ class StoryView extends StatelessWidget {
               ),
             ),
           ],
+          if (sending case final sending?) ...[
+            SizedBox(height: AppDimens.sm),
+            SendingLine(sending: sending),
+          ],
           SizedBox(height: AppDimens.section),
           AudioPlayerCard(
             seed: story.id,
@@ -154,6 +169,20 @@ class StoryView extends StatelessWidget {
               for (final v in story.waveform ?? const <int>[]) v / 100,
             ],
           ),
+          if (resumeFrom case final at? when !_mine) ...[
+            SizedBox(height: AppDimens.sm),
+            AppButton.secondary(
+              key: const Key('story_continue'),
+              label: s.continueFrom(
+                localizedDigits(
+                  formatClock(at),
+                  Localizations.localeOf(context),
+                ),
+              ),
+              icon: AdaptiveIcons.play(context),
+              onPressed: onContinue,
+            ),
+          ],
           if (_mine && player.status == PlayerStatus.error) ...[
             SizedBox(height: AppDimens.sm),
             Text(

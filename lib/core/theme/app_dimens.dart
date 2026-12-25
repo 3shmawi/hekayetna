@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -38,6 +40,12 @@ abstract final class AppDimens {
 
   /// The person sheet portrait (artboard PersonSheet).
   static double get avatarLarge => 88.r;
+
+  /// The remembrance portrait (spec 09): the circle, its ring and the sand
+  /// gap inside the ring.
+  static double get portraitMemorial => 148.r;
+  static const double portraitRing = 2;
+  static double get portraitGap => 4.r;
   static double get radiusAvatarLarge => 24.r;
   static double get playButton => 72.r;
   static double get recordButton => 96.r;
@@ -74,6 +82,9 @@ abstract final class AppDimens {
 
   /// The consequence box's lock (`.hk-consequence`).
   static double get iconSm => 20.r;
+
+  /// The audience mark after a card's time (spec 16).
+  static double get iconAudience => 14.r;
 
   /// The avatar inside a person chip (`.hk-chip .hk-avatar`).
   static double get avatarChip => 38.r;
@@ -194,6 +205,21 @@ abstract final class AppDimens {
   /// The empty state's mic circle (72) and numbered step circles (28).
   static double get emptyIcon => 72.r;
   static double get stepCircle => 28.r;
+
+  // ---- Elder mode (spec 08). The spec's sizes are minimums: they scale up
+  // on big screens and never down on small ones. ----
+
+  static double get elderTarget => math.max(72, 72.r);
+  static double get elderAvatar => math.max(64, 64.r);
+  static double get elderTell => math.max(250, 250.h);
+  static double get elderListen => math.max(200, 200.h);
+  static double get elderIcon => math.max(72, 72.r);
+  static double get elderProgress => math.max(10, 10.h);
+  static const Duration elderLongPress = Duration(seconds: 2);
+
+  /// A memory card on Home (spec 15): 148 x 188, taller with large text.
+  static double get memoryWidth => 148.w;
+  static double get memoryHeight => 188.h;
 
   /// The glass mini player above the floating tab bar.
   static double get miniPlayerRadius => 26.r;

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
+import 'package:family_stories/core/media/transfer_queue.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/connectivity_provider.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -32,6 +34,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/send_sheet.dart' show MockQueue;
 
 class _Stories extends Mock implements StoryRepository {}
 
@@ -130,6 +133,9 @@ void main() {
       () => stories.deleteAudio(any()),
     ).thenAnswer((_) async => const Success(null));
     when(() => recorder.waveform).thenReturn(List.filled(64, 30));
+    when(() => recorder.state).thenReturn(
+      const RecorderState(status: RecorderStatus.stopped, draftId: 'd1'),
+    );
     when(() => recorder.discard()).thenAnswer((_) async {});
   });
 
@@ -137,6 +143,7 @@ void main() {
     WidgetTester tester, {
     bool online = true,
     Locale locale = const Locale('en'),
+    TransferQueue? queue,
   }) async {
     tester.view
       ..physicalSize = const Size(375, 2400)
@@ -170,6 +177,10 @@ void main() {
           storyRepositoryProvider.overrideWithValue(stories),
           recorderServiceProvider.overrideWithValue(recorder),
           currentUserIdProvider.overrideWithValue('u1'),
+          if (queue != null) ...[
+            fastSendProvider.overrideWithValue(true),
+            transferQueueProvider.overrideWithValue(queue),
+          ],
           onlineProvider.overrideWith((ref) => Stream.value(online)),
           storySaverProvider.overrideWithValue(
             StorySaver(
@@ -220,6 +231,30 @@ void main() {
     }
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a memory pre-fills the person and assumes no narrator', (
+    tester,
+  ) async {
+    await prefs.setString('settings.last_narrator_id', 'p1');
+    await drafts.save(
+      StoryDraft(
+        id: 'd1',
+        filePath: '/tmp/take.wav',
+        durationSeconds: 125,
+        updatedAt: DateTime(2026),
+        topic: 'life_events',
+        aboutPersonId: 'p1',
+      ),
+    );
+    await pump(tester);
+    await tester.enterText(find.byType(TextField).first, 'About Sitto');
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+
+    expect(created!.peopleIds, ['p1']);
+    expect(created!.narratorIds, isEmpty);
+    expect(created!.topic, 'life_events');
+  });
 
   testWidgets('AC-4: an empty title shows the error and uploads nothing', (
     tester,
@@ -281,6 +316,8 @@ void main() {
     expect(created!.waveform, hasLength(64));
     expect(find.text('STORY ${created!.id}'), findsOneWidget);
     expect(await drafts.get('d1'), isNull);
+    // Record is free for the next story.
+    verify(() => recorder.discard()).called(1);
   });
 
   testWidgets(
@@ -575,5 +612,30 @@ void main() {
       await letIoRun(tester);
       verify(() => stories.deleteAudio(any())).called(1);
     });
+  });
+
+  testWidgets('spec 13: with fast_send, Save hands the take to the queue', (
+    tester,
+  ) async {
+    registerFallbackValue(StoryDraft(id: 'x', updatedAt: DateTime(2026)));
+    final queue = MockQueue();
+    when(
+      () => queue.send(any(), any()),
+    ).thenAnswer((i) async => i.positionalArguments[1] as Story);
+    // Offline is fine: the queue sends when the connection is back.
+    await pump(tester, online: false, queue: queue);
+
+    await tester.enterText(find.byType(TextField).first, 'Om Ali');
+    await tapSave(tester);
+
+    final sent =
+        verify(() => queue.send(any(), captureAny())).captured.single as Story;
+    expect(sent.title, 'Om Ali');
+    expect(sent.visibility, StoryVisibility.private);
+    // Nothing is uploaded or created by the page itself.
+    verifyNever(() => stories.uploadAudio(any(), any()));
+    verifyNever(() => stories.createStory(any()));
+    expect(find.text('FEED PAGE'), findsOneWidget);
+    verify(() => recorder.discard()).called(1);
   });
 }

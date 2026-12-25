@@ -18,6 +18,10 @@ class SettingsView extends StatelessWidget {
     required this.settings,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
+    this.onOpenStorage,
+    this.onElderMode,
+    this.onReminders,
+    this.onExport,
     this.onOpenPrivacy,
     this.onOpenTerms,
     this.onOpenLicenses,
@@ -27,6 +31,18 @@ class SettingsView extends StatelessWidget {
   final AppSettings settings;
   final ValueChanged<Locale?> onLocaleChanged;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  /// Settings › Storage (spec 14); hidden while null.
+  final VoidCallback? onOpenStorage;
+
+  /// Elder mode setup (spec 08); hidden while null (flag off).
+  final VoidCallback? onElderMode;
+
+  /// Settings › Reminders (spec 15); hidden while null (flag off).
+  final VoidCallback? onReminders;
+
+  /// Download our stories (spec 18); hidden while null (flag off).
+  final VoidCallback? onExport;
 
   /// The privacy policy and terms on the website; each row is hidden while
   /// its callback is null.
@@ -101,6 +117,59 @@ class SettingsView extends StatelessWidget {
               ),
             ],
           ),
+          if (onOpenStorage != null) ...[
+            SettingsSectionHeader(l10n.storageTitle),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('settings_storage'),
+                  label: l10n.storageTitle,
+                  icon: AdaptiveIcons.storage(context),
+                  onTap: onOpenStorage,
+                ),
+              ],
+            ),
+          ],
+          if (onExport != null) ...[
+            SettingsSectionHeader(l10n.exportSection),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('settings_export'),
+                  label: l10n.exportTitle,
+                  icon: AdaptiveIcons.archive(context),
+                  onTap: onExport,
+                ),
+              ],
+            ),
+          ],
+          if (onReminders != null) ...[
+            SettingsSectionHeader(l10n.remindersTitle),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('settings_reminders'),
+                  label: l10n.remindersTitle,
+                  icon: AdaptiveIcons.reminders(context),
+                  onTap: onReminders,
+                ),
+              ],
+            ),
+          ],
+          if (onElderMode != null) ...[
+            SettingsSectionHeader(l10n.settingsElderTitle),
+            SettingsGroup(
+              children: [
+                SettingsLinkRow(
+                  key: const Key('settings_elder'),
+                  label: l10n.settingsElderTitle,
+                  hint: l10n.settingsElderHint,
+                  icon: AdaptiveIcons.profile(context),
+                  onTap: onElderMode!,
+                ),
+              ],
+            ),
+          ],
           const SettingsModuleSections(),
           SettingsSectionHeader(l10n.settingsAbout),
           SettingsGroup(

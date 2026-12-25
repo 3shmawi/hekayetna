@@ -52,7 +52,9 @@ Widget _view(
   VoidCallback? onAccount,
   VoidCallback? onSearch,
   String? loadingStoryId,
+  Widget? anniversarySlot,
 }) => StoryFeedView(
+  anniversarySlot: anniversarySlot,
   loadingStoryId: loadingStoryId,
   stories: value,
   options: FeedFilterOptions.from(_stories, _persons),
@@ -69,6 +71,18 @@ Widget _view(
 );
 
 void main() {
+  testWidgets('an anniversary card sits at the top of the feed', (t) async {
+    await t.pumpApp(
+      _view(AsyncData(_stories), anniversarySlot: const Text('CARD')),
+    );
+    await t.pumpAndSettle();
+
+    expect(
+      t.getTopLeft(find.text('CARD')).dy,
+      lessThan(t.getTopLeft(find.byType(StoryCard).first).dy),
+    );
+  });
+
   group('FeedFilterOptions', () {
     final o = FeedFilterOptions.from(_stories, _persons);
     test('narrators with stories only, most stories first', () {

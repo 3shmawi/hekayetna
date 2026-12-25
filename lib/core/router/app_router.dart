@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/router/app_redirect.dart';
@@ -10,16 +11,26 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/account_page.dart';
 import 'package:family_stories/features/auth/presentation/new_password_page.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
+import 'package:family_stories/features/elder/presentation/elder_home_page.dart';
+import 'package:family_stories/features/elder/presentation/elder_listen_page.dart';
+import 'package:family_stories/features/elder/presentation/elder_record_page.dart';
+import 'package:family_stories/features/export/data/export_flag.dart';
+import 'package:family_stories/features/export/presentation/export_page.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/family/presentation/family_tab_page.dart';
 import 'package:family_stories/features/family/presentation/invite_screen.dart';
 import 'package:family_stories/features/family/presentation/join_screen.dart';
+import 'package:family_stories/features/memories/data/memories_flag.dart';
+import 'package:family_stories/features/memories/domain/memory_link.dart';
+import 'package:family_stories/features/memories/presentation/memory_route_page.dart';
+import 'package:family_stories/features/memories/presentation/reminders_page.dart';
 import 'package:family_stories/features/onboarding/presentation/onboarding_page.dart';
 import 'package:family_stories/features/prompts/presentation/prompts_page.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_screen.dart';
 import 'package:family_stories/features/recording/presentation/record_page.dart';
 import 'package:family_stories/features/recording/presentation/save_story_page.dart';
 import 'package:family_stories/features/settings/presentation/settings_page.dart';
+import 'package:family_stories/features/settings/presentation/storage_page.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/mini_player.dart';
@@ -95,6 +106,9 @@ final appRouter = GoRouter(
               builder: (context, state) => RecordPage(
                 topic: state.uri.queryParameters['topic'],
                 promptId: state.uri.queryParameters['prompt'],
+                // A memory of someone who passed (spec 09); ignored unless
+                // it names one of this family's remembered people.
+                about: state.uri.queryParameters['about'],
               ),
               routes: [
                 GoRoute(
@@ -136,8 +150,12 @@ final appRouter = GoRouter(
                 GoRoute(
                   path: 'people/:id',
                   name: 'person_detail',
-                  builder: (context, state) =>
-                      PersonDetailScreen(personId: state.pathParameters['id']!),
+                  builder: (context, state) => PersonDetailScreen(
+                    personId: state.pathParameters['id']!,
+                    // Only the exact value counts: the details of someone
+                    // who passed (spec 09) instead of their page.
+                    details: state.uri.queryParameters['view'] == 'details',
+                  ),
                 ),
               ],
             ),
@@ -151,6 +169,24 @@ final appRouter = GoRouter(
       builder: (context, state) =>
           JoinScreen(rawCode: state.pathParameters['code'] ?? ''),
     ),
+    // Elder mode (spec 08): no tab bar, two big buttons.
+    GoRoute(
+      path: AppRoutes.elderHome,
+      name: 'elder_home',
+      builder: (context, state) => const ElderHomePage(),
+      routes: [
+        GoRoute(
+          path: 'listen',
+          name: 'elder_listen',
+          builder: (context, state) => const ElderListenPage(),
+        ),
+        GoRoute(
+          path: 'record',
+          name: 'elder_record',
+          builder: (context, state) => const ElderRecordPage(),
+        ),
+      ],
+    ),
     GoRoute(
       path: AppRoutes.prompts,
       name: 'prompts',
@@ -158,10 +194,71 @@ final appRouter = GoRouter(
       builder: (context, state) =>
           PromptsPage(from: state.uri.queryParameters['from']),
     ),
+    // A memory's address (spec 15). Strictly checked: anything else, or a
+    // memory this member can't open, ends on Home.
+    GoRoute(
+      path: '${AppRoutes.memories}/:kind/:id',
+      name: 'memory',
+      redirect: (context, state) =>
+          memoryLink(
+                    state.pathParameters['kind'],
+                    state.pathParameters['id'],
+                  ) ==
+                  null ||
+              ProviderScope.containerOf(
+                    context,
+                  ).read(memoriesEnabledProvider).value ==
+                  false
+          ? AppRoutes.home
+          : null,
+      builder: (context, state) => MemoryRoutePage(
+        link: memoryLink(
+          state.pathParameters['kind'],
+          state.pathParameters['id'],
+        )!,
+      ),
+    ),
     GoRoute(
       path: AppRoutes.settings,
       name: 'settings',
       builder: (context, state) => const SettingsPage(),
+      routes: [
+        GoRoute(
+          path: 'storage',
+          name: 'settings_storage',
+          // Only while stories are kept on the phone (flag `audio_cache`).
+          redirect: (context, state) =>
+              ProviderScope.containerOf(context).read(audioLibraryProvider) ==
+                  null
+              ? AppRoutes.settings
+              : null,
+          builder: (context, state) => const StoragePage(),
+        ),
+        GoRoute(
+          path: 'export',
+          name: 'settings_export',
+          // Only with the `export_archive` flag (spec 18).
+          redirect: (context, state) async =>
+              await ProviderScope.containerOf(
+                context,
+              ).read(exportArchiveEnabledProvider.future)
+              ? null
+              : AppRoutes.settings,
+          builder: (context, state) => const ExportPage(),
+        ),
+        GoRoute(
+          path: 'reminders',
+          name: 'settings_reminders',
+          // Only with the `memories` flag (spec 15).
+          redirect: (context, state) async =>
+              await ProviderScope.containerOf(
+                context,
+              ).read(memoriesEnabledProvider.future)
+              ? null
+              : AppRoutes.settings,
+          builder: (context, state) => const RemindersPage(),
+        ),
+      ],
     ),
     GoRoute(
       path: AppRoutes.signIn,

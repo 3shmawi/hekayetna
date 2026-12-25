@@ -10,6 +10,10 @@ abstract final class AppRoutes {
   static const record = '/record';
   static const family = '/family';
   static const settings = '/settings';
+  static const storage = '/settings/storage';
+
+  /// Download our stories (spec 18), signed-in only.
+  static const export = '/settings/export';
   static const signIn = '/sign-in';
   static const account = '/account';
   static const newPassword = '/new-password';
@@ -22,10 +26,28 @@ abstract final class AppRoutes {
   static String joinWith(String code) => '/join/$code';
   static const prompts = '/prompts';
 
+  /// A memory (spec 15), from a notification or a link.
+  static const memories = '/memories';
+  static String memory(String kind, String id) => '$memories/$kind/$id';
+  static const reminders = '/settings/reminders';
+
+  /// Elder mode (spec 08).
+  static const elderHome = '/easy';
+  static const elderListen = '/easy/listen';
+  static const elderRecord = '/easy/record';
+
   /// Nested paths (used with `context.push`, never as branch roots).
   static String storyDetail(String id) => '/stories/$id';
   static String recordNewStory(String draftId) => '/record/new-story/$draftId';
   static String personDetail(String id) => '/family/people/$id';
+
+  /// The plain person page (relationships, photos, editing), also for
+  /// someone whose [personDetail] is a remembrance page.
+  static String personDetails(String id) => '${personDetail(id)}?view=details';
+
+  /// Record a memory of [personId] (spec 09).
+  static String recordMemory(String personId) =>
+      Uri(path: record, queryParameters: {'about': personId}).toString();
 
   /// "Questions to ask"; [from] is where the user came from (analytics).
   static String promptsFrom(String from) => '$prompts?from=$from';
@@ -42,5 +64,8 @@ abstract final class AppRoutes {
     newPassword,
     join,
     prompts,
+    elderHome,
+    memories,
+    export,
   };
 }
