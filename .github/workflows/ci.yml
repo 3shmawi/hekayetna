@@ -107,11 +107,11 @@ jobs:
           fi
 
       # Edge Function tests (supabase/functions/**/*_test.ts). Deno from the
-      # npm registry at an exact version; the tests use no network and get no
-      # permissions.
+      # npm registry at an exact version; the tests use no network and may only
+      # read this folder (fixtures).
       - name: Edge Function tests (Deno)
         if: steps.supabase.outputs.present == 'true'
-        run: npx --yes deno@2.9.10 test --no-remote supabase/functions/
+        run: npx --yes deno@2.9.10 test --no-remote --allow-read=supabase/functions supabase/functions/
 
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         if: steps.supabase.outputs.present == 'true'

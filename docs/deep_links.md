@@ -23,6 +23,7 @@ also a deep link.
 | `/record` | Record. `?about=<person id>` starts "a memory of" them (spec 09): used only while the `remembrance` flag is on and the id is a person of this family who has passed; anything else is ignored |
 | `/family/people/<id>` | A person (signed-in only). Someone who has passed gets the remembrance page while `remembrance` is on; `?view=details` (only that exact value) opens the plain page with photos and relationships |
 | `/stories/search` | Search stories (signed-in only). Opens over the tab bar; takes no parameters, any `?query` is ignored. Registered before `/stories/<id>` |
+| `/stories/<id>/words` | The words of a story (spec 10; signed-in only). Takes no parameters; with the `transcripts` flag off it opens the story |
 | `/family/manage` | People & members: the directory list, add a person, remove members (signed-in only) |
 
 ## Custom scheme

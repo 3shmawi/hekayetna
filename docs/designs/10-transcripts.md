@@ -1,8 +1,8 @@
-<!-- BLOCKED until the owner records the decisions in section "Owner decisions". -->
+<!-- No provider is chosen: nothing may send audio until the owner decides. -->
 
 # Spec 10 · Transcripts while listening
 
-Status: **blocked on owner decisions** · PR title: `feat: transcripts that follow the story while it plays`
+Status: **built, provider-neutral and inert; owner decisions 1–4 still open** · PR title: `feat: transcripts that follow the story while it plays`
 Branch: `feat/10-transcripts` · Depends on: 01, 03 · Flag: `transcripts`
 
 ## Why
@@ -24,7 +24,8 @@ story silently, and make every story searchable ("Shubra", "railway").
 4. **Budget**: monthly cap; what happens when it is reached (queue until
    next month).
 
-Until these are written here, the builder does not start this spec.
+Until decision 1 is written here, no adapter is added and no audio is sent. On
+2026-12-25 the owner asked to continue without choosing (see "As built").
 
 ## Design references
 
@@ -84,3 +85,19 @@ Until these are written here, the builder does not start this spec.
 
 `transcript_opened`, `transcript_line_tapped`, `transcript_search`
 {results_bucket}, `transcription_enabled_changed`.
+
+## As built (2026-12-25) and deviations
+- No provider: empty registry, fake only in tests. Decisions 1, 3 and 4 are
+  open; the consent and budget mechanics follow the proposals in 2 and 4.
+- Migration is `0016` (not `0013`); no database trigger calls the function, it
+  is called on a schedule and queues eligible stories itself.
+- Stricter consent than the spec: "only me" and pre-consent stories only when
+  their creator asks; consent is tied to the provider's name; the owner cannot
+  update the columns directly, only through an RPC.
+- Extra: delete all written words; `audio_path` ownership check; budget in
+  audio minutes.
+- No translation tab. Lines use the existing text styles (IBM Plex Sans
+  Arabic), not Cairo 20/36.
+- AC-5: `website/` and `store/` don't exist; the wording is in
+  [features/transcripts.md](../features/transcripts.md).
+- AC-6: provider, costs and retention are unknown.

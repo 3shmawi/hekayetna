@@ -165,6 +165,21 @@ address is sent to Sentry, our error-tracking provider. We keep encrypted
 backups of your family's stories and account data with Cloudflare for up to
 six months, including for a time after you delete them."
 
+## Transcripts (spec 10)
+No provider is configured, so no audio leaves the project. When one is:
+- Three locks (service row, family owner's consent for that provider, adapter
+  with secrets); "only me" and older stories only when their creator asks.
+- Only the server writes words; reading follows `can_access_story`, search too.
+- The audio path is written by the app, so the server sends a file only if it
+  is in that story's own `space/creator/story/` folder. Keep this check: the
+  service key can read every family's files.
+- The function is public (no JWT) and guarded by a secret header compared in
+  constant time. It never logs audio, words, titles, ids, paths, URLs or
+  provider error text. Provider output is checked and bounded.
+- The provider key lives only in Supabase function secrets.
+- Words are kept on the phone in the app database (same protection and
+  deletion as other rows) and are in the weekly backup.
+
 ## Data on the device (plan v2, ADR 0002)
 
 From spec 12 (`local_first`) the phone keeps a copy of what the user can see,

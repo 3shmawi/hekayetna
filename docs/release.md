@@ -303,6 +303,32 @@ pull requests".
 
 Always review the PR: kit changes can add packages or change workflows.
 
+## Transcripts (spec 10) — owner steps, in order
+Nothing below has been done. Until then the feature stays inert.
+1. Pick candidates and try them on real family recordings **only with the
+   consent of the people recorded**. Compare Egyptian Arabic quality and
+   timing.
+2. Read each candidate's current terms: price per hour, retention, training
+   use, data location, deletion, processor agreement. Write the choice and the
+   date in `docs/designs/10-transcripts.md`; publish the privacy policy
+   sentence (`features/transcripts.md`).
+3. Add the adapter (`features/transcripts.md` → "Adding a provider"), merge.
+4. Set the secrets in Supabase → Edge Functions → Secrets (not in GitHub or
+   `env/*.json`): `TRANSCRIPTION_FUNCTION_SECRET` (random, 32+ characters),
+   `TRANSCRIPTION_PROVIDER`, the adapter's key.
+5. Set the budget `TRANSCRIPTION_MONTHLY_MINUTES`; also set a spending limit
+   with the provider.
+6. In the SQL editor:
+   `update public.transcription_service set available = true, provider = '<name>', provider_name = '<shown to families>';`
+7. Schedule a POST to `/functions/v1/transcribe-story` with the header
+   `x-transcribe-secret` (for example Supabase Cron with `pg_net`, the secret
+   in Vault). Check Supabase's current docs for this and for Edge Function time
+   and memory limits against your longest story: **neither was verified** when
+   this was written.
+8. Turn the `transcripts` flag on for your own family first, then update the
+   store forms.
+To stop everything: `update public.transcription_service set available = false;`
+
 ## Crash reports and symbols (Sentry)
 Nothing is sent until `SENTRY_DSN` is set. Checked 2026-12-25: Sentry's
 auth-token and server-side scrubbing docs (their GitHub sources) and the

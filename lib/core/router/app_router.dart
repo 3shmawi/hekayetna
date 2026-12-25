@@ -39,6 +39,8 @@ import 'package:family_stories/features/stories/presentation/mini_player.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/features/stories/presentation/story_search_page.dart';
+import 'package:family_stories/features/transcripts/data/transcripts_flag.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,6 +97,22 @@ final appRouter = GoRouter(
                   parentNavigatorKey: rootNavigatorKey,
                   builder: (context, state) =>
                       StoryPage(storyId: state.pathParameters['id']!),
+                  routes: [
+                    GoRoute(
+                      path: 'words',
+                      name: 'story_words',
+                      parentNavigatorKey: rootNavigatorKey,
+                      // Only with the `transcripts` flag (spec 10).
+                      redirect: (context, state) async =>
+                          await ProviderScope.containerOf(
+                            context,
+                          ).read(transcriptsEnabledProvider.future)
+                          ? null
+                          : AppRoutes.storyDetail(state.pathParameters['id']!),
+                      builder: (context, state) =>
+                          TranscriptPage(storyId: state.pathParameters['id']!),
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -4,6 +4,7 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:family_stories/features/settings/presentation/widgets/settings_module_sections.dart';
 import 'package:family_stories/features/settings/presentation/widgets/settings_tiles.dart';
+import 'package:family_stories/features/transcripts/data/models.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -22,6 +23,9 @@ class SettingsView extends StatelessWidget {
     this.onElderMode,
     this.onReminders,
     this.onExport,
+    this.words,
+    this.onWordsChanged,
+    this.onDeleteWords,
     this.onOpenPrivacy,
     this.onOpenTerms,
     this.onOpenLicenses,
@@ -43,6 +47,13 @@ class SettingsView extends StatelessWidget {
 
   /// Download our stories (spec 18); hidden while null (flag off).
   final VoidCallback? onExport;
+
+  /// The family's settings for the words of stories (spec 10). Shown to the
+  /// family owner only, and only once a transcription service exists (or
+  /// there is still something to turn off or delete).
+  final TranscriptionSettings? words;
+  final ValueChanged<bool>? onWordsChanged;
+  final VoidCallback? onDeleteWords;
 
   /// The privacy policy and terms on the website; each row is hidden while
   /// its callback is null.
@@ -140,6 +151,33 @@ class SettingsView extends StatelessWidget {
                   icon: AdaptiveIcons.archive(context),
                   onTap: onExport,
                 ),
+              ],
+            ),
+          ],
+          if (words case final words?
+              when words.isOwner &&
+                  (words.available || words.enabled || words.hasWords)) ...[
+            SettingsSectionHeader(l10n.transcriptTitle),
+            SettingsGroup(
+              children: [
+                if (words.available || words.enabled)
+                  SettingsSwitchRow(
+                    key: const Key('settings_words'),
+                    label: l10n.transcriptSettingsSwitch,
+                    subtitle: words.available
+                        ? l10n.transcriptSettingsSubtitle(words.providerName)
+                        : l10n.transcriptSettingsOff,
+                    icon: AdaptiveIcons.privacy(context),
+                    value: words.enabled,
+                    onChanged: (on) => onWordsChanged?.call(on),
+                  ),
+                if (words.hasWords)
+                  SettingsRow(
+                    key: const Key('settings_words_delete'),
+                    label: l10n.transcriptDeleteAll,
+                    icon: AdaptiveIcons.archive(context),
+                    onTap: onDeleteWords,
+                  ),
               ],
             ),
           ],

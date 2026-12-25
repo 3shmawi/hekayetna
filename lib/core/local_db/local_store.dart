@@ -58,6 +58,8 @@ class LocalStore {
 
   Future<void> _storiesRemoved(Set<String>? ids) async {
     if (ids != null && ids.isEmpty) return;
+    // Words go with their story; a wipe empties every table itself.
+    if (ids != null) await _deleteWords(ids);
     for (final listener in List.of(_storyRemovals)) {
       try {
         await listener(ids);
@@ -118,6 +120,34 @@ class LocalStore {
   /// Whether one pull has ever finished. Before that, an empty database
   /// means "not loaded", not "nothing there".
   Future<bool> hasPulled() async => await _meta(_pulledKey) != null;
+
+  // ---------- words (spec 10) ----------
+
+  Future<JsonMap?> words(String storyId) async {
+    final r = await (_db.select(
+      _db.cachedWords,
+    )..where((t) => t.storyId.equals(storyId))).getSingleOrNull();
+    return r == null ? null : _decode(r.body);
+  }
+
+  /// Kept only for a story this phone still has.
+  Future<void> saveWords(String storyId, JsonMap body) =>
+      _db.transaction(() async {
+        if (await row(RowKind.story, storyId) == null) return;
+        await _db
+            .into(_db.cachedWords)
+            .insertOnConflictUpdate(
+              CachedWordsCompanion.insert(
+                storyId: storyId,
+                body: jsonEncode(body),
+              ),
+            );
+      });
+
+  Future<void> deleteWords(String storyId) => _deleteWords({storyId});
+
+  Future<void> _deleteWords(Iterable<String> ids) =>
+      (_db.delete(_db.cachedWords)..where((t) => t.storyId.isIn(ids))).go();
 
   // ---------- rows ----------
 
@@ -273,6 +303,9 @@ class LocalStore {
         for (final r in rows) {
           if (pending.contains((kind, r.id))) continue;
           await _put(kind, r.id, spaceId, r.body, stamp: r.stamp);
+          // A changed story may have lost its words (opted out, new audio,
+          // deleted): they are fetched again when they are opened.
+          if (kind == RowKind.story) await _deleteWords({r.id});
           changed.add(kind);
         }
       }
@@ -314,7 +347,8 @@ class LocalStore {
           await _db.delete(_db.transfers).go() +
           await _db.delete(_db.audioFiles).go() +
           await _db.delete(_db.audioPins).go() +
-          await _db.delete(_db.memoryFeedbackEntries).go();
+          await _db.delete(_db.memoryFeedbackEntries).go() +
+          await _db.delete(_db.cachedWords).go();
       // Announced only when something is different: a screen that syncs
       // for a missing story would otherwise reload and sync for ever.
       changed = first || removed > 0;

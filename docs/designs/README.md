@@ -25,7 +25,7 @@ spec relies on it. One spec per pull request, in this order.
 | 07 | [Interview prompts](07-interview-prompts.md) | 01, 03, 04 | migration 0011 |
 | 08 | [Elder mode](08-elder-mode.md) | 01–04, 07 | new route |
 | 09 | [Remembrance](09-remembrance.md) | 01, 03, 05 | migration 0012 |
-| 10 | [Transcripts](10-transcripts.md) | 01, 03 | **blocked on owner decisions** |
+| 10 | [Transcripts](10-transcripts.md) | 01, 03 | built inert; **provider not chosen** |
 
 Status on 2026-12-05: 01–07 merged; 08 and 09 not started; 10 blocked.
 Spec 09's migration takes the next free number when it is built (0012 is

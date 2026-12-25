@@ -3523,6 +3523,216 @@ class MemoryFeedbackEntriesCompanion
   }
 }
 
+class $CachedWordsTable extends CachedWords
+    with TableInfo<$CachedWordsTable, CachedWordsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedWordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _storyIdMeta = const VerificationMeta(
+    'storyId',
+  );
+  @override
+  late final GeneratedColumn<String> storyId = GeneratedColumn<String>(
+    'story_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [storyId, body];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_words';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedWordsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('story_id')) {
+      context.handle(
+        _storyIdMeta,
+        storyId.isAcceptableOrUnknown(data['story_id']!, _storyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storyIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {storyId};
+  @override
+  CachedWordsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedWordsRow(
+      storyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}story_id'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedWordsTable createAlias(String alias) {
+    return $CachedWordsTable(attachedDatabase, alias);
+  }
+}
+
+class CachedWordsRow extends DataClass implements Insertable<CachedWordsRow> {
+  final String storyId;
+  final String body;
+  const CachedWordsRow({required this.storyId, required this.body});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['story_id'] = Variable<String>(storyId);
+    map['body'] = Variable<String>(body);
+    return map;
+  }
+
+  CachedWordsCompanion toCompanion(bool nullToAbsent) {
+    return CachedWordsCompanion(storyId: Value(storyId), body: Value(body));
+  }
+
+  factory CachedWordsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedWordsRow(
+      storyId: serializer.fromJson<String>(json['storyId']),
+      body: serializer.fromJson<String>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'storyId': serializer.toJson<String>(storyId),
+      'body': serializer.toJson<String>(body),
+    };
+  }
+
+  CachedWordsRow copyWith({String? storyId, String? body}) =>
+      CachedWordsRow(storyId: storyId ?? this.storyId, body: body ?? this.body);
+  CachedWordsRow copyWithCompanion(CachedWordsCompanion data) {
+    return CachedWordsRow(
+      storyId: data.storyId.present ? data.storyId.value : this.storyId,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedWordsRow(')
+          ..write('storyId: $storyId, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(storyId, body);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedWordsRow &&
+          other.storyId == this.storyId &&
+          other.body == this.body);
+}
+
+class CachedWordsCompanion extends UpdateCompanion<CachedWordsRow> {
+  final Value<String> storyId;
+  final Value<String> body;
+  final Value<int> rowid;
+  const CachedWordsCompanion({
+    this.storyId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedWordsCompanion.insert({
+    required String storyId,
+    required String body,
+    this.rowid = const Value.absent(),
+  }) : storyId = Value(storyId),
+       body = Value(body);
+  static Insertable<CachedWordsRow> custom({
+    Expression<String>? storyId,
+    Expression<String>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (storyId != null) 'story_id': storyId,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedWordsCompanion copyWith({
+    Value<String>? storyId,
+    Value<String>? body,
+    Value<int>? rowid,
+  }) {
+    return CachedWordsCompanion(
+      storyId: storyId ?? this.storyId,
+      body: body ?? this.body,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (storyId.present) {
+      map['story_id'] = Variable<String>(storyId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedWordsCompanion(')
+          ..write('storyId: $storyId, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -3535,6 +3745,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $AudioPinsTable audioPins = $AudioPinsTable(this);
   late final $MemoryFeedbackEntriesTable memoryFeedbackEntries =
       $MemoryFeedbackEntriesTable(this);
+  late final $CachedWordsTable cachedWords = $CachedWordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3548,6 +3759,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     audioFiles,
     audioPins,
     memoryFeedbackEntries,
+    cachedWords,
   ];
 }
 
@@ -5479,6 +5691,158 @@ typedef $$MemoryFeedbackEntriesTableProcessedTableManager =
       MemoryFeedbackRow,
       PrefetchHooks Function()
     >;
+typedef $$CachedWordsTableCreateCompanionBuilder =
+    CachedWordsCompanion Function({
+      required String storyId,
+      required String body,
+      Value<int> rowid,
+    });
+typedef $$CachedWordsTableUpdateCompanionBuilder =
+    CachedWordsCompanion Function({
+      Value<String> storyId,
+      Value<String> body,
+      Value<int> rowid,
+    });
+
+class $$CachedWordsTableFilterComposer
+    extends Composer<_$LocalDatabase, $CachedWordsTable> {
+  $$CachedWordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get storyId => $composableBuilder(
+    column: $table.storyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedWordsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $CachedWordsTable> {
+  $$CachedWordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get storyId => $composableBuilder(
+    column: $table.storyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedWordsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $CachedWordsTable> {
+  $$CachedWordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get storyId =>
+      $composableBuilder(column: $table.storyId, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+}
+
+class $$CachedWordsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $CachedWordsTable,
+          CachedWordsRow,
+          $$CachedWordsTableFilterComposer,
+          $$CachedWordsTableOrderingComposer,
+          $$CachedWordsTableAnnotationComposer,
+          $$CachedWordsTableCreateCompanionBuilder,
+          $$CachedWordsTableUpdateCompanionBuilder,
+          (
+            CachedWordsRow,
+            BaseReferences<_$LocalDatabase, $CachedWordsTable, CachedWordsRow>,
+          ),
+          CachedWordsRow,
+          PrefetchHooks Function()
+        > {
+  $$CachedWordsTableTableManager(_$LocalDatabase db, $CachedWordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedWordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedWordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedWordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> storyId = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedWordsCompanion(
+                storyId: storyId,
+                body: body,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String storyId,
+                required String body,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedWordsCompanion.insert(
+                storyId: storyId,
+                body: body,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedWordsTable, CachedWordsRow>(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $CachedWordsTable,
+                    CachedWordsRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedWordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $CachedWordsTable,
+      CachedWordsRow,
+      $$CachedWordsTableFilterComposer,
+      $$CachedWordsTableOrderingComposer,
+      $$CachedWordsTableAnnotationComposer,
+      $$CachedWordsTableCreateCompanionBuilder,
+      $$CachedWordsTableUpdateCompanionBuilder,
+      (
+        CachedWordsRow,
+        BaseReferences<_$LocalDatabase, $CachedWordsTable, CachedWordsRow>,
+      ),
+      CachedWordsRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -5499,4 +5863,6 @@ class $LocalDatabaseManager {
       $$AudioPinsTableTableManager(_db, _db.audioPins);
   $$MemoryFeedbackEntriesTableTableManager get memoryFeedbackEntries =>
       $$MemoryFeedbackEntriesTableTableManager(_db, _db.memoryFeedbackEntries);
+  $$CachedWordsTableTableManager get cachedWords =>
+      $$CachedWordsTableTableManager(_db, _db.cachedWords);
 }

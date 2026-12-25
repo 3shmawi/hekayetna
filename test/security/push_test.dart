@@ -28,17 +28,27 @@ void main() {
     expect(const NoPushClient().isAvailable, isFalse);
   });
 
-  test('only notify skips the platform JWT check, and checks its secret', () {
+  test('only the two server-called functions skip the platform JWT check, '
+      'and each checks its own secret', () {
+    const secretHeaders = {
+      'notify': 'x-notify-secret',
+      'transcribe-story': 'x-transcribe-secret',
+    };
     final config = read('supabase/config.toml');
     final off = RegExp(
       r'^\[functions\.([\w-]+)\]\s*\nverify_jwt = false',
       multiLine: true,
     ).allMatches(config).map((m) => m.group(1));
-    expect(off, ['notify']);
-    expect(RegExp('verify_jwt = false').allMatches(config), hasLength(1));
-    final logic = read('supabase/functions/notify/logic.ts');
-    expect(logic, contains('x-notify-secret'));
-    expect(logic, contains('sameSecret('));
+    expect(off, secretHeaders.keys);
+    expect(
+      RegExp('verify_jwt = false').allMatches(config),
+      hasLength(secretHeaders.length),
+    );
+    for (final MapEntry(key: name, value: header) in secretHeaders.entries) {
+      final logic = read('supabase/functions/$name/logic.ts');
+      expect(logic, contains(header), reason: name);
+      expect(logic, contains('await sameSecret('), reason: name);
+    }
   });
 
   test('the function logs no values', () {

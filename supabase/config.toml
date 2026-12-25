@@ -430,3 +430,8 @@ enabled = true
 # (supabase/functions/notify/index.ts).
 [functions.notify]
 verify_jwt = false
+
+# transcribe-story (spec 10) is called by a schedule, not by a signed-in
+# member: it checks its own secret header instead of a JWT. This function only.
+[functions.transcribe-story]
+verify_jwt = false

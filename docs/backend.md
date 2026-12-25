@@ -84,6 +84,16 @@ notifications". No trigger calls it, so it can never break sharing.
 pgTAP: `supabase/tests/push_tokens.test.sql`; function tests:
 `deno test --no-remote supabase/functions/notify/`.
 
+## Transcripts (migration 0016, function `transcribe-story`)
+Inert until a provider is added: see
+[features/transcripts.md](features/transcripts.md) and
+[release.md](release.md) → "Transcripts". Function secrets:
+`TRANSCRIPTION_FUNCTION_SECRET` (at least 32 characters),
+`TRANSCRIPTION_PROVIDER`, `TRANSCRIPTION_MONTHLY_MINUTES` (missing or 0 =
+nothing runs), optional `TRANSCRIPTION_LANGUAGE_HINT`, plus the adapter's own.
+Its JWT check is off (`config.toml`); the secret header replaces it.
+pgTAP: `supabase/tests/transcripts.test.sql`.
+
 ## Rules
 - Every table has RLS enabled; schema changes go in a new file in
   `supabase/migrations/` (never edit an applied migration).

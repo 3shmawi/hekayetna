@@ -10,6 +10,8 @@ import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_search.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
+import 'package:family_stories/features/stories/presentation/story_view.dart';
+import 'package:family_stories/features/transcripts/data/models.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,6 +47,8 @@ class StorySearchView extends StatelessWidget {
     this.onRemoveRecent,
     this.onClearRecents,
     this.onSubmitted,
+    this.inWords = const [],
+    this.onOpenWords,
     super.key,
   });
 
@@ -85,6 +89,10 @@ class StorySearchView extends StatelessWidget {
   final ValueChanged<String>? onRemoveRecent;
   final VoidCallback? onClearRecents;
   final ValueChanged<String>? onSubmitted;
+
+  /// Stories whose written words match (spec 10), with the matching line.
+  final List<(Story, WordsHit)> inWords;
+  final void Function(Story, WordsHit)? onOpenWords;
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +165,8 @@ class StorySearchView extends StatelessWidget {
     final noQuery = normalizeForSearch(query).isEmpty;
     if (noQuery && selection.isAll) return _start(context);
     final persons = grouped && !noQuery ? people : const <Person>[];
-    if (found.isEmpty && persons.isEmpty) {
+    final words = noQuery ? const <(Story, WordsHit)>[] : inWords;
+    if (found.isEmpty && persons.isEmpty && words.isEmpty) {
       return EmptyView(
         title: s.searchNoResultsTitle,
         message: noQuery ? s.searchHelper : s.searchNoResults(_shown(query)),
@@ -172,6 +181,12 @@ class StorySearchView extends StatelessWidget {
       ],
       if (grouped && found.isNotEmpty) _header(s.stories),
     ];
+    final tail = <Widget>[
+      if (words.isNotEmpty) ...[
+        _header(s.searchInWords),
+        for (final (story, hit) in words) _wordsHit(context, story, hit),
+      ],
+    ];
     // Built lazily: a large family's list stays fast.
     return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -181,10 +196,11 @@ class StorySearchView extends StatelessWidget {
         AppDimens.lg,
         AppDimens.lg,
       ),
-      itemCount: head.length + found.length,
+      itemCount: head.length + found.length + tail.length,
       itemBuilder: (context, index) {
         if (index < head.length) return head[index];
         final i = index - head.length;
+        if (i >= found.length) return tail[i - found.length];
         final story = found[i];
         return Padding(
           padding: EdgeInsetsDirectional.only(bottom: AppDimens.lg),
@@ -207,6 +223,57 @@ class StorySearchView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _wordsHit(BuildContext context, Story story, WordsHit hit) {
+    final time = localizedDigits(
+      '${hit.startMs ~/ 60000}:'
+      '${(hit.startMs ~/ 1000 % 60).toString().padLeft(2, '0')}',
+      Localizations.localeOf(context),
+    );
+    final style = AppTextStyles.body.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    );
+    final play = context.l10n.transcriptPlayFrom(time, hit.snippet);
+    return Semantics(
+      key: Key('search_words_${story.id}'),
+      button: true,
+      label: '${story.title}. $play',
+      excludeSemantics: true,
+      onTap: () => onOpenWords?.call(story, hit),
+      child: AppCard(
+        onTap: () => onOpenWords?.call(story, hit),
+        child: Padding(
+          padding: EdgeInsets.all(AppDimens.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                story.title,
+                textDirection: contentDirection(story.title),
+                textAlign: TextAlign.start,
+                style: AppTextStyles.label,
+              ),
+              SizedBox(height: AppDimens.xs),
+              Text(
+                hit.snippet,
+                textDirection: contentDirection(hit.snippet),
+                textAlign: TextAlign.start,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+              Text(
+                time,
+                style: AppTextStyles.caption.copyWith(
+                  color: context.hk.inkSoft,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

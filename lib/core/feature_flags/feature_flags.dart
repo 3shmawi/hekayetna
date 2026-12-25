@@ -105,4 +105,8 @@ abstract final class Flags {
   /// owner turns it on in production from the PostHog dashboard after the
   /// Firebase and APNs setup (docs/release.md).
   static const push = 'push';
+
+  /// The words of stories (spec 10). On in dev and staging; off in production
+  /// until the owner has chosen a transcription service and turns it on.
+  static const transcripts = 'transcripts';
 }
