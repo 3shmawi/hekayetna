@@ -14,7 +14,10 @@ set -euo pipefail
 
 retention_deletions() {
   local current=${1:-}
-  [ -n "$current" ] || return 0
+  if [ -z "$current" ]; then
+    cat >/dev/null # read it all, or the sender gets a broken pipe
+    return 0
+  fi
   { grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z$' || true; } | sort -r -u |
     awk -v current="$current" '
       # Days since 1970-01-01 (H. Hinnant, "days_from_civil").
