@@ -247,11 +247,30 @@ void main() {
     expect(await store.hasPulled(), isFalse);
   });
 
-  test('schema v4 created from scratch matches the tables', () async {
+  test('schema v5 created from scratch matches the tables', () async {
     final db = LocalDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 4);
+    expect(db.schemaVersion, 5);
+    await db.validateDatabaseSchema();
+  });
+
+  test('upgrading from v4 keeps the rows and adds the words', () async {
+    // Arrange: a version 4 file, which had no cached words.
+    final dir = Directory.systemTemp.createTempSync('migration_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    var db = LocalDatabase(NativeDatabase(file));
+    await db.customStatement('DROP TABLE cached_words');
+    await db.customStatement('PRAGMA user_version = 4');
+    await db.close();
+
+    // Act
+    db = LocalDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    // Assert
+    expect(await db.select(db.cachedWords).get(), isEmpty);
     await db.validateDatabaseSchema();
   });
 

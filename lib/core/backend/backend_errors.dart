@@ -22,6 +22,20 @@ AppFailure? backendFailure(Object error) => switch (error) {
     AuthFailureReason.emailNotConfirmed,
     error,
   ),
+  AuthException(code: 'otp_expired') => AuthFailure(
+    AuthFailureReason.wrongCode,
+    error,
+  ),
+  AuthException(
+    code: 'over_email_send_rate_limit' || 'over_request_rate_limit',
+  ) =>
+    AuthFailure(AuthFailureReason.tooManyRequests, error),
+  AuthException(statusCode: '429') => AuthFailure(
+    AuthFailureReason.tooManyRequests,
+    error,
+  ),
+  // No answer from the server (offline, a gateway): not "not allowed".
+  AuthRetryableFetchException() => NetworkFailure(error),
   AuthException(code: 'email_address_invalid' || 'validation_failed') =>
     AuthFailure(AuthFailureReason.invalidEmail, error),
   AuthException(code: 'reauthentication_needed' || 'same_password') =>
@@ -77,5 +91,15 @@ bool backendOutage(Object error) => switch (error) {
 /// rule): sending the same thing again can't work.
 bool backendRefusedData(Object? error) =>
     error is PostgrestException && (error.code?.startsWith('23') ?? false);
+
+/// The status or database code of a backend error, never its message. For
+/// crash reports.
+String? backendErrorCode(Object error) => switch (error) {
+  PostgrestException(:final code) => code,
+  StorageException(:final statusCode) => statusCode,
+  AuthException(:final code) => code,
+  FunctionException(:final status) => '$status',
+  _ => null,
+};
 
 const _down = {'502', '503', '504'};

@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/app_failure.dart';
@@ -7,6 +6,7 @@ import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
+import 'package:family_stories/features/family/data/join_links_flag.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/presentation/display_name_dialog.dart';
 import 'package:family_stories/features/family/presentation/remembrance/feed_anniversary_cards.dart';
@@ -53,6 +53,7 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
     return switch (space) {
       AsyncData(value: null) => AppScaffold(
         body: NoSpaceView(
+          pasteInvite: ref.watch(joinLinksEnabledProvider).value ?? false,
           onCreate: (name) => _thenAskName(notifier.createSpace(name)),
           onJoin: (code) => _thenAskName(notifier.joinSpace(code)),
         ),

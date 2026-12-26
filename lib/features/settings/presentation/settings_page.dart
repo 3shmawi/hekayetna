@@ -10,6 +10,8 @@ import 'package:family_stories/features/export/data/export_flag.dart';
 import 'package:family_stories/features/memories/data/memories_flag.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/settings/presentation/settings_view.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_actions.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +22,18 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(settingsControllerProvider.notifier);
+    final words = ref.watch(transcriptionSettingsProvider).value;
     return SettingsView(
+      words: words,
+      onWordsChanged: (on) => unawaited(
+        setWordsEnabled(
+          context,
+          ref,
+          on: on,
+          service: words?.providerName ?? '',
+        ),
+      ),
+      onDeleteWords: () => unawaited(deleteAllWords(context, ref)),
       settings: ref.watch(settingsControllerProvider),
       onLocaleChanged: controller.setLocale,
       onThemeModeChanged: controller.setThemeMode,

@@ -14,6 +14,8 @@ import 'package:family_stories/features/stories/player/audio_player_controller.d
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_search_view.dart';
+import 'package:family_stories/features/transcripts/data/models.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -144,6 +146,20 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
             story,
       ];
     });
+    // Words are searched on the server; the list above never waits for it.
+    final hits = normalizeForSearch(query).isEmpty
+        ? const <WordsHit>[]
+        : ref.watch(wordsSearchProvider(query)).value ?? const <WordsHit>[];
+    final here = {for (final s in source.value ?? const <Story>[]) s.id: s};
+    final inWords = [
+      for (final hit in hits)
+        if (here[hit.storyId] case final story?
+            when (selection.topic == null || story.topic == selection.topic) &&
+                (selection.decade == null ||
+                    (story.approxYear != null &&
+                        story.approxYear! ~/ 10 * 10 == selection.decade)))
+          (story, hit),
+    ];
     final options = FeedFilterOptions.from(
       ref.watch(feed).value ?? const <Story>[],
       persons,
@@ -179,6 +195,21 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
       onClearRecents: () =>
           unawaited(_apply(_recentStore.clear().then((_) => const <String>[]))),
       onSubmitted: (_) => _remember(),
+      inWords: inWords,
+      onOpenWords: (story, hit) {
+        _remember();
+        unawaited(Analytics.capture('story_opened'));
+        unawaited(
+          ref
+              .read(audioPlayerControllerProvider.notifier)
+              .playFrom(
+                story,
+                Duration(milliseconds: hit.startMs),
+                from: 'search',
+              ),
+        );
+        unawaited(context.push(AppRoutes.storyDetail(story.id)));
+      },
       controller: _controller,
       query: query,
       results: results,

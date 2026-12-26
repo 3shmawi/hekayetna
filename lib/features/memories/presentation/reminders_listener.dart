@@ -18,6 +18,7 @@ import 'package:family_stories/features/memories/domain/memory_link.dart';
 import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/memories/presentation/memory_copy.dart';
 import 'package:family_stories/features/memories/presentation/reminder_ask_sheet.dart';
+import 'package:family_stories/features/push/presentation/push_providers.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/presentation/home/home_controller.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -69,6 +70,7 @@ class _RemindersListenerState extends ConsumerState<RemindersListener>
       ..listenManual(elderActiveProvider, (_, _) => _later())
       ..listenManual(settingsControllerProvider, (_, _) => _later())
       ..listenManual(reminderPromptProvider, (_, _) => _later())
+      ..listenManual(pushAvailableProvider, (_, _) => _later())
       ..listenManual(syncEngineProvider, (_, engine) {
         unawaited(_synced?.cancel());
         _synced = engine?.completed.listen((_) => _later());
@@ -145,6 +147,10 @@ class _RemindersListenerState extends ConsumerState<RemindersListener>
         await _listenForTaps();
         if (mounted) _openTapped();
       }
+      // Push asks the same question, with or without reminders.
+      if (mounted && userId != null && elder == false && _pushWanted) {
+        await _maybeAsk(reminders: false);
+      }
       return;
     }
     if (elder == null) return;
@@ -164,6 +170,10 @@ class _RemindersListenerState extends ConsumerState<RemindersListener>
     }
     if (mounted) await _maybeAsk();
   }
+
+  bool get _pushWanted =>
+      ref.read(pushAvailableProvider) &&
+      ref.read(settingsControllerProvider).pushStories;
 
   AppLocalizations get _l10n {
     final code =
@@ -289,7 +299,7 @@ class _RemindersListenerState extends ConsumerState<RemindersListener>
 
   /// The permission sheet: once, on Home, after a story was sent or the row
   /// appeared, never at the first launch and never over something else.
-  Future<void> _maybeAsk() async {
+  Future<void> _maybeAsk({bool reminders = true}) async {
     final request = ref.read(reminderPromptProvider);
     if (_asking || !(request.sent || request.row)) return;
     final path = widget.router.routerDelegate.currentConfiguration.uri.path;
@@ -312,11 +322,14 @@ class _RemindersListenerState extends ConsumerState<RemindersListener>
       if (!context.mounted) return;
       final yes = await showAppSheet<bool>(
         context,
-        builder: (_) => const ReminderAskSheet(),
+        builder: (_) =>
+            ReminderAskSheet(reminders: reminders, push: _pushWanted),
       );
       if (yes != true || !mounted) return;
       final granted = await notifications.requestPermission();
       unawaited(Analytics.capture('reminder_permission', {'granted': granted}));
+      if (!mounted) return;
+      ref.read(notificationPermissionProvider.notifier).changed();
       _later();
     } finally {
       _asking = false;

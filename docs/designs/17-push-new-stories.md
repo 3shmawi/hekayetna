@@ -1,6 +1,6 @@
 # Spec 17 · Push: "a new story was shared with you"
 
-Status: ready for review · **needs owner setup (Firebase project, APNs key) before it starts**
+Status: built without a push SDK (see Deviations); **not live** until the owner's Firebase and APNs setup · [feature doc](../features/push.md)
 PR title: `feat: get a notification when family shares a story with you`
 Branch: `feat/17-push` · Depends on: 12, 15 · Flag: `push`
 
@@ -62,3 +62,26 @@ Supabase guide: <https://supabase.com/docs/guides/functions/examples/push-notifi
 ## Analytics
 
 `push_received` {type}, `push_opened` {type}. No ids.
+
+## Deviations (as built)
+
+- **No Firebase package, iOS entitlement or config files yet.** Shipping them
+  without a project would risk signing and store builds. A `PushClient`
+  interface with an inert default stands in; the remaining adapter work is in
+  release.md → "Push notifications". `scripts/add_module.sh push` was not run
+  (it needs the kit repository).
+- The message is an FCM notification with a data part, not data only, so it
+  shows when the app is closed without background code. Syncing before the
+  tap needs the background handler (not built); the tap syncs first.
+- Android: FCM HTTP v1 has no notification group field, so there is no group
+  per family. One channel (`family`), a tag and collapse key per story; iOS
+  groups by family with `thread-id`. All are hashes, not ids.
+- Added copy the spec doesn't give (masculine and unknown gender, "joined"
+  without names): features/push.md, for the owner's review.
+- `push_tokens` is written through functions, not directly; `push_sent` is
+  new. No trigger in the migration: the webhooks are set up in the dashboard,
+  which does not retry them.
+- "Joined" uses the profile name if the new member has no linked person yet,
+  and the no-name text if neither exists.
+- AC-4 (two real devices) is not done. AC-5: `website/` and `store/` are not
+  in the repository; the privacy sentence is in security.md.

@@ -1,6 +1,6 @@
 # Spec 16 · Join in one tap, share with care, find anything fast
 
-Status: sections 3 and 4 built; 1 and 2 wait for D1, D2 (flag `share_and_search`; not checked on a device)
+Status: sections 3 and 4 built (flag `share_and_search`). Of 1 and 2, what needs no domain or provider account is built: email code (flag `email_code`), `/j/<code>`, the invite sheet, paste your invite (flag `join_links`), `website/j.html`. Not built: app links, install referrer, Apple and Google, website deploy (D1, D2). Nothing checked on a device.
 PR title: `feat: one-tap invite links, easier sign-in and faster search`
 Branch: `feat/16-join-and-share` · Depends on: 06 (merged), 12 · Flag: `join_links`
 
@@ -157,3 +157,58 @@ link|referrer|paste|code}, `join_completed`, `story_share_suggested`,
 | Recent searches | دوّرت قبل كده على |
 | Clear | امسح |
 | Remove “{query}” | شيل «{query}» |
+
+## Deviations (sections 1 and 2)
+
+- No domain: no `app_links` package, `.well-known` files, `autoVerify`,
+  associated domains or Android install referrer. Owner steps are in
+  deep_links.md and release.md.
+- Apple and Google sign-in not built.
+- iOS paste: a true `UIPasteControl` needs a native plugin. The field's system
+  Paste menu does it (no permission prompt, no silent read); Android has a
+  button that reads the clipboard on tap.
+- Without a website the message has the code and instructions but no link (a
+  `familystories:` link can't be tapped in a chat), and "Copy link" is "Copy
+  invitation". The QR code still holds the app link.
+- "Share another way" (system share sheet) stays under the spec's actions.
+- The first-run family screen joins directly, as before (no confirm screen).
+- The website deploy is gated by the `WEBSITE_DEPLOY` repository variable.
+- Fixed on the way: `familystories://…` links showed "page not found"; `/join`
+  (the welcome screen's invite button) had no screen; with no connection the
+  sign-in screen said "not allowed" instead of "offline".
+
+## Copy for owner review (sections 1 and 2)
+
+| English | Arabic |
+|---|---|
+| That code isn't right or has expired. Check it, or send a new one. | الكود غلط أو وقته خلص. راجعه أو ابعت كود جديد. |
+| Too many tries. Wait a few minutes, then try again. | محاولات كتير. استنى كام دقيقة وجرّب تاني. |
+| Sign in with a code | ادخل بكود |
+| We'll email you a code. No password to remember. New here? This creates your account. | هنبعتلك كود على إيميلك، من غير باسورد تفتكره. أول مرة؟ كده هيتعملك حساب. |
+| Send me a code | ابعتلي كود |
+| Enter the code | اكتب الكود |
+| We sent a {count}-digit code to {email}. It can take a minute. | بعتنا كود من {count} أرقام على {email}. ممكن ياخد دقيقة. |
+| Code from the email | الكود اللي في الإيميل |
+| Send a new code | ابعت كود جديد |
+| Send a new code in {seconds} s | ابعت كود جديد بعد {seconds} ثانية |
+| Change email | غيّر الإيميل |
+| Use a password | ادخل بالباسورد |
+| Use a code instead | ادخل بكود بدل الباسورد |
+| Joining a family? Paste your invite | داخل على عيلتك؟ الزق الدعوة |
+| Invite message, link or code | رسالة الدعوة أو اللينك أو الكود |
+| Touch and hold the box, then choose Paste. Or type the code. | دوس مطوّل على الخانة واختار «لصق». أو اكتب الكود. |
+| Paste | الزق |
+| We couldn't find one invite code in that. Check it and try again. | مالقيناش كود دعوة واحد في الكلام ده. راجعه وجرّب تاني. |
+| Invite saved. Sign in or create your account and you'll join your family next. | حفظنا الدعوة. ادخل أو اعمل حسابك وبعدها هتنضم لعيلتك. |
+| Save invite | احفظ الدعوة |
+| Continue | كمّل |
+| Send this to your family. They'll join {family} after signing in. | ابعت دي لأهلك. هيدخلوا {family} بعد ما يسجّلوا دخولهم. |
+| Invite link | لينك الدعوة |
+| Copy link | انسخ اللينك |
+| Copy invitation | انسخ الدعوة |
+| Link copied | اللينك اتنسخ |
+| Invitation copied | الدعوة اتنسخت |
+| Show QR | اعرض كود QR |
+| Hide QR | اخفي كود QR |
+| Join our family on Hekayetna to hear our stories: {link} | انضم لعيلتنا على حكايتنا عشان تسمع حكاياتنا: {link} |
+| Join our family on Hekayetna to hear our stories. Install Hekayetna, tap “Joining a family? Paste your invite” and paste this message. Invite code: {code} | انضم لعيلتنا على حكايتنا عشان تسمع حكاياتنا. نزّل حكايتنا ودوس «داخل على عيلتك؟ الزق الدعوة» والزق الرسالة دي. كود الدعوة: {code} |

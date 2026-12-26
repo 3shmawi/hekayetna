@@ -12,7 +12,14 @@ import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// What the member does from the story page's "More" menu.
-enum StoryMenuAction { edit, whoCanListen, delete }
+enum StoryMenuAction {
+  edit,
+  whoCanListen,
+  writeWords,
+  leaveOutOfWords,
+  includeInWords,
+  delete,
+}
 
 /// The story page, drawn from plain values so every state can be tested
 /// and captured without a backend.
@@ -35,6 +42,8 @@ class StoryView extends StatelessWidget {
     this.sending,
     this.resumeFrom,
     this.onContinue,
+    this.onWords,
+    this.wordsActions = const [],
     super.key,
   });
 
@@ -66,6 +75,12 @@ class StoryView extends StatelessWidget {
   /// is not on this story.
   final Duration? resumeFrom;
   final VoidCallback? onContinue;
+
+  /// Opens the words of the story (spec 10); null when it has none.
+  final VoidCallback? onWords;
+
+  /// The creator's choices about words, added to the "More" menu.
+  final List<StoryMenuAction> wordsActions;
 
   bool get _mine => player.storyId == story.id;
 
@@ -102,6 +117,15 @@ class StoryView extends StatelessWidget {
                 value: StoryMenuAction.whoCanListen,
                 label: s.storyWhoCanListen,
               ),
+              for (final action in wordsActions)
+                AppMenuItem(
+                  value: action,
+                  label: switch (action) {
+                    StoryMenuAction.writeWords => s.transcriptMenuRequest,
+                    StoryMenuAction.leaveOutOfWords => s.transcriptMenuLeaveOut,
+                    _ => s.transcriptMenuInclude,
+                  },
+                ),
               AppMenuItem(
                 value: StoryMenuAction.delete,
                 label: s.storyDelete,
@@ -169,6 +193,14 @@ class StoryView extends StatelessWidget {
               for (final v in story.waveform ?? const <int>[]) v / 100,
             ],
           ),
+          if (onWords != null) ...[
+            SizedBox(height: AppDimens.sm),
+            AppButton.secondary(
+              key: const Key('story_words'),
+              label: s.transcriptWords,
+              onPressed: onWords,
+            ),
+          ],
           if (resumeFrom case final at? when !_mine) ...[
             SizedBox(height: AppDimens.sm),
             AppButton.secondary(

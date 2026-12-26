@@ -30,7 +30,7 @@ void main() {
   const textExtensions = {
     '.dart', '.kt', '.kts', '.java', '.swift', '.m', '.xml', '.plist', //
     '.json', '.yaml', '.yml', '.properties', '.gradle', '.html', '.js',
-    '.css', '.sql', '.xcconfig', '.entitlements', '.toml', '.env',
+    '.css', '.sql', '.xcconfig', '.entitlements', '.toml', '.env', '.ts',
   };
 
   final forbidden = <String, RegExp>{

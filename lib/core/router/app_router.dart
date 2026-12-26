@@ -16,9 +16,11 @@ import 'package:family_stories/features/elder/presentation/elder_listen_page.dar
 import 'package:family_stories/features/elder/presentation/elder_record_page.dart';
 import 'package:family_stories/features/export/data/export_flag.dart';
 import 'package:family_stories/features/export/presentation/export_page.dart';
+import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/family/presentation/family_tab_page.dart';
 import 'package:family_stories/features/family/presentation/invite_screen.dart';
+import 'package:family_stories/features/family/presentation/join_entry_screen.dart';
 import 'package:family_stories/features/family/presentation/join_screen.dart';
 import 'package:family_stories/features/memories/data/memories_flag.dart';
 import 'package:family_stories/features/memories/domain/memory_link.dart';
@@ -37,6 +39,8 @@ import 'package:family_stories/features/stories/presentation/mini_player.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/features/stories/presentation/story_search_page.dart';
+import 'package:family_stories/features/transcripts/data/transcripts_flag.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -93,6 +97,22 @@ final appRouter = GoRouter(
                   parentNavigatorKey: rootNavigatorKey,
                   builder: (context, state) =>
                       StoryPage(storyId: state.pathParameters['id']!),
+                  routes: [
+                    GoRoute(
+                      path: 'words',
+                      name: 'story_words',
+                      parentNavigatorKey: rootNavigatorKey,
+                      // Only with the `transcripts` flag (spec 10).
+                      redirect: (context, state) async =>
+                          await ProviderScope.containerOf(
+                            context,
+                          ).read(transcriptsEnabledProvider.future)
+                          ? null
+                          : AppRoutes.storyDetail(state.pathParameters['id']!),
+                      builder: (context, state) =>
+                          TranscriptPage(storyId: state.pathParameters['id']!),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -163,9 +183,29 @@ final appRouter = GoRouter(
         ),
       ],
     ),
+    // "Paste your invite" (spec 16); only with the `join_links` flag.
+    GoRoute(
+      path: AppRoutes.join,
+      name: 'join_entry',
+      redirect: (context, state) => PendingJoin.enabled
+          ? switch (PendingJoin.code) {
+              final code? => AppRoutes.joinWith(code),
+              null => null,
+            }
+          : AppRoutes.home,
+      builder: (context, state) => const JoinEntryScreen(),
+    ),
     GoRoute(
       path: '${AppRoutes.join}/:code',
       name: 'join_family',
+      builder: (context, state) => JoinScreen(
+        rawCode: state.pathParameters['code'] ?? '',
+        via: state.uri.queryParameters['via'],
+      ),
+    ),
+    GoRoute(
+      path: '${AppRoutes.joinShort}/:code',
+      name: 'join_short',
       builder: (context, state) =>
           JoinScreen(rawCode: state.pathParameters['code'] ?? ''),
     ),
@@ -263,7 +303,9 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.signIn,
       name: 'sign_in',
-      builder: (context, state) => const SignInPage(),
+      builder: (context, state) => SignInPage(
+        inviteOpen: state.uri.queryParameters['from'] == AppRoutes.join,
+      ),
     ),
     GoRoute(
       path: AppRoutes.account,

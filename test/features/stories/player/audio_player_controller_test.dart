@@ -258,4 +258,39 @@ void main() {
     expect(ctl().queue, isEmpty);
     expect(ctl().hasNext, isFalse);
   });
+
+  group('playFrom (spec 10)', () {
+    const at = Duration(seconds: 30);
+
+    test('loads another story at that point', () async {
+      await ctl().playFrom(_story('a'), at);
+
+      expect(engine.log, contains('load https://signed/1 @30'));
+      expect(state().status, PlayerStatus.playing);
+    });
+
+    test('seeks a playing or paused story and keeps playing', () async {
+      await ctl().playStory(_story('a'));
+      await ctl().playFrom(_story('a'), at);
+      expect(state().position, at);
+      expect(state().status, PlayerStatus.playing);
+
+      await ctl().toggle();
+      await ctl().playFrom(_story('a'), Duration.zero);
+      expect(state().position, Duration.zero);
+      expect(state().status, PlayerStatus.playing);
+      expect(repo.urls, 1, reason: 'never loaded again');
+    });
+
+    test('a finished story starts at the tapped line', () async {
+      await ctl().playStory(_story('a'));
+      engine.emitCompleted();
+      await Future<void>.delayed(Duration.zero);
+
+      await ctl().playFrom(_story('a'), at);
+
+      expect(state().position, at);
+      expect(state().status, PlayerStatus.playing);
+    });
+  });
 }

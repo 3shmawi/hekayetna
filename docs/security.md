@@ -98,6 +98,88 @@ from Google's test devices, and real phones sent only outages
   errors aren't a `SocketException`/`TimeoutException`: add its 502/503/504
   to `backendOutage` (or `apiOutage`) with a test.
 
+## What monitoring sends (spec 18)
+
+Off until `SENTRY_DSN` is in the env file, and always off on Google's test
+devices: then Sentry is never initialised and nothing is sent. The code is
+`lib/core/monitoring/`; nothing else imports Sentry. Sentry Flutter docs and
+SDK source read 2026-12-25 (9.30.2).
+
+| Sent | Never sent |
+|---|---|
+| Error type, a fixed category with a backend or platform code (`server (23505)`), stack trace (function, `package:` file, line) | Exception messages, HTTP URLs, bodies or headers |
+| Device model, OS, app version, environment | User, IP, device name, install hash, contexts not on the list |
+| Screen changes by route name; app resumed / paused | Console output, taps, typed text, network or system breadcrumbs |
+| Session start and end (crash-free rate) | Screenshots, view hierarchy, session replay, logs, metrics |
+| With usage-data consent: 20 % of the traces below | Ids, titles or values on a trace |
+
+- **Consent**: crash reports don't wait for the usage-data question (they
+  hold no usage data, `core/privacy/consent.dart`). Traces say what the app
+  was used for, so they are sampled only after "Allow".
+- **Clean-up**: `SentryPrivacy` runs as `beforeSend`,
+  `beforeSendTransaction` and `beforeBreadcrumb`; if it throws, the event is
+  dropped. `Scrubber` removes URLs, tokens, emails, ids, invite codes, file
+  paths, quoted text and Arabic text from the strings that remain. Tested
+  with hostile input in `test/core/monitoring/`.
+- **Limit — native crashes**: a crash in Kotlin, Java, Swift or Objective-C
+  (and an Android ANR or iOS app hang) is written and sent by the native SDK
+  and does **not** pass through `SentryPrivacy`. It has no automatic
+  breadcrumbs (they are off) but can carry the native exception message, and
+  the SDK may add a random installation id. Turn on Sentry's server-side
+  data scrubbing and "Prevent storing of IP addresses" (release.md).
+- **Traces**: `app_start` (Dart start to first frame, not the native launch),
+  `home_first_frame` (start to Home showing stories from the phone's
+  database; new Home only), `sync_run`, `send_prepare`, `send_upload` (hands
+  the file to the system uploader, not the transfer itself), `send_verify`,
+  `send_save_row`.
+
+## Backups (spec 18)
+
+`.github/workflows/backup.yml` + `scripts/backup.sh`, weekly; does nothing
+until every secret exists. Setup and restore: release.md → "Backups".
+
+- **Flow**: Supabase (database dump with the CLI; both buckets listed and
+  read over its S3 endpoint) → the runner → `age` encryption → Cloudflare R2.
+  Nothing unencrypted leaves the runner, and no artifact is uploaded.
+- **What is in it**: accounts (emails, password hashes), profiles, family
+  data, every recording and photo.
+- **Keys**: CI has only the `age` **public** key. The private key stays with
+  the owner; without it the backup can't be read by anyone, the owner
+  included.
+- **Readable in R2 without the key**: file paths (random ids), sizes and
+  dates, and each run's counts (`manifest.json`, `files.txt`).
+- **Credentials**: Supabase has no read-only S3 key — its S3 access keys
+  have full access to every bucket and bypass row level security; the script
+  only lists and reads with it. The database password is the project's main
+  one. Both live only in Actions secrets, passed through `env:`. The R2 token
+  is limited to the one backup bucket (it must delete for retention, so a
+  stolen token could delete backups; an R2 bucket lock prevents that).
+- **The log is public**: counts and sizes only. Tool output goes to a file
+  on the runner that is never printed.
+- **Deleted data** (a story, an account) stays in the backup until the last
+  run that saw it is pruned: up to about 6 months.
+
+For the privacy policy (`website/` doesn't exist in this repo yet; add when
+it does): "If the app crashes, a report without your name, content or IP
+address is sent to Sentry, our error-tracking provider. We keep encrypted
+backups of your family's stories and account data with Cloudflare for up to
+six months, including for a time after you delete them."
+
+## Transcripts (spec 10)
+No provider is configured, so no audio leaves the project. When one is:
+- Three locks (service row, family owner's consent for that provider, adapter
+  with secrets); "only me" and older stories only when their creator asks.
+- Only the server writes words; reading follows `can_access_story`, search too.
+- The audio path is written by the app, so the server sends a file only if it
+  is in that story's own `space/creator/story/` folder. Keep this check: the
+  service key can read every family's files.
+- The function is public (no JWT) and guarded by a secret header compared in
+  constant time. It never logs audio, words, titles, ids, paths, URLs or
+  provider error text. Provider output is checked and bounded.
+- The provider key lives only in Supabase function secrets.
+- Words are kept on the phone in the app database (same protection and
+  deletion as other rows) and are in the weekly backup.
+
 ## Data on the device (plan v2, ADR 0002)
 
 From spec 12 (`local_first`) the phone keeps a copy of what the user can see,
@@ -191,8 +273,50 @@ Planned (specs 17–18):
 - **Notifications** show no names or titles on the lock screen unless the
   user turns names on (spec 15 D1); push payloads carry ids only (spec 17).
 - **Push secrets** (Firebase service account) live only in Supabase
-  function secrets (spec 17); backup credentials only in GitHub Actions
-  secrets through `env:` (spec 18).
+  function secrets (spec 17).
+
+## Invites and sign-in codes (spec 16)
+- The email code and address are never logged, sent to analytics or kept on
+  the phone; the address is kept only in the sign-in screen's memory.
+- An invite entered before signing in is kept on the phone
+  (`join.pending_code` in preferences) for 24 hours at most, and dropped once
+  used or cancelled and at sign-out. It is the code only.
+- Pasted text is untrusted: `extractInviteCode` takes exactly one valid code
+  or nothing (2,000 characters at most). Joining still needs a tap on the
+  confirm screen or on Join. The clipboard is read only on a tap on Paste
+  (Android); iOS has no button, only the field's own system menu.
+- `website/j.html` loads nothing, sends nothing and allows only its own
+  script and style by hash (`test/security/invite_page_web_test.dart`). The
+  code is in the address, so the web host's access logs see it.
+
+## Push notifications (spec 17)
+
+Not live until the owner's setup (release.md → "Push notifications").
+
+| Secret or data | Where it is | Never in |
+|---|---|---|
+| Firebase service-account key | function secret `FCM_SERVICE_ACCOUNT` | repo, CI, app, logs |
+| Webhook secret | function secret `NOTIFY_WEBHOOK_SECRET`, and the two webhooks' header (in the database, so in its dumps) | repo, CI, app, logs |
+| APNs `.p8` key | uploaded to Firebase | repo, CI, app |
+| FCM access token | the function's memory, up to an hour | disk, logs |
+| Phone push token, platform, language, names switch | `push_tokens` (own rows; deleted with the account), and on the phone | analytics, logs, crash reports |
+| Message text (a name only if the phone asked for names; never a title) and `type`, `story_id` | through Google FCM and Apple APNs | analytics, logs |
+
+- `notify` is reachable without a user session. It refuses everything without
+  the secret header (compared in constant time), takes only ids from the
+  body, re-reads every row and checks the access again.
+- Clients can't insert or update `push_tokens`; they call
+  `register_push_token`, which also moves a token from the account that used
+  the phone before. Knowing a token is what allows that, so tokens are never
+  shown or logged.
+- A tapped payload can only name a story id in UUID form; no route or link
+  is read from it.
+
+For the privacy policy, when push goes live: "If you allow notifications, we
+keep your phone's notification token, its language and your choice about
+names, and send notices about new stories and new family members through
+Google (Firebase Cloud Messaging) and Apple. A notice never includes a
+story's title, and includes a name only if you turn that on."
 
 ## If a key leaks (log, chat, commit)
 1. **Revoke or rotate it first**, then clean up. Logs can be copied in the

@@ -88,6 +88,17 @@ class BackendAuthService implements AuthService {
   );
 
   @override
+  Future<Result<void>> sendEmailCode(String email) =>
+      // No redirect: the person types the code from the mail.
+      _call(() => _auth.signInWithOtp(email: email.trim()));
+
+  @override
+  Future<Result<void>> verifyEmailCode(String email, String code) => _call(
+    () =>
+        _auth.verifyOTP(email: email.trim(), token: code, type: OtpType.email),
+  );
+
+  @override
   Future<Result<void>> updatePassword(String password) => _call(() async {
     await _auth.updateUser(UserAttributes(password: password));
     Auth.passwordRecovery.value = false;
@@ -109,7 +120,7 @@ class BackendAuthService implements AuthService {
 
   @override
   Future<Result<void>> signOut() => _call(() async {
-    await Auth.beforeSignOut?.call();
+    await Auth.leaving();
     await _auth.signOut();
   });
 
@@ -120,7 +131,7 @@ class BackendAuthService implements AuthService {
       throw ServerFailure('delete-account returned ${response.status}');
     }
     // The session's user no longer exists: clear it locally.
-    await Auth.beforeSignOut?.call();
+    await Auth.leaving();
     await _auth.signOut();
   });
 }

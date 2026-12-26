@@ -1,0 +1,96 @@
+# Weekly backup of the database and both storage buckets to Cloudflare R2,
+# encrypted before it leaves the runner (spec 18 §3; scripts/backup.sh).
+# Green and does nothing until every secret below exists.
+# Setup and restore drill: docs/release.md → "Backups".
+name: Backup
+
+on:
+  schedule:
+    - cron: '41 2 * * 0'   # Sundays, 02:41 UTC
+  workflow_dispatch:
+    inputs:
+      allow_fewer:
+        description: Accept that a count fell to zero (you deleted it on purpose)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypted backup to R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Configured?
+        id: config
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_STORAGE_ENDPOINT: ${{ secrets.BACKUP_STORAGE_ENDPOINT }}
+          BACKUP_STORAGE_REGION: ${{ secrets.BACKUP_STORAGE_REGION }}
+          BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.BACKUP_STORAGE_ACCESS_KEY_ID }}
+          BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_STORAGE_SECRET_ACCESS_KEY }}
+          BACKUP_R2_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+          BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+          BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          missing=()
+          for name in BACKUP_DB_URL SUPABASE_DB_PASSWORD BACKUP_STORAGE_ENDPOINT \
+            BACKUP_STORAGE_REGION BACKUP_STORAGE_ACCESS_KEY_ID BACKUP_STORAGE_SECRET_ACCESS_KEY \
+            BACKUP_R2_ENDPOINT BACKUP_R2_BUCKET BACKUP_R2_ACCESS_KEY_ID \
+            BACKUP_R2_SECRET_ACCESS_KEY BACKUP_AGE_RECIPIENT; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::notice title=Backup not set up::Nothing was backed up. Missing: ${missing[*]} (docs/release.md → Backups)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.config.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Install tools (pinned, checksums verified)
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          ./scripts/backup_tools.sh "$RUNNER_TEMP/backup-bin"
+          echo "$RUNNER_TEMP/backup-bin" >> "$GITHUB_PATH"
+
+      # The rclone remotes "src" (Supabase Storage, only listed and read) and
+      # "dst" (R2) come from these variables: no config file holds a key.
+      - name: Back up
+        if: steps.config.outputs.ready == 'true'
+        env:
+          DO_NOT_TRACK: '1'
+          SUPABASE_TELEMETRY_DISABLED: '1'
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          BACKUP_ALLOW_FEWER: ${{ inputs.allow_fewer }}
+          R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+          BACKUP_SRC: 'src:'
+          RCLONE_CONFIG: /dev/null
+          RCLONE_CONFIG_SRC_TYPE: s3
+          RCLONE_CONFIG_SRC_PROVIDER: Other
+          RCLONE_CONFIG_SRC_ENDPOINT: ${{ secrets.BACKUP_STORAGE_ENDPOINT }}
+          RCLONE_CONFIG_SRC_REGION: ${{ secrets.BACKUP_STORAGE_REGION }}
+          RCLONE_CONFIG_SRC_ACCESS_KEY_ID: ${{ secrets.BACKUP_STORAGE_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_STORAGE_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_DST_TYPE: s3
+          RCLONE_CONFIG_DST_PROVIDER: Cloudflare
+          RCLONE_CONFIG_DST_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+          RCLONE_CONFIG_DST_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_DST_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_DST_NO_CHECK_BUCKET: 'true'
+        run: BACKUP_DST="dst:$R2_BUCKET" ./scripts/backup.sh

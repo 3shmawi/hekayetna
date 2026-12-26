@@ -8,7 +8,7 @@ template is `env/example.json`). Fill in:
 |---|---|
 | Backend (Supabase) keys | Filled by `tool/setup_secrets.sh` (it creates the project) — [backend.md](backend.md) → "Env keys" has each key and where to find it by hand |
 | `POSTHOG_API_KEY`, `POSTHOG_HOST` | Filled by `tool/setup_secrets.sh` when `POSTHOG_PERSONAL_API_KEY` + `POSTHOG_REGION` are set; by hand: PostHog → Project settings → Project API key (`phc_…`, not a personal `phx_…` key). Host = your region's **ingestion** address: `https://eu.i.posthog.com` or `https://us.i.posthog.com` (not `eu.posthog.com`) |
-| `SENTRY_DSN` | Filled by `tool/setup_secrets.sh` (it creates the Sentry project if missing); by hand: Sentry → Project → Client keys |
+| `SENTRY_DSN` | Optional: empty = crash reporting off. Filled by `tool/setup_secrets.sh` (it creates the Sentry project if missing); by hand: Sentry → Project → Client keys. See release.md → "Crash reports and symbols" |
 | `CLARITY_PROJECT_ID` | Clarity → Settings (if Clarity is used) |
 
 Every service is skipped while its key is empty, so the app runs before any

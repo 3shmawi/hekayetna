@@ -6,6 +6,7 @@ import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/media/audio_library.dart';
+import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
@@ -132,6 +133,12 @@ class _HomePageState extends ConsumerState<HomePage>
     final data = stories.value;
     if (!_viewedReported && data != null) {
       _viewedReported = true;
+      // Trace only when the stories came from the phone's database.
+      if (ref.read(localStoreProvider) != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => Monitoring.reportHomeFirstFrame(),
+        );
+      }
       final lastVisit = visit.lastVisit;
       final hasNew =
           lastVisit != null && data.any((s) => s.createdAt.isAfter(lastVisit));

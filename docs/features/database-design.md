@@ -52,6 +52,17 @@ themselves.
 Paths are relative to the app support directory (the iOS container moves
 between updates). No URL or token is stored. No server change.
 
+Version 5 (spec 10) adds `cached_words` (story_id key, body JSON): the words
+of stories the member has opened, removed with access.
+
+## Transcripts (migration 0016)
+| Table / column | Holds | Who |
+|---|---|---|
+| `story_transcripts` | one row per story: status, language, segments `[{startMs,endMs,text}]`, search vector | read: `can_access_story`; write: server functions only |
+| `family_spaces.transcription_*` | the family owner's consent: on/off, provider, who, when | changed only by `set_transcription_enabled` |
+| `stories.transcription_opt_out` | the creator's opt-out; setting it deletes the words | creator |
+| `transcription_service`, `transcription_usage` | which provider exists; seconds used per month | no client access |
+
 ## Entity map
 
 ```
@@ -210,3 +221,7 @@ pgTAP: `supabase/tests/sync_manifest.test.sql`.
 `0013_person_dates.sql` (spec 09, additive): `persons.birth_date`,
 `death_date`, `show_mercy_line`, with the same row-level security as the rest
 of `persons`. pgTAP: `supabase/tests/person_dates.test.sql`.
+`0015_push_tokens.sql` (spec 17, additive): `push_tokens` (select and delete
+own rows; writes only through `register_push_token`, security definer) and
+`push_sent` (service role only), both deleted with the account. pgTAP:
+`supabase/tests/push_tokens.test.sql`.

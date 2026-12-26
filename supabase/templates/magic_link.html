@@ -1,0 +1,19 @@
+<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#F6F1E7;color:#25211D;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6">
+    <div dir="rtl" lang="ar" style="padding:8px 0">
+      <h1 style="font-size:20px;margin:0 0 8px">كود الدخول لحكايتنا</h1>
+      <p style="margin:0 0 8px">اكتب الكود ده في التطبيق. صالح لمدة ساعة.</p>
+      <p dir="ltr" style="font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;margin:16px 0">{{ .Token }}</p>
+      <p style="margin:0"><a href="{{ .ConfirmationURL }}" style="color:#3F6B5C">أو دوس هنا عشان تدخل من غير كود</a></p>
+    </div>
+    <hr style="border:0;border-top:1px solid #DDD3C2;margin:16px 0">
+    <div dir="ltr" lang="en" style="padding:8px 0">
+      <h1 style="font-size:20px;margin:0 0 8px">Your Hekayetna code</h1>
+      <p style="margin:0 0 8px">Type this code in the app. It works for one hour.</p>
+      <p dir="ltr" style="font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;margin:16px 0">{{ .Token }}</p>
+      <p style="margin:0"><a href="{{ .ConfirmationURL }}" style="color:#3F6B5C">Or tap here to sign in without the code</a></p>
+    </div>
+    <p style="font-size:13px;color:#5A645C"><span dir="rtl" lang="ar">لو ما طلبتش الرسالة دي، اتجاهلها.</span><br>If you didn't ask for this email, ignore it.</p>
+  </body>
+</html>

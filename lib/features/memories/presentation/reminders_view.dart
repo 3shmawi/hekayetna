@@ -19,6 +19,7 @@ class RemindersView extends StatelessWidget {
     required this.onTime,
     required this.onNames,
     required this.onAllow,
+    this.onPush,
     super.key,
   });
 
@@ -31,6 +32,9 @@ class RemindersView extends StatelessWidget {
   final ValueChanged<int> onTime;
   final ValueChanged<bool> onNames;
   final VoidCallback onAllow;
+
+  /// "New stories shared with me" (spec 17); null while push isn't there.
+  final ValueChanged<bool>? onPush;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +90,34 @@ class RemindersView extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+            ),
+            SizedBox(height: AppDimens.lg),
+          ],
+          if (onPush case final onPush?) ...[
+            SettingsGroup(
+              children: [
+                _Inset(
+                  SettingsSwitchRow(
+                    key: const Key('push_stories'),
+                    label: l10n.pushStories,
+                    subtitle: l10n.pushStoriesHelp,
+                    value: settings.pushStories,
+                    onChanged: onPush,
+                  ),
+                ),
+                // Also in the block below, which is hidden without
+                // reminders.
+                if (!settings.remindersOn)
+                  _Inset(
+                    SettingsSwitchRow(
+                      key: const Key('reminders_names'),
+                      label: l10n.remindersNames,
+                      subtitle: l10n.remindersNamesHelp,
+                      value: settings.reminderNames,
+                      onChanged: onNames,
+                    ),
+                  ),
               ],
             ),
             SizedBox(height: AppDimens.lg),

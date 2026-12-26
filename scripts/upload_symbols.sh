@@ -16,7 +16,7 @@ if ! grep -q '^sentry:' pubspec.yaml; then
   exit 0
 fi
 if [ -z "${SENTRY_AUTH_TOKEN:-}" ] || [ -z "${SENTRY_ORG:-}" ] || [ -z "${SENTRY_PROJECT:-}" ]; then
-  echo "::warning::SENTRY_AUTH_TOKEN / SENTRY_ORG / SENTRY_PROJECT not set — symbols not uploaded (run tool/setup_secrets.sh)."
+  echo "::notice::SENTRY_AUTH_TOKEN / SENTRY_ORG / SENTRY_PROJECT not set — symbols not uploaded (docs/release.md → Crash symbols)."
   exit 0
 fi
 out=$(mktemp)

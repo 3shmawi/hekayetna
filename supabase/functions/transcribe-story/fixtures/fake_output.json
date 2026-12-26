@@ -1,0 +1,9 @@
+{
+  "language": "ar-EG",
+  "segments": [
+    { "startMs": 4200.4, "endMs": 9000, "text": "  وكان فيه\nمحطة قطر  " },
+    { "startMs": -5, "endMs": 4200, "text": "إحنا كنا ساكنين في شبرا\u0007\u202e" },
+    { "startMs": 9000, "endMs": 9100, "text": "   " },
+    { "startMs": 9500, "endMs": 9000, "text": "Sitto made Om Ali" }
+  ]
+}

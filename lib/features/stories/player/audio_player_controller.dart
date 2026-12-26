@@ -214,6 +214,32 @@ class AudioPlayerController extends Notifier<PlayerState> {
     );
   }
 
+  /// Plays [story] from [at]: the line or search hit that was tapped
+  /// (spec 10).
+  Future<void> playFrom(
+    Story story,
+    Duration at, {
+    String from = 'other',
+  }) async {
+    if (state.storyId == story.id) {
+      switch (state.status) {
+        case PlayerStatus.playing:
+          await seek(at);
+          return;
+        case PlayerStatus.paused:
+          await seek(at);
+          await toggle();
+          return;
+        case PlayerStatus.loading:
+          return;
+        case PlayerStatus.idle || PlayerStatus.completed || PlayerStatus.error:
+          // Loaded afresh at that point.
+          state = PlayerState(speed: state.speed);
+      }
+    }
+    await playStory(story, from: from, at: at);
+  }
+
   /// The stories queued by [playQueue], in order.
   List<Story> get queue => List.unmodifiable(_queue);
 

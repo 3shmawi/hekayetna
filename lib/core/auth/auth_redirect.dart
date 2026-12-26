@@ -54,6 +54,11 @@ abstract final class AuthInput {
   static const passwordMaxLength = 128;
   static const emailMaxLength = 254;
 
+  /// Digits in an email sign-in code. The Supabase project must send codes of
+  /// this length (Auth → Providers → Email → OTP length,
+  /// `supabase/config.toml` → `otp_length`).
+  static const emailCodeLength = 6;
+
   // Loose on purpose (the backend checks the address for real), but no
   // spaces, quotes or angle brackets.
   static final _email = RegExp(

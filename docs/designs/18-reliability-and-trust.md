@@ -77,6 +77,19 @@ server.
 > missing; no photos in the file; not run on a device yet. Sentry (§1),
 > backups (§3) and the health targets (§5) are not part of this.
 
+> **Built 2026-12-25 (§1 and §3, AC-1 and AC-3), not yet live:** no Sentry
+> project, R2 bucket or secrets exist, so nothing has run against a real
+> service and no iOS or Android build was made with the SDK here.
+> Deviations: wired in this repository, not the kit (out of reach);
+> `.project-kit.env` keeps `MONITORING=none`. `sentry_flutter` 9.30.2, not
+> 10.x (10.x needs iOS 15, the app supports iOS 14); it brings
+> `path_provider_android` back to 2.2.23 and `jni` to 0.14.2. Exception
+> messages are replaced, not filtered; native crashes skip the filter
+> ([security.md](../security.md)). `send_upload` times the hand-over to the
+> system uploader, not the transfer; `home_first_frame` only on the new Home;
+> traces need the usage-data consent. Backups store each file once and keep
+> per-run file lists. The restore drill is written and **not yet run**.
+
 ## Acceptance criteria
 
 - **AC-1** Sentry wired with the privacy rules (unit test on `beforeSend`

@@ -61,6 +61,13 @@ abstract interface class AuthService {
   /// or not the address has an account, like [sendPasswordReset].
   Future<Result<void>> sendSignInLink(String email);
 
+  /// Emails a sign-in code (spec 16), creating the account if the address is
+  /// new. Answers the same whether or not the address has an account.
+  Future<Result<void>> sendEmailCode(String email);
+
+  /// Signs in with the code from that email.
+  Future<Result<void>> verifyEmailCode(String email, String code);
+
   /// Sets a new password for the signed-in user (after a reset link).
   Future<Result<void>> updatePassword(String password);
 
@@ -94,6 +101,16 @@ abstract final class Auth {
   /// Runs before the session ends (sign-out, account deletion): sends what
   /// is still waiting and erases what this phone keeps for the member.
   static Future<void> Function()? beforeSignOut;
+
+  /// Runs before [beforeSignOut]: takes this phone off the member's push list
+  /// (spec 17). Set by the push listener; never throws or waits long.
+  static Future<void> Function()? releaseDevice;
+
+  /// Both hooks, in order: what every way of ending a session calls.
+  static Future<void> leaving() async {
+    await releaseDevice?.call();
+    await beforeSignOut?.call();
+  }
 
   static bool get isSignedIn => user.value != null;
 
@@ -156,6 +173,13 @@ class UnconfiguredAuthService implements AuthService {
 
   @override
   Future<Result<void>> sendSignInLink(String email) async => _failure;
+
+  @override
+  Future<Result<void>> sendEmailCode(String email) async => _failure;
+
+  @override
+  Future<Result<void>> verifyEmailCode(String email, String code) async =>
+      _failure;
 
   @override
   Future<Result<void>> updatePassword(String password) async => _failure;

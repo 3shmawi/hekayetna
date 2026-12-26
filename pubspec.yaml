@@ -52,6 +52,11 @@ dependencies:
   # 2026-12-24 on pub.dev: 4.7.1 (2026-11-13) is the newest at least two
   # weeks old (4.8.0 came out 2026-12-22); already in the lockfile.
   archive: 4.7.1
+  # Crash reports (spec 18), only behind core/monitoring, off without
+  # SENTRY_DSN. Exact pin, checked 2026-12-25 on pub.dev: 9.30.2
+  # (2026-11-20). 10.x (10.8.0 is its newest two weeks old) needs iOS 15;
+  # this project supports iOS 14.
+  sentry_flutter: 9.30.2
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +73,10 @@ dev_dependencies:
   flutter_flavorizr: ^2.6.0
   drift_dev: 2.36.0
   build_runner: 2.17.2
+  # Uploads release symbols to Sentry (scripts/upload_symbols.sh). Exact pin,
+  # checked 2026-12-25: 3.7.0 (2026-12-10) is the newest at least two weeks
+  # old.
+  sentry_dart_plugin: 3.7.0
 
 flutter:
   assets:
@@ -108,3 +117,12 @@ flutter:
           weight: 700
   generate: true
   uses-material-design: true
+
+# sentry_dart_plugin (CI only). Token, org and project come from the
+# environment, never from this file. Commit linking needs Sentry's GitHub
+# integration, so it is off.
+sentry:
+  upload_debug_symbols: true
+  upload_source_maps: false
+  commits: false
+  symbols_path: build/symbols

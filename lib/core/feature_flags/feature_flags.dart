@@ -90,4 +90,23 @@ abstract final class Flags {
   /// story the member can hear. On in dev and staging; the owner turns it on
   /// in production from the PostHog dashboard after reviewing the copy.
   static const exportArchive = 'export_archive';
+
+  /// Sign in with a 6-digit code sent by email (spec 16, section 2). On in
+  /// dev and staging; the owner turns it on in production from the PostHog
+  /// dashboard after the Supabase email templates carry the code.
+  static const emailCode = 'email_code';
+
+  /// Invite links and "paste your invite" (spec 16, section 1). On in dev
+  /// and staging; the owner turns it on in production from the PostHog
+  /// dashboard after reviewing the copy.
+  static const joinLinks = 'join_links';
+
+  /// "A new story was shared with you" (spec 17). On in dev and staging; the
+  /// owner turns it on in production from the PostHog dashboard after the
+  /// Firebase and APNs setup (docs/release.md).
+  static const push = 'push';
+
+  /// The words of stories (spec 10). On in dev and staging; off in production
+  /// until the owner has chosen a transcription service and turns it on.
+  static const transcripts = 'transcripts';
 }

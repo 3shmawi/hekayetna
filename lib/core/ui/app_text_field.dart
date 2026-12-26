@@ -20,6 +20,8 @@ class AppTextField extends StatefulWidget {
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
+    this.inputFormatters,
+    this.textDirection,
     this.obscureText = false,
     this.onChanged,
     this.onSubmitted,
@@ -43,6 +45,10 @@ class AppTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// The direction of the typed text alone (digits are left to right).
+  final TextDirection? textDirection;
   final bool obscureText;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -143,6 +149,8 @@ class _AppTextFieldState extends State<AppTextField> {
                       textInputAction: widget.textInputAction,
                       textCapitalization: widget.textCapitalization,
                       autofillHints: widget.autofillHints,
+                      inputFormatters: widget.inputFormatters,
+                      textDirection: widget.textDirection,
                       maxLines: widget.maxLines,
                       maxLength: widget.maxLength,
                       maxLengthEnforcement: MaxLengthEnforcement.enforced,

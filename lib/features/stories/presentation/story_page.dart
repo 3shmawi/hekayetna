@@ -21,6 +21,8 @@ import 'package:family_stories/features/stories/presentation/story_screens.dart'
 import 'package:family_stories/features/stories/presentation/story_sheets.dart';
 import 'package:family_stories/features/stories/presentation/story_view.dart';
 import 'package:family_stories/features/stories/presentation/story_visibility_actions.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_actions.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,7 +99,17 @@ class _Loaded extends ConsumerWidget {
       Duration(seconds: story.durationSeconds),
     );
 
+    final words = ref.watch(storyWordsProvider(story.id)).value;
+    final wordsSettings = ref.watch(transcriptionSettingsProvider).value;
+    final isCreator = me != null && me == story.createdBy;
+
     return StoryView(
+      onWords: words?.hasPage ?? false
+          ? () => unawaited(context.push(AppRoutes.storyWords(story.id)))
+          : null,
+      wordsActions: isCreator
+          ? wordsMenuActions(words, wordsSettings)
+          : const [],
       resumeFrom: resumeFrom,
       onContinue: resumeFrom == null
           ? null
@@ -114,7 +126,7 @@ class _Loaded extends ConsumerWidget {
         ref.watch(transferStatesProvider)[story.id],
         () => unawaited(ref.read(transferQueueProvider)?.retry(story.id)),
       ),
-      isCreator: me != null && me == story.createdBy,
+      isCreator: isCreator,
       visibilityNote: note(story.visibility),
       people: [
         for (final p in persons)
@@ -141,6 +153,22 @@ class _Loaded extends ConsumerWidget {
         StoryMenuAction.edit => _edit(context, ref),
         StoryMenuAction.whoCanListen => _visibility(context, ref, note),
         StoryMenuAction.delete => _delete(context, ref),
+        StoryMenuAction.writeWords => requestWords(
+          context,
+          ref,
+          story.id,
+          wordsSettings?.providerName ?? '',
+        ),
+        StoryMenuAction.leaveOutOfWords => leaveOutOfWords(
+          context,
+          ref,
+          story.id,
+        ),
+        StoryMenuAction.includeInWords => includeInWords(
+          context,
+          ref,
+          story.id,
+        ),
       },
     );
   }

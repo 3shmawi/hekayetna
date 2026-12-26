@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/ids.dart';
@@ -13,6 +12,7 @@ import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
+import 'package:family_stories/features/family/data/join_links_flag.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
 import 'package:family_stories/features/family/domain/remembrance.dart';
@@ -60,6 +60,8 @@ class FamilyHomeScreen extends ConsumerWidget {
               ? AppScaffold(
                   title: s.familyManageTitle,
                   body: NoSpaceView(
+                    pasteInvite:
+                        ref.watch(joinLinksEnabledProvider).value ?? false,
                     onCreate: ref
                         .read(currentSpaceProvider.notifier)
                         .createSpace,

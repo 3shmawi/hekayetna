@@ -16,6 +16,10 @@ open the same way.
    found" with the query. The clear button empties the field.
 3. Tap a card to open the story (`/stories/<id>`), or its play button.
 
+With the `transcripts` flag on and the family's words turned on, matches in
+the words are added under "In the words" by a server call
+([transcripts.md](transcripts.md)); the rest of search stays on the phone.
+
 ## Architecture
 - Layers / main files: `lib/features/stories/` (it is part of the stories
   feature, not a new one):

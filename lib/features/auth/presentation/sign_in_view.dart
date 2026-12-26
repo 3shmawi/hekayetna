@@ -23,6 +23,10 @@ class SignInView extends StatefulWidget {
     this.onApple,
     this.onGoogle,
     this.onLocaleChanged,
+    this.onUseCode,
+    this.invite,
+    this.inviteFirst = false,
+    this.initialEmail = '',
     this.busy = false,
     this.error,
     this.notice,
@@ -44,6 +48,15 @@ class SignInView extends StatefulWidget {
   /// Hidden while null.
   final ValueChanged<Locale>? onLocaleChanged;
 
+  /// Back to signing in with an emailed code (flag `email_code`); hidden
+  /// while null.
+  final VoidCallback? onUseCode;
+
+  /// "Paste your invite" (flag `join_links`), above or below the form.
+  final Widget? invite;
+  final bool inviteFirst;
+  final String initialEmail;
+
   /// An action is running: buttons are disabled and a spinner shows.
   final bool busy;
 
@@ -56,7 +69,7 @@ class SignInView extends StatefulWidget {
 }
 
 class _SignInViewState extends State<SignInView> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
   SignInMode _mode = SignInMode.signIn;
   String? _emailError;
@@ -107,6 +120,10 @@ class _SignInViewState extends State<SignInView> {
               SizedBox(height: AppDimens.xl),
               if (widget.onLocaleChanged case final onLocale?) ...[
                 AuthLanguageSwitch(onChanged: onLocale),
+                SizedBox(height: AppDimens.lg),
+              ],
+              if (widget.invite case final invite? when widget.inviteFirst) ...[
+                invite,
                 SizedBox(height: AppDimens.lg),
               ],
               if (signUp) ...[
@@ -215,6 +232,14 @@ class _SignInViewState extends State<SignInView> {
                       : null,
                 ),
               ),
+              if (widget.onUseCode case final onUseCode?)
+                Center(
+                  child: _LinkButton(
+                    key: const Key('sign_in_use_code'),
+                    label: l10n.emailCodeUseCode,
+                    onPressed: enabled ? onUseCode : null,
+                  ),
+                ),
               if (widget.onApple != null || widget.onGoogle != null) ...[
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: AppDimens.lg),
@@ -250,6 +275,11 @@ class _SignInViewState extends State<SignInView> {
                     ),
                   ),
                 ],
+              ],
+              if (widget.invite case final invite?
+                  when !widget.inviteFirst) ...[
+                SizedBox(height: AppDimens.lg),
+                invite,
               ],
             ],
           ),

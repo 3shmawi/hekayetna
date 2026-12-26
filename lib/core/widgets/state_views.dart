@@ -168,6 +168,8 @@ extension AppFailureMessage on AppFailure {
       AuthFailureReason.invalidEmail => l10n.authErrorInvalidEmail,
       AuthFailureReason.emailNotConfirmed => l10n.authErrorEmailNotConfirmed,
       AuthFailureReason.recentLoginRequired => l10n.authErrorRecentLogin,
+      AuthFailureReason.wrongCode => l10n.authErrorWrongCode,
+      AuthFailureReason.tooManyRequests => l10n.authErrorTooMany,
       AuthFailureReason.cancelled => '',
       AuthFailureReason.notConfigured => l10n.authErrorNotConfigured,
     },

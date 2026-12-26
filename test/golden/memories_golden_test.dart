@@ -96,7 +96,9 @@ Widget _home(String locale) {
   );
 }
 
-Widget _reminders() => RemindersView(
+Widget _reminders({bool push = false}) => RemindersView(
+  // Spec 17: the push switch, shown only with a push service.
+  onPush: push ? (_) {} : null,
   settings: const AppSettings(),
   allowed: false,
   onMaster: (_) {},
@@ -175,6 +177,16 @@ void main() {
           dark: dark,
           locale: locale,
           size: const Size(375, 1220),
+        );
+      });
+      testWidgets('push_reminders_$variant', (tester) async {
+        await _shot(
+          tester,
+          _reminders(push: true),
+          name: 'push_reminders_$variant',
+          dark: dark,
+          locale: locale,
+          size: const Size(375, 1460),
         );
       });
     }

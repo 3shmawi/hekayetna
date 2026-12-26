@@ -24,6 +24,9 @@ abstract final class AppRoutes {
   static const familyManage = '/family/manage';
   static const join = '/join';
   static String joinWith(String code) => '/join/$code';
+
+  /// The short form of [join] in invite links (spec 16).
+  static const joinShort = '/j';
   static const prompts = '/prompts';
 
   /// A memory (spec 15), from a notification or a link.
@@ -38,6 +41,9 @@ abstract final class AppRoutes {
 
   /// Nested paths (used with `context.push`, never as branch roots).
   static String storyDetail(String id) => '/stories/$id';
+
+  /// The words of a story (spec 10).
+  static String storyWords(String id) => '${storyDetail(id)}/words';
   static String recordNewStory(String draftId) => '/record/new-story/$draftId';
   static String personDetail(String id) => '/family/people/$id';
 
@@ -63,6 +69,7 @@ abstract final class AppRoutes {
     account,
     newPassword,
     join,
+    joinShort,
     prompts,
     elderHome,
     memories,

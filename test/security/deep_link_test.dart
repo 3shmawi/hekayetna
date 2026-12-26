@@ -16,8 +16,12 @@ import 'package:family_stories/features/export/data/export_flag.dart';
 import 'package:family_stories/features/export/data/story_exporter.dart';
 import 'package:family_stories/features/export/presentation/export_page.dart';
 import 'package:family_stories/features/export/presentation/export_providers.dart';
+import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
+import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
+import 'package:family_stories/features/family/presentation/join_entry_screen.dart';
+import 'package:family_stories/features/family/presentation/join_screen.dart';
 import 'package:family_stories/features/memories/data/memories_flag.dart';
 import 'package:family_stories/features/memories/presentation/reminders_page.dart';
 import 'package:family_stories/features/prompts/data/prompt_library_loader.dart';
@@ -31,6 +35,8 @@ import 'package:family_stories/features/settings/presentation/storage_page.dart'
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/features/stories/presentation/story_search_page.dart';
+import 'package:family_stories/features/transcripts/data/transcripts_flag.dart';
+import 'package:family_stories/features/transcripts/presentation/transcript_page.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +46,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/elder_app.dart' show elderPrompts;
 import '../helpers/fake_library.dart';
+import '../helpers/pump_app.dart' show l10nEn;
 
 /// Deep links are untrusted input: unknown or crafted paths must land on a
 /// safe screen, never crash or open something unexpected.
@@ -60,6 +67,7 @@ void main() {
     bool memories = false,
     Duration flagDelay = Duration.zero,
     bool export = false,
+    bool transcripts = false,
   }) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
@@ -79,6 +87,7 @@ void main() {
             return memories;
           }),
           exportArchiveEnabledProvider.overrideWith((ref) async => export),
+          transcriptsEnabledProvider.overrideWith((ref) async => transcripts),
           // No plugin: the page only has to open.
           exportPlanProvider.overrideWith(
             (ref) async => const ExportPlan(stories: []),
@@ -508,6 +517,135 @@ void main() {
       appRouter.go('/settings/storage/delete');
       await tester.pumpAndSettle();
       expect(find.byType(NotFoundPage), findsOneWidget);
+    });
+
+    testWidgets('/j/<code> is the join flow; hostile codes go nowhere', (
+      tester,
+    ) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+
+      appRouter.go('/j/7K4QM9X');
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinScreen), findsOneWidget);
+
+      for (final path in [
+        '/j/%3Cscript%3Ealert(1)%3C%2Fscript%3E',
+        '/j/${'A' * 3000}',
+        '/j/7K4QM9X?redirect=https://evil.example.com&via=%3Cx%3E',
+        'familystories://join/..%2F..%2Fetc',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(JoinScreen), findsOneWidget, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+      for (final path in ['/j', '/j/a/b', 'familystories://evil.example.com']) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(NotFoundPage), findsOneWidget, reason: path);
+      }
+    });
+
+    testWidgets('signed out, an invite link asks to sign in first', (
+      tester,
+    ) async {
+      Auth.user.value = null;
+      await pumpRouter(tester);
+
+      for (final path in ['/j/7K4QM9X', 'familystories://join/7K4QM9X']) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(SignInPage), findsOneWidget, reason: path);
+      }
+    });
+
+    testWidgets('/join opens Home while the flag is off', (tester) async {
+      Auth.user.value = const AppUser(id: 'user-1');
+      await pumpRouter(tester);
+
+      appRouter.go('/join');
+      await tester.pumpAndSettle();
+      expect(find.byType(StoryFeedPage), findsOneWidget);
+
+      PendingJoin.enabled = true;
+      addTearDown(PendingJoin.reset);
+      appRouter.go('/join?code=%3Cscript%3E&from=//evil.example.com');
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinEntryScreen), findsOneWidget);
+
+      // A stored invite opens its confirm screen; Cancel forgets it.
+      PendingJoin.load(await SharedPreferences.getInstance(), enabled: true);
+      PendingJoin.save(const ShortInviteCode('7K4QM9X'));
+      appRouter.go('/settings');
+      await tester.pumpAndSettle();
+      appRouter.go('/join');
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinScreen), findsOneWidget);
+      await tester.tap(find.text(l10nEn.cancel));
+      await tester.pumpAndSettle();
+      expect(PendingJoin.code, isNull);
+      expect(find.byType(StoryFeedPage), findsOneWidget);
+    });
+  });
+
+  group('the words of a story', () {
+    tearDown(() {
+      ElderMode.active.value = false;
+      Auth.user.value = null;
+    });
+
+    testWidgets('crafted links show no words and never crash', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester, transcripts: true);
+
+      for (final path in [
+        '/stories/nobody/words',
+        '/stories/%3Cscript%3E/words',
+        "/stories/s';drop table stories;--/words",
+        '/stories/${'a' * 5000}/words',
+        '/stories/s-om-ali%00/words',
+      ]) {
+        appRouter.go(path);
+        await tester.pumpAndSettle();
+        expect(find.byType(TranscriptPage), findsOneWidget, reason: path);
+        expect(find.textContaining('Shubra'), findsNothing, reason: path);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+
+      appRouter.go('/stories/s-om-ali/words?at=-1&redirect=//evil.example.com');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Shubra'), findsOneWidget);
+      appRouter.go('/stories/s-om-ali/words/..%2F..%2Faccount');
+      await tester.pumpAndSettle();
+      expect(find.byType(NotFoundPage), findsOneWidget);
+    });
+
+    testWidgets('flag off: opens the story instead', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      await pumpRouter(tester);
+      appRouter.go('/stories/s-om-ali/words');
+      await tester.pumpAndSettle();
+      expect(find.byType(StoryPage), findsOneWidget);
+      expect(find.byType(TranscriptPage), findsNothing);
+    });
+
+    testWidgets('signed out: asks to sign in', (tester) async {
+      await pumpRouter(tester, transcripts: true);
+      appRouter.go('/stories/s-om-ali/words');
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInPage), findsOneWidget);
+    });
+
+    testWidgets('elder mode sends it to the elder home', (tester) async {
+      Auth.user.value = const AppUser(id: 'demo-user');
+      ElderMode.active.value = true;
+      await settings.save(const AppSettings(elderPersonId: 'p-sitto'));
+      await pumpRouter(tester, transcripts: true);
+      appRouter.go('/stories/s-om-ali/words');
+      await tester.pumpAndSettle();
+      expect(find.byType(ElderHomePage), findsOneWidget);
+      expect(find.byType(TranscriptPage), findsNothing);
     });
   });
 }

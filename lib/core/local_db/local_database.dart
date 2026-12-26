@@ -147,6 +147,16 @@ class MemoryFeedbackEntries extends Table {
   Set<Column<Object>> get primaryKey => {memoryKey};
 }
 
+/// The words of a story, kept after they were first opened (spec 10).
+@DataClassName('CachedWordsRow')
+class CachedWords extends Table {
+  TextColumn get storyId => text()();
+  TextColumn get body => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {storyId};
+}
+
 /// The on-device database (ADR 0002). It only ever holds what the server
 /// returned to the signed-in member, and is emptied when they sign out.
 @DriftDatabase(
@@ -159,6 +169,7 @@ class MemoryFeedbackEntries extends Table {
     AudioFiles,
     AudioPins,
     MemoryFeedbackEntries,
+    CachedWords,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -193,7 +204,7 @@ class LocalDatabase extends _$LocalDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -208,6 +219,8 @@ class LocalDatabase extends _$LocalDatabase {
       if (from < 3) await m.createTable(audioPins);
       // v4 (spec 15): memories hidden or asked for less.
       if (from < 4) await m.createTable(memoryFeedbackEntries);
+      // v5 (spec 10): the words of stories opened on this phone.
+      if (from < 5) await m.createTable(cachedWords);
     },
   );
 }

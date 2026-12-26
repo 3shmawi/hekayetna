@@ -1,5 +1,7 @@
+import 'package:family_stories/core/ui/app_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Platform-adaptive building blocks: Cupertino look on iOS/macOS,
 /// Material on Android. Prefer Flutter's own `.adaptive` constructors
@@ -30,6 +32,37 @@ class AdaptiveButton extends StatelessWidget {
       return CupertinoButton.filled(onPressed: onPressed, child: child);
     }
     return FilledButton(onPressed: onPressed, child: child);
+  }
+}
+
+/// A "Paste" button that reads the clipboard only when tapped. Nothing on
+/// iOS: reading the clipboard from code asks the user for permission there,
+/// so the field's own system Paste menu does it.
+class AdaptivePasteButton extends StatelessWidget {
+  const AdaptivePasteButton({
+    required this.label,
+    required this.onPasted,
+    super.key,
+  });
+
+  final String label;
+
+  /// The clipboard's text; empty when there is none.
+  final ValueChanged<String> onPasted;
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.isCupertino) return const SizedBox.shrink();
+    return AppButton.text(
+      key: const Key('invite_paste'),
+      label: label,
+      icon: Icons.content_paste_outlined,
+      wrap: true,
+      onPressed: () async {
+        final data = await Clipboard.getData(Clipboard.kTextPlain);
+        onPasted(data?.text ?? '');
+      },
+    );
   }
 }
 

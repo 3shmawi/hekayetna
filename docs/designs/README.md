@@ -25,7 +25,7 @@ spec relies on it. One spec per pull request, in this order.
 | 07 | [Interview prompts](07-interview-prompts.md) | 01, 03, 04 | migration 0011 |
 | 08 | [Elder mode](08-elder-mode.md) | 01–04, 07 | new route |
 | 09 | [Remembrance](09-remembrance.md) | 01, 03, 05 | migration 0012 |
-| 10 | [Transcripts](10-transcripts.md) | 01, 03 | **blocked on owner decisions** |
+| 10 | [Transcripts](10-transcripts.md) | 01, 03 | built inert; **provider not chosen** |
 
 Status on 2026-12-05: 01–07 merged; 08 and 09 not started; 10 blocked.
 Spec 09's migration takes the next free number when it is built (0012 is
@@ -50,7 +50,7 @@ round 6).
 | 14 | [Listen anywhere (audio library)](14-offline-listening.md) | 12, 13 | `audio_cache` | cache, pins, Settings → Storage, lock-screen controls |
 | 15 | [Memories and gentle reminders](15-memories-and-reminders.md) | 12, 14 (09) | `memories` | migration `person_dates`, local notifications |
 | 16 | [Join in one tap, share with care, find fast](16-join-and-share.md) | 06, 12 | `join_links` | **needs a domain (D1) and sign-in choice (D2)** for parts 1–2 |
-| 17 | [Push: a new story was shared with you](17-push-new-stories.md) | 12, 15 | `push` | **needs Firebase + APNs setup by the owner** |
+| 17 | [Push: a new story was shared with you](17-push-new-stories.md) | 12, 15 | `push` | built without a push SDK; **needs Firebase + APNs setup by the owner** |
 | 18 | [Reliability and trust](18-reliability-and-trust.md) | 12 | `export_archive` | Sentry, orphan janitor, backups, export; can run beside 13–17 |
 
 08 (elder mode) and 09 (remembrance) still apply; build them after 14,
