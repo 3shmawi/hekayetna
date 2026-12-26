@@ -221,10 +221,29 @@ in the QR code). To turn on https links, in this order:
 
 ### Website
 `.github/workflows/website.yml` deploys `website/` to GitHub Pages. The folder
-now holds only `j.html` (no landing, privacy or terms pages yet), so a merge
-deploys nothing until the repository variable `WEBSITE_DEPLOY` is `true`
+holds `j.html` (invites), `privacy.html` and `terms.html` (no landing page
+yet), and a merge deploys nothing until the repository variable `WEBSITE_DEPLOY` is `true`
 (Settings → Secrets and variables → Actions → Variables). Running the workflow
 by hand always deploys.
+
+**Privacy and terms** (English and Arabic on one page; Google Play and Apple
+rules read 2026-12-26). Before publishing, the owner:
+1. Reads both pages. They promise things: answers and email deletion requests
+   within 30 days, 60 days' notice before closing, accounts from age 13, and no
+   opening of stories except for help, abuse, security or the law. A lawyer
+   should check them, and the "Law" section names no country yet.
+2. Checks that the name and contact email match the store listings.
+3. Publishes, sets `_site` in `lib/core/legal/legal_links.dart` to the https
+   address (Settings then shows both rows), and puts `…/privacy.html` in Play
+   Console and App Store Connect, and `…/privacy.html#delete` as Play's account
+   deletion address.
+
+Change the page in the same PR as the behaviour it describes, in both
+languages, with a new date: when Sentry, backups, push or a transcription
+provider goes live (move it from "preparing" to the list above), and when the
+app can delete a photo or a person. Editing the style or script changes its
+hash in the page's Content-Security-Policy
+(`test/security/legal_pages_test.dart`).
 
 ## Store listing
 Texts and images in `store/`, uploaded by Actions → **Store listing**
