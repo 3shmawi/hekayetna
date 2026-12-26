@@ -6,7 +6,7 @@
   email when the backend asks for one.
 - **Account** (`/account`, Settings → Account): who is signed in, **Sign
   out**, **Delete account** (asks first). Apple and Google require in-app
-  account deletion for any app with accounts; `website/delete-account.html`
+  account deletion for any app with accounts; `website/privacy.html#delete`
   is the web route for the same.
 - Signed-out users who open a signed-in-only path (`AppRoutes.signedInOnly`)
   land on sign-in and return to that path afterwards. `?from=` only ever
