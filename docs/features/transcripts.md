@@ -113,8 +113,8 @@ titles or ids.
 | `searchInWords` | In the words | في الكلام |
 
 ## Privacy policy and store forms (when a provider goes live)
-`website/` and `store/` are not in this repository yet. When they are, or
-wherever the policy is published, it needs (fill in the brackets):
+`website/privacy.html` says no recording is sent to such a company. Before a
+provider goes live, replace that with (fill in the brackets):
 
 > If your family owner turns on "Show the words of each story", recordings are
 > sent to [provider], which turns them into text for us. [What it keeps, for how

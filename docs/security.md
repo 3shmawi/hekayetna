@@ -159,8 +159,8 @@ until every secret exists. Setup and restore: release.md → "Backups".
 - **Deleted data** (a story, an account) stays in the backup until the last
   run that saw it is pruned: up to about 6 months.
 
-For the privacy policy (`website/` doesn't exist in this repo yet; add when
-it does): "If the app crashes, a report without your name, content or IP
+In the privacy policy (`website/privacy.html`, "Companies that help us"), listed
+as not switched on yet: "If the app crashes, a report without your name, content or IP
 address is sent to Sentry, our error-tracking provider. We keep encrypted
 backups of your family's stories and account data with Cloudflare for up to
 six months, including for a time after you delete them."
@@ -312,7 +312,7 @@ Not live until the owner's setup (release.md → "Push notifications").
 - A tapped payload can only name a story id in UUID form; no route or link
   is read from it.
 
-For the privacy policy, when push goes live: "If you allow notifications, we
+In the privacy policy (`website/privacy.html`), listed as not switched on yet: "If you allow notifications, we
 keep your phone's notification token, its language and your choice about
 names, and send notices about new stories and new family members through
 Google (Firebase Cloud Messaging) and Apple. A notice never includes a
