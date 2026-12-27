@@ -23,6 +23,7 @@ import 'package:family_stories/features/photos/data/models.dart';
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
 import 'package:family_stories/features/recording/presentation/upload_recording.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/data/models.dart' as m;
 import 'package:family_stories/features/stories/data/story_saver.dart';
@@ -199,6 +200,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
       _failure = null;
     });
     if (validateStoryForm(_input).isNotEmpty) return;
+    if (!await ensureTermsAccepted(context, ref) || !mounted || _busy) return;
     if (ref.read(fastSendProvider)) return await _send(draft);
     setState(() {
       _busy = true;
@@ -397,6 +399,7 @@ class _SaveStoryPageState extends ConsumerState<SaveStoryPage> {
     if (old == null) return;
     await _player?.stop();
     if (!mounted) return;
+    if (!await ensureTermsAccepted(context, ref) || !mounted) return;
     final next = await pickAndImportRecording(
       context,
       ref,

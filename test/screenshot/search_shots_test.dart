@@ -11,6 +11,7 @@ import 'package:family_stories/core/router/app_router.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_search_page.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +59,11 @@ Future<void> _pump(
   appRouter.go('/stories');
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        // The previous Home (`home_v2` off); the new
+        // one has its own tests.
+        homeV2EnabledProvider.overrideWith((_) async => false),
+      ],
       child: AppUi.testWrap(
         ScreenUtilInit(
           designSize: AppDimens.designSize,

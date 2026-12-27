@@ -22,12 +22,14 @@ class RemembrancePage extends ConsumerStatefulWidget {
     required this.person,
     required this.personNames,
     required this.onEdit,
+    this.menu,
     super.key,
   });
 
   final Person person;
   final Map<String, String> personNames;
   final VoidCallback onEdit;
+  final Widget? menu;
 
   @override
   ConsumerState<RemembrancePage> createState() => _RemembrancePageState();
@@ -74,6 +76,7 @@ class _RemembrancePageState extends ConsumerState<RemembrancePage> {
       onRetry: () => ref.invalidate(feed),
       onCardShown: ref.read(anniversaryShownProvider),
       footer: KeepPersonSwitch(personId: person.id),
+      menu: widget.menu,
     );
   }
 }

@@ -2,7 +2,7 @@
 
 Status: design approved by the owner (rounds 1–6, 2026-12-04/05) · spec ready for review
 PR title: `feat: new home — glass story cards, people rail, quick menu and a calmer type scale`
-Branch: `feat/11-home-v2` · Depends on: 01–07 (merged) · Flag: `home_v2` (on in dev and staging, off in prod until the owner turns it on)
+Branch: `feat/11-home-v2` · Depends on: 01–07 (merged) · Flag: `home_v2` (on everywhere since 2026-12-28; false in PostHog switches it off)
 
 ## Why
 

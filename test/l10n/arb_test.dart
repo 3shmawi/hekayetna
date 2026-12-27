@@ -53,4 +53,14 @@ void main() {
     ];
     expect(mismatched, isEmpty);
   });
+
+  test('nothing calls usage data anonymous (it has the account id)', () {
+    for (final entry in [...en.entries, ...ar.entries]) {
+      expect(
+        entry.value.toLowerCase(),
+        isNot(anyOf(contains('anonym'), contains('مجهول'))),
+        reason: entry.key,
+      );
+    }
+  });
 }

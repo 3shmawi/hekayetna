@@ -254,6 +254,16 @@ abstract final class AdaptiveIcons {
       ? CupertinoIcons.person_badge_minus
       : Icons.person_remove_outlined;
 
+  static IconData report(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.flag : Icons.flag_outlined;
+
+  static IconData hide(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.eye_slash
+      : Icons.visibility_off_outlined;
+
+  static IconData show(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.eye : Icons.visibility_outlined;
+
   static IconData close(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.xmark : Icons.close;
 

@@ -322,4 +322,27 @@ void main() {
       expect(await repo.confirmRelationship('r1'), isA<Failed<void>>());
     });
   });
+
+  group('deletePerson', () {
+    test('deletes by id', () async {
+      world.responses['persons.delete'] = [
+        {'id': 'p1'},
+      ];
+      expect(await repo.deletePerson('p1'), isA<Success<void>>());
+      expect(world.on('persons', 'delete').single.chain.first, 'eq(id,p1)');
+    });
+
+    test('nothing deleted but still readable is not allowed', () async {
+      world.responses['persons.delete'] = <Map<String, dynamic>>[];
+      world.responses['persons.select'] = [_person()];
+      final r = await repo.deletePerson('p1');
+      expect((r as Failed<void>).failure, isA<UnauthorizedFailure>());
+    });
+
+    test('nothing deleted and already gone is a success', () async {
+      world.responses['persons.delete'] = <Map<String, dynamic>>[];
+      world.responses['persons.select'] = <Map<String, dynamic>>[];
+      expect(await repo.deletePerson('p1'), isA<Success<void>>());
+    });
+  });
 }

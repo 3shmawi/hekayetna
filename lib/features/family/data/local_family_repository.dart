@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:family_stories/core/ids.dart';
 import 'package:family_stories/core/local_db/local_store.dart';
+import 'package:family_stories/core/media/transfer_store.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/sync/outbox_op.dart';
@@ -178,6 +179,46 @@ class LocalFamilyRepository implements FamilyRepository {
   @override
   Future<Result<String>> setMyDisplayName(String name) =>
       _online(remote.setMyDisplayName(name));
+
+  @override
+  Future<Result<void>> deletePerson(String id) async {
+    // Changes still queued for them go first: one sent afterwards would
+    // bring the person back.
+    final failure = await engine.sync();
+    final waiting = await _store.pendingOps();
+    if (waiting.any(
+      (op) =>
+          op.rowId == id ||
+          op.payload['person_id'] == id ||
+          op.payload['related_person_id'] == id,
+    )) {
+      return Failed(failure ?? const NetworkFailure());
+    }
+    final result = await remote.deletePerson(id);
+    if (result is Success<void>) {
+      await _store.deleteRow(RowKind.person, id);
+      _store.announce({RowKind.person});
+      await engine.sync();
+    }
+    return result;
+  }
+
+  /// Refused while something is still waiting to be sent: it would be lost.
+  @override
+  Future<Result<bool>> leaveSpace(String spaceId) async {
+    await engine.sync();
+    final jobs = await TransferStore(_store).all();
+    if ((await _store.pendingOps()).isNotEmpty ||
+        jobs.any((j) => j.stage != TransferStage.done)) {
+      return const Failed(FamilyFailure(FamilyFailureReason.unsentChanges));
+    }
+    final result = await remote.leaveSpace(spaceId);
+    // Gone from the phone even if this pull can't run.
+    if (result is Success<bool> && await engine.sync() != null) {
+      await _store.applyNoSpace();
+    }
+    return result;
+  }
 
   /// Without a family there is no member row to read it from.
   @override

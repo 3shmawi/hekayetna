@@ -73,6 +73,7 @@ class DemoFamilyRepository implements FamilyRepository {
     inviteCode: '00000000-0000-4000-8000-000000000000',
     inviteShortCode: '7K4QM9X',
   );
+  var _left = false;
   final List<Person> _persons = [];
   final List<Relationship> _relationships = [];
   var _seq = 0;
@@ -169,13 +170,30 @@ class DemoFamilyRepository implements FamilyRepository {
   Future<Result<void>> confirmRelationship(String relationshipId) =>
       guard(() => _confirmRelationship(relationshipId));
 
-  Future<FamilySpace?> _getMySpace() async => _space;
+  @override
+  Future<Result<void>> deletePerson(String id) => guard(() async {
+    _persons.removeWhere((p) => p.id == id);
+    _relationships.removeWhere(
+      (r) => r.personId == id || r.relatedPersonId == id,
+    );
+  });
 
-  Future<FamilySpace> _createSpace(String name) async =>
-      FamilySpace(id: 'demo-space', name: name, inviteCode: 'DEMO-1234');
+  @override
+  Future<Result<bool>> leaveSpace(String spaceId) => guard(() async {
+    _left = true;
+    return false;
+  });
+
+  Future<FamilySpace?> _getMySpace() async => _left ? null : _space;
+
+  Future<FamilySpace> _createSpace(String name) async {
+    _left = false;
+    return FamilySpace(id: 'demo-space', name: name, inviteCode: 'DEMO-1234');
+  }
 
   Future<FamilySpace> _joinSpace(String inviteCode) async {
     _requireCode(inviteCode);
+    _left = false;
     return _space;
   }
 

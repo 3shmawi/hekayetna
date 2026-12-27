@@ -1,14 +1,14 @@
 import 'dart:async';
-import 'dart:io';
+
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
+import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/ids.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
-import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
@@ -16,17 +16,25 @@ import 'package:family_stories/features/family/data/join_links_flag.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
 import 'package:family_stories/features/family/domain/remembrance.dart';
+import 'package:family_stories/features/family/presentation/family_tree_providers.dart';
+import 'package:family_stories/features/family/presentation/leave_family.dart';
 import 'package:family_stories/features/family/presentation/people_members_view.dart';
 import 'package:family_stories/features/family/presentation/remembrance/person_dates_fields.dart';
 import 'package:family_stories/features/family/presentation/remembrance/remembrance_page.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
 import 'package:family_stories/features/photos/data/models.dart';
+import 'package:family_stories/features/photos/presentation/photo_image.dart';
+import 'package:family_stories/features/photos/presentation/photo_sheet.dart';
+import 'package:family_stories/features/safety/data/safety_repository.dart';
+import 'package:family_stories/features/safety/presentation/member_actions.dart';
+import 'package:family_stories/features/safety/presentation/report_sheet.dart';
+import 'package:family_stories/features/safety/presentation/safety_providers.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/stories/presentation/home/home_controller.dart';
 import 'package:family_stories/features/stories/presentation/keep_person_switch.dart';
 import 'package:family_stories/features/stories/presentation/no_space_view.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,6 +68,7 @@ class FamilyHomeScreen extends ConsumerWidget {
               ? AppScaffold(
                   title: s.familyManageTitle,
                   body: NoSpaceView(
+                    confirm: () => ensureTermsAccepted(context, ref),
                     pasteInvite:
                         ref.watch(joinLinksEnabledProvider).value ?? false,
                     onCreate: ref
@@ -110,6 +119,18 @@ class _PeopleMembers extends ConsumerWidget {
         onRemoveMember: (m) =>
             unawaited(_removeMember(context, ref, m, space.id)),
         onRetry: reload,
+        hidden: ref.watch(hiddenMembersProvider).value ?? const {},
+        onReportMember: (m) => unawaited(
+          showReportSheet(
+            context,
+            ref,
+            target: ReportTarget.member,
+            targetId: m.userId,
+          ),
+        ),
+        onHideMember: (m) => unawaited(hideMember(context, m)),
+        onShowMember: (m) => unawaited(showMemberAgain(context, m)),
+        onLeave: () => unawaited(leaveFamily(context, space)),
         seedDraft: draft,
         onSeedAdd: draft == null
             ? null
@@ -186,6 +207,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
         if (person == null) {
           return AppScaffold(body: Center(child: Text(s.errorUnknown)));
         }
+        final menu = _personMenu(context, person, bundle.members);
         if (!widget.details && isRemembered(person)) {
           if (remembrance.isLoading) {
             return const AppScaffold(body: LoadingView());
@@ -194,6 +216,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
             return RemembrancePage(
               person: person,
               personNames: {for (final p in bundle.persons) p.id: p.fullName},
+              menu: menu,
               onEdit: () => unawaited(
                 _editPerson(
                   context,
@@ -216,6 +239,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
           person.approxDeathDate,
         ].whereType<String>().join(' — ');
         return AppScaffold(
+          actions: [?menu],
           body: ListView(
             padding: EdgeInsets.all(AppDimens.xl),
             children: [
@@ -331,7 +355,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                     for (var i = 0; i < bundle.photos.length; i++)
                       FadeSlideIn(
                         index: i,
-                        child: _PhotoThumb(photo: bundle.photos[i]),
+                        child: _photoThumb(context, bundle.photos[i]),
                       ),
                   ],
                 ),
@@ -340,6 +364,121 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
         );
       },
     );
+  }
+
+  Widget _photoThumb(BuildContext context, Photo photo) => Semantics(
+    button: true,
+    label: photo.caption ?? context.l10n.photoOpen,
+    excludeSemantics: true,
+    onTap: () => unawaited(_openPhoto(context, photo)),
+    child: AppPressable(
+      key: Key('photo_thumb_${photo.id}'),
+      onTap: () => unawaited(_openPhoto(context, photo)),
+      child: SizedBox.expand(child: PhotoImage(photo: photo)),
+    ),
+  );
+
+  Future<void> _openPhoto(BuildContext context, Photo photo) async {
+    if (await showPhotoSheet(context, photo: photo) && mounted) {
+      _reloadBundle();
+    }
+  }
+
+  /// Remove (who added them, or the family owner) and report (someone
+  /// else's entry); null when neither applies.
+  Widget? _personMenu(
+    BuildContext context,
+    Person person,
+    List<FamilyMember> members,
+  ) {
+    final s = context.l10n;
+    final me = ref.read(currentUserIdProvider);
+    if (me == null) return null;
+    final mine = person.createdBy == me;
+    final owner = members.any((m) => m.userId == me && m.isOwner);
+    return AppMenuButton<bool>(
+      key: const Key('person_menu'),
+      tooltip: s.storyMore,
+      items: [
+        if (!mine)
+          AppMenuItem(
+            key: const Key('person_report'),
+            value: false,
+            label: s.report,
+            icon: AdaptiveIcons.report(context),
+          ),
+        if (mine || owner)
+          AppMenuItem(
+            key: const Key('person_remove'),
+            value: true,
+            label: s.personRemove,
+            icon: AdaptiveIcons.delete(context),
+            destructive: true,
+          ),
+      ],
+      onSelected: (remove) => unawaited(
+        remove
+            ? _removePerson(context, person)
+            : showReportSheet(
+                context,
+                ref,
+                target: ReportTarget.person,
+                targetId: person.id,
+              ),
+      ),
+    );
+  }
+
+  Future<void> _removePerson(BuildContext context, Person person) async {
+    final s = context.l10n;
+    final container = ProviderScope.containerOf(context);
+    final show = appMessenger(context);
+    final router = GoRouter.maybeOf(context);
+    final ok = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog.adaptive(
+        title: Text(s.personRemoveTitle(person.fullName)),
+        content: Text(s.personRemoveBody),
+        actions: [
+          AdaptiveDialogAction(
+            key: const Key('person_remove_cancel'),
+            isDefault: true,
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(s.cancel),
+          ),
+          AdaptiveDialogAction(
+            key: const Key('person_remove_confirm'),
+            isDestructive: true,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(s.personRemove),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final result = await container
+        .read(familyRepositoryProvider)
+        .deletePerson(person.id);
+    switch (result) {
+      case Failed(:final failure):
+        show(failure.message(s));
+      case Success():
+        unawaited(Analytics.capture('person_removed'));
+        container
+          ..invalidate(personsProvider(person.spaceId))
+          ..invalidate(relationshipsProvider(person.spaceId))
+          ..invalidate(membersProvider(person.spaceId));
+        show(s.personRemoved);
+        if (!context.mounted) return;
+        // The page below the details one is this person's too.
+        if (router == null) {
+          Navigator.of(context).maybePop();
+        } else if (!widget.details && router.canPop()) {
+          router.pop();
+        } else {
+          router.go(AppRoutes.family);
+        }
+    }
   }
 
   Widget _relationshipRow(
@@ -472,6 +611,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   /// Pick, describe, and upload a photo of this person. Visibility is the
   /// photo's own setting; tagging or later linking to a story never widens it.
   Future<void> _addPhoto(BuildContext context, Person person) async {
+    if (!await ensureTermsAccepted(context, ref) || !context.mounted) return;
     final s = context.l10n;
     final picker = ImagePicker();
     final picked = await picker.pickImage(
@@ -583,6 +723,7 @@ Future<void> _editPerson(
   required String spaceId,
   Person? person,
 }) async {
+  if (!await ensureTermsAccepted(context, ref) || !context.mounted) return;
   final s = context.l10n;
   final name = TextEditingController(text: person?.fullName ?? '');
   final birth = TextEditingController(text: person?.approxBirthDate ?? '');
@@ -742,6 +883,7 @@ Future<void> _seedTree(
   OnboardingDraft draft,
   String spaceId,
 ) async {
+  if (!await ensureTermsAccepted(context, ref) || !context.mounted) return;
   final s = context.l10n;
   final message = appMessenger(context);
   try {
@@ -839,76 +981,4 @@ class _PersonBundle {
   final List<Relationship> relationships;
   final List<FamilyMember> members;
   final List<Photo> photos;
-}
-
-/// Photo thumbnail. Demo mode keeps the picked local file path; live mode
-/// mints a short-lived signed URL. Never a placeholder that fakes content.
-class _PhotoThumb extends ConsumerWidget {
-  const _PhotoThumb({required this.photo});
-  final Photo photo;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final demo = ref.watch(isDemoModeProvider);
-    if (demo) {
-      // dart:io File is unsupported on web preview builds: show the plain
-      // sample frame there instead of throwing before errorBuilder can run.
-      if (kIsWeb) {
-        // A real URL (the bundled synthetic fixture) renders for real, so
-        // review builds verify image display; anything else gets the frame.
-        if (photo.imagePath.startsWith('http')) {
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-            child: Image.network(
-              photo.imagePath,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) =>
-                  ColoredBox(color: context.hk.sand),
-            ),
-          );
-        }
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-          child: ColoredBox(
-            color: context.hk.sand,
-            child: Center(
-              child: Icon(
-                AdaptiveIcons.photo(context),
-                color: context.hk.inkSoft,
-              ),
-            ),
-          ),
-        );
-      }
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-        child: Image.file(
-          File(photo.imagePath),
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stack) =>
-              ColoredBox(color: context.hk.sand),
-        ),
-      );
-    }
-    return FutureBuilder<String>(
-      future: ref
-          .read(photoRepositoryProvider)
-          .createImageUrl(photo.imagePath)
-          .unwrap(),
-      builder: (context, snap) {
-        final url = snap.data;
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-          child: url == null
-              ? ColoredBox(color: context.hk.sand)
-              : Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) =>
-                      ColoredBox(color: context.hk.sand),
-                ),
-        );
-      },
-    );
-  }
 }

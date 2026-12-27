@@ -186,8 +186,8 @@ WhatsApp audio saved to Files, an old cassette transfer).
 Spec and deviations: [13-fast-send](../designs/13-fast-send.md). Flag
 `fast_send`, read once at start-up: on in dev and staging, off in production
 until the owner turns it on in PostHog. It needs the on-device database
-(`local_first`); the card states show on the new Home, so turn `home_v2` on
-first. With the flag off, saving works as in "Saving without `fast_send`".
+(`local_first`); the card states show on the new Home, which is on by
+default. With the flag off, saving works as in "Saving without `fast_send`".
 
 - **Send sheet** (`presentation/send_story_sheet.dart`, `send_story_view.dart`)
   opens from Done and after picking a file: play the take, an optional title

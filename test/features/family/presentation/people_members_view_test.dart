@@ -131,8 +131,13 @@ void main() {
     final c = _Calls();
     await tester.pumpApp(_view(c));
     await tester.pumpAndSettle();
+    // Removing is in the member's menu; there is none for myself.
+    expect(find.byKey(const Key('member_menu_m1')), findsNothing);
+    await tester.tap(find.byKey(const Key('member_menu_m2')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('remove_member_m1')), findsNothing);
     await tester.tap(find.byKey(const Key('remove_member_m2')));
+    await tester.pumpAndSettle();
     expect(c.removed?.id, 'm2');
   });
 

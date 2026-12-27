@@ -9,6 +9,8 @@ import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
+import 'package:family_stories/features/stories/presentation/home/home_view.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +42,7 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    bool homeV2 = true,
   }) async {
     tester.view
       ..physicalSize = const Size(1125, 2436)
@@ -47,9 +50,14 @@ void main() {
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
+    // The Home's invite button pulses for ever; pumpAndSettle needs an end.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          homeV2EnabledProvider.overrideWith((_) async => homeV2),
           draftStoreProvider.overrideWithValue(MemoryDraftStore()),
           settingsRepositoryProvider.overrideWithValue(
             SettingsRepository(prefs),
@@ -77,6 +85,15 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
+    expect(find.byType(HomeView), findsOneWidget);
+    expect(find.text('The first Om Ali (sample)'), findsOneWidget);
+  });
+
+  testWidgets('home_v2 off: the previous feed, with its demo banner', (
+    tester,
+  ) async {
+    await pumpApp(tester, homeV2: false);
+    expect(find.byType(HomeView), findsNothing);
     expect(find.text('The first Om Ali (sample)'), findsOneWidget);
     // The demo banner must tell the truth about persistence.
     expect(find.textContaining('Demo preview'), findsOneWidget);

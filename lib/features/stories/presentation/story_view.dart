@@ -44,6 +44,7 @@ class StoryView extends StatelessWidget {
     this.onContinue,
     this.onWords,
     this.wordsActions = const [],
+    this.onReport,
     super.key,
   });
 
@@ -82,6 +83,9 @@ class StoryView extends StatelessWidget {
   /// The creator's choices about words, added to the "More" menu.
   final List<StoryMenuAction> wordsActions;
 
+  /// Reports a story someone else recorded; never offered for your own.
+  final VoidCallback? onReport;
+
   bool get _mine => player.storyId == story.id;
 
   @override
@@ -99,6 +103,19 @@ class StoryView extends StatelessWidget {
     ].join(' · ');
     return AppScaffold(
       actions: [
+        if (!isCreator && onReport != null)
+          AppMenuButton<bool>(
+            tooltip: s.storyMore,
+            onSelected: (_) => onReport!(),
+            items: [
+              AppMenuItem(
+                key: const Key('story_report'),
+                value: true,
+                label: s.report,
+                icon: AdaptiveIcons.report(context),
+              ),
+            ],
+          ),
         if (isCreator) ...[
           AppIconButton(
             icon: AdaptiveIcons.lock(context),

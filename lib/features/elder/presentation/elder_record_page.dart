@@ -15,6 +15,7 @@ import 'package:family_stories/features/prompts/data/prompt_library_loader.dart'
 import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segmented_recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/mic_permission.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_saver.dart';
@@ -114,6 +115,7 @@ class _ElderRecordPageState extends ConsumerState<ElderRecordPage> {
       } else if (state.canResume) {
         await service.resume();
       } else {
+        if (!await ensureTermsAccepted(context, ref) || !mounted) return;
         if (!await service.ensurePermission()) {
           if (mounted) await showMicPermissionDenied(context);
           return;
@@ -165,6 +167,8 @@ class _ElderRecordPageState extends ConsumerState<ElderRecordPage> {
 
   Future<void> _save() async {
     if (_busy) return;
+    // A take from before the rules: declining keeps it and the question.
+    if (!await ensureTermsAccepted(context, ref) || !mounted || _busy) return;
     _busy = true;
     setState(() {
       _step = _Step.saving;

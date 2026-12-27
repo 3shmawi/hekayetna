@@ -19,9 +19,11 @@ void main() {
   late SyncEngine engine;
   late _Remote remote;
   late LocalFamilyRepository repo;
+  late TestClock clock;
 
   setUp(() {
-    store = memoryStore();
+    clock = TestClock();
+    store = memoryStore(clock);
     server = FakeSyncRemote()
       ..put(RowKind.person, personRow('p2', name: 'Zaki'))
       ..put(RowKind.person, personRow('p1', name: 'Amal'))
@@ -33,7 +35,12 @@ void main() {
         'person_id': 'p1',
         'profiles': {'display_name': 'Mona'},
       });
-    engine = SyncEngine(store: store, remote: server, userId: 'u1');
+    engine = SyncEngine(
+      store: store,
+      remote: server,
+      userId: 'u1',
+      clock: clock.call,
+    );
     remote = _Remote();
     repo = LocalFamilyRepository(engine: engine, remote: remote, userId: 'u1');
   });
@@ -182,5 +189,57 @@ void main() {
       ..['show_mercy_line'] = false;
 
     expect(Person.fromJson(row).toRow(), row);
+  });
+
+  test('removing a person sends queued changes first, then forgets', () async {
+    await repo.listPersons('sp');
+    server.pushError = (_) => Exception('offline');
+    await repo.updatePerson(person(id: 'p2', name: 'Queued'));
+    await pumpEventQueue();
+
+    // Still unsent: the server is not asked.
+    expect(await repo.deletePerson('p2'), isA<Failed<void>>());
+    verifyNever(() => remote.deletePerson(any()));
+
+    server.pushError = null;
+    clock.advance(const Duration(days: 1)); // past the retry backoff
+    when(() => remote.deletePerson('p2')).thenAnswer((_) async {
+      expect(server.pushed, isNotEmpty, reason: 'the edit went first');
+      server.remove(RowKind.person, 'p2');
+      return const Success(null);
+    });
+    await repo.deletePerson('p2').unwrap();
+
+    final left = await repo.listPersons('sp').unwrap();
+    expect([for (final p in left) p.id], ['p1']);
+  });
+
+  test('leaving is refused while a change is waiting to be sent', () async {
+    await repo.listPersons('sp');
+    server.pushError = (_) => Exception('offline');
+    await repo.createPerson(person());
+
+    final result = await repo.leaveSpace('sp');
+
+    expect(
+      (result as Failed<bool>).failure,
+      isA<FamilyFailure>().having(
+        (f) => f.reason,
+        'reason',
+        FamilyFailureReason.unsentChanges,
+      ),
+    );
+    verifyNever(() => remote.leaveSpace(any()));
+  });
+
+  test('after leaving, the family is gone from the phone', () async {
+    await repo.listPersons('sp');
+    when(() => remote.leaveSpace('sp')).thenAnswer((_) async {
+      server.space = null;
+      return const Success(true);
+    });
+
+    expect(await repo.leaveSpace('sp').unwrap(), isTrue);
+    expect(await repo.getMySpace().unwrap(), isNull);
   });
 }

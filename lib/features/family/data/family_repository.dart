@@ -28,6 +28,14 @@ abstract class FamilyRepository {
   /// their story/photo grants in the same transaction; rejoining restores
   /// nothing.
   Future<Result<void>> removeMember(String membershipId);
+
+  /// Removes a person and their family links; stories and photos stay.
+  /// Only who added them or the family owner may. Online only.
+  Future<Result<void>> deletePerson(String id);
+
+  /// The signed-in member leaves. True when they were the last one, so the
+  /// family and everything in it was deleted. Online only.
+  Future<Result<bool>> leaveSpace(String spaceId);
   Future<Result<List<Person>>> listPersons(String spaceId);
   Future<Result<Person>> createPerson(Person person);
   Future<Result<Person>> updatePerson(Person person);

@@ -114,6 +114,10 @@ void main() {
       ..physicalSize = const Size(1125, 2436)
       ..devicePixelRatio = 3;
     addTearDown(t.view.reset);
+    // The Home's invite button pulses for ever; pumpAndSettle needs an end.
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await t.pumpWidget(
       ProviderScope(
         overrides: [

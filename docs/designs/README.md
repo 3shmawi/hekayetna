@@ -52,6 +52,7 @@ round 6).
 | 16 | [Join in one tap, share with care, find fast](16-join-and-share.md) | 06, 12 | `join_links` | **needs a domain (D1) and sign-in choice (D2)** for parts 1–2 |
 | 17 | [Push: a new story was shared with you](17-push-new-stories.md) | 12, 15 | `push` | built without a push SDK; **needs Firebase + APNs setup by the owner** |
 | 18 | [Reliability and trust](18-reliability-and-trust.md) | 12 | `export_archive` | Sentry, orphan janitor, backups, export; can run beside 13–17 |
+| 19 | [Safety, terms, and leaving cleanly](19-safety-and-leaving.md) | 04–06, 12 | none | store rules; migration `0017`, function `leave-family` |
 
 08 (elder mode) and 09 (remembrance) still apply; build them after 14,
 restyled with the v2 tokens. 09 is needed before spec 15's anniversaries.

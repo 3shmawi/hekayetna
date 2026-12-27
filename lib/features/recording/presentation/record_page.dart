@@ -25,6 +25,7 @@ import 'package:family_stories/features/recording/presentation/mic_permission.da
 import 'package:family_stories/features/recording/presentation/record_view.dart';
 import 'package:family_stories/features/recording/presentation/send_story_sheet.dart';
 import 'package:family_stories/features/recording/presentation/upload_recording.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
@@ -214,6 +215,7 @@ class _RecordPageState extends ConsumerState<RecordPage> {
     final state = recorder.state;
     if (!state.canStop) {
       // Idle, failed, or the last take is finished (it waits as a draft).
+      if (!await ensureTermsAccepted(context, ref) || !mounted) return;
       final ok = await recorder.ensurePermission();
       if (!ok) {
         if (mounted) await showMicPermissionDenied(context);
@@ -269,6 +271,7 @@ class _RecordPageState extends ConsumerState<RecordPage> {
   /// "Upload a recording": pick a file on the phone, import it as a draft
   /// with the chosen narrator and topic, then open the save screen.
   Future<void> _upload() async {
+    if (!await ensureTermsAccepted(context, ref) || !mounted) return;
     setState(() => _uploading = true);
     final memory = await _memoryForTake();
     if (!mounted) return;
@@ -355,6 +358,7 @@ class _RecordPageState extends ConsumerState<RecordPage> {
   }
 
   Future<Person?> _addPerson(String spaceId) async {
+    if (!await ensureTermsAccepted(context, ref) || !mounted) return null;
     final s = context.l10n;
     final controller = TextEditingController();
     final ok = await showAppSheet<bool>(

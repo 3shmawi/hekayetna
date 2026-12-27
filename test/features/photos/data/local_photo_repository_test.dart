@@ -90,4 +90,28 @@ void main() {
 
     expect(Photo.fromJson(row).toRow(), row);
   });
+
+  test('a deleted photo leaves the phone', () async {
+    await repo.listPhotos('sp');
+    final photo = Photo.fromJson(_row('b'));
+    when(
+      () => remote.deletePhoto(any()),
+    ).thenAnswer((_) async => const Success(null));
+    server.remove(RowKind.photo, 'b');
+
+    await repo.deletePhoto(photo).unwrap();
+
+    expect((await repo.listPhotos('sp').unwrap()).single.id, 'a');
+  });
+
+  test('a refused delete keeps the photo', () async {
+    await repo.listPhotos('sp');
+    when(
+      () => remote.deletePhoto(any()),
+    ).thenAnswer((_) async => const Failed(NetworkFailure()));
+
+    await repo.deletePhoto(Photo.fromJson(_row('b')));
+
+    expect(await repo.listPhotos('sp').unwrap(), hasLength(2));
+  });
 }

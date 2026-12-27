@@ -1,0 +1,38 @@
+# Tells the owner when someone reported a story, a photo or a member
+# (docs/features/safety.md). Once a day it asks the backend for the NUMBER of
+# open reports and fails when there are any, so GitHub emails the owner, and
+# keeps doing so until each report is closed. This log is public: it never
+# prints anything about a report except that count.
+name: Reports check
+
+on:
+  schedule:
+    - cron: '41 7 * * *'   # every day, 07:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Count open reports
+        env:
+          ENV_PROD_JSON: ${{ secrets.ENV_PROD_JSON }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          url=$(printf '%s' "$ENV_PROD_JSON" | jq -r '.SUPABASE_URL // empty' 2>/dev/null || true)
+          if [ -z "$url" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::warning::Needs ENV_PROD_JSON (with SUPABASE_URL) and SUPABASE_SECRET_KEY — run tool/setup_secrets.sh."
+            exit 0
+          fi
+          echo "::add-mask::$SUPABASE_SECRET_KEY"
+          count=$(curl -fsS -X POST "${url%/}/rest/v1/rpc/open_report_count" \
+            -H "apikey: $SUPABASE_SECRET_KEY" -H 'Content-Type: application/json' -d '{}')
+          case "$count" in
+            0) echo "No open reports." ;;
+            ''|*[!0-9]*) echo "::error::The backend's answer was not a number."; exit 1 ;;
+            *) echo "::error::$count open report(s). Read them in Supabase → Table editor → content_reports (docs/features/safety.md)."; exit 1 ;;
+          esac

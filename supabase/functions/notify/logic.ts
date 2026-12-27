@@ -17,6 +17,8 @@ export interface Token {
 export interface Store {
   story(id: string): Promise<{ space_id: string; created_by: string; visibility: string } | null>;
   hasGrant(storyId: string, userId: string): Promise<boolean>;
+  /** The recipient chose "hide this member" for the sender. */
+  hidden(userId: string, senderId: string): Promise<boolean>;
   member(spaceId: string, userId: string): Promise<{ person_id: string | null } | null>;
   membership(id: string): Promise<
     { space_id: string; user_id: string; role: string; person_id: string | null } | null
@@ -93,6 +95,7 @@ async function newStory(
   if (story.created_by === recipientId) return [];
   if (!(await store.hasGrant(storyId, recipientId))) return [];
   if (!(await store.member(story.space_id, recipientId))) return [];
+  if (await store.hidden(recipientId, story.created_by)) return [];
   return [{
     kind: "new_story",
     subjectId: storyId,

@@ -39,9 +39,14 @@ Person sheet, play-all queue, long-press menu, photos on nodes, goldens, AC-10 p
   (opens `/family/invite`);
 - the one-time seed card that offers the welcome-screen names as people
   (`seed_tree_add` / `seed_tree_dismiss`);
-- the members with accounts: the owner is marked, "You" marks your row, and
-  only the owner gets a remove button on other members (confirm dialog);
+- the members with accounts: the owner is marked, "You" marks your row; every
+  other member has a menu with Report and Hide / Show again, plus Remove
+  member for the owner (confirm dialog);
 - the people list (opens the person page) with an add-person action, and an
   empty state that offers to add the first person.
 
 The list/tree toggle is gone: the Family tab is the tree.
+
+**Leave the family** is at the bottom of this screen. On a person's page,
+whoever added them or the family owner can remove them from the tree, and
+whoever added a photo can delete it. Rules: [safety.md](safety.md).

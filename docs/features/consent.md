@@ -14,6 +14,9 @@ it.
 - Crash reports (Sentry) don't depend on it: they keep the app working
   and hold no usage data (listed separately in the privacy policy).
 
+The text says usage data is linked to the account number (PostHog gets the
+account id through `identify`), so never call it anonymous.
+
 Things to know: feature flags (PostHog) are off for users who said no, so
 a flag-gated feature must have a sensible "off" state. Screen-view
 tracking starts on the launch after the user allows it.

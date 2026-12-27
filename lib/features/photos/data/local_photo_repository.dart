@@ -42,6 +42,18 @@ class LocalPhotoRepository implements PhotoRepository {
     return result;
   }
 
+  /// Online only: it changes what others see.
+  @override
+  Future<Result<void>> deletePhoto(Photo photo) async {
+    final result = await remote.deletePhoto(photo);
+    if (result is Success<void>) {
+      await engine.store.deleteRow(RowKind.photo, photo.id);
+      engine.store.announce({RowKind.photo});
+      await engine.sync();
+    }
+    return result;
+  }
+
   @override
   Future<Result<String>> uploadImage(String localPath, String storagePath) =>
       remote.uploadImage(localPath, storagePath);

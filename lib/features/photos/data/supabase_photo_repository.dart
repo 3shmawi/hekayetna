@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/photos/data/models.dart';
 import 'package:family_stories/features/photos/data/photo_repository.dart';
@@ -30,6 +31,10 @@ class SupabasePhotoRepository implements PhotoRepository {
   @override
   Future<Result<Photo>> createPhoto(Photo photo) =>
       guard(() => _createPhoto(photo));
+
+  @override
+  Future<Result<void>> deletePhoto(Photo photo) =>
+      guard(() => _deletePhoto(photo));
 
   @override
   Future<Result<String>> createImageUrl(String imagePath) =>
@@ -89,6 +94,28 @@ class SupabasePhotoRepository implements PhotoRepository {
     return Photo.fromJson(
       Map<String, dynamic>.from((rows as List).first as Map),
     );
+  }
+
+  Future<void> _deletePhoto(Photo photo) async {
+    final deleted = await _client
+        .from('photos')
+        .delete()
+        .eq('id', photo.id)
+        .select('id');
+    if (deleted.isEmpty) {
+      // RLS answers "not yours" with zero rows, like "already gone".
+      final still = await _client
+          .from('photos')
+          .select('id')
+          .eq('id', photo.id);
+      if (still.isNotEmpty) throw const UnauthorizedFailure();
+      return;
+    }
+    try {
+      await _deleteImage(photo.imagePath);
+    } on Object {
+      // Left in the orphan list; nobody can reach it without its row.
+    }
   }
 
   Future<String> _createImageUrl(String imagePath) =>
