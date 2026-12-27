@@ -16,6 +16,7 @@ import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_page.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
@@ -76,6 +77,10 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // The previous Home (`home_v2` off); the new
+        // one has its own tests.
+        homeV2EnabledProvider.overrideWith((_) async => false),
+
         draftStoreProvider.overrideWithValue(MemoryDraftStore()),
         settingsRepositoryProvider.overrideWithValue(SettingsRepository(prefs)),
         if (userId != null) currentUserIdProvider.overrideWithValue(userId),

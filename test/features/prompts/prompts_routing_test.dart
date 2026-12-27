@@ -23,6 +23,7 @@ import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/record_page.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,6 +108,10 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+          // The previous Home (`home_v2` off); the new
+          // one has its own tests.
+          homeV2EnabledProvider.overrideWith((_) async => false),
+
           draftStoreProvider.overrideWithValue(MemoryDraftStore()),
           recorderServiceProvider.overrideWithValue(recorder),
           settingsRepositoryProvider.overrideWithValue(

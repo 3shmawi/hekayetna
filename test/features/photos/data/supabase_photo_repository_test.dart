@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/photos/data/models.dart';
 import 'package:family_stories/features/photos/data/photo_repository.dart';
@@ -161,6 +162,41 @@ void main() {
         await repo.uploadImage('/tmp/none.jpg', 'p'),
         isA<Failed<String>>(),
       );
+    });
+  });
+
+  group('deletePhoto', () {
+    final photo = Photo.fromJson(_row());
+
+    test('deletes the row, then the file', () async {
+      world.responses['photos.delete'] = [
+        {'id': 'ph1'},
+      ];
+      when(() => files.remove(any())).thenAnswer((_) async => []);
+      expect(await repo.deletePhoto(photo), isA<Success<void>>());
+      verify(() => files.remove(['sp/u1/ph1.jpg'])).called(1);
+    });
+
+    test('a file that stays behind is not a failure', () async {
+      world.responses['photos.delete'] = [
+        {'id': 'ph1'},
+      ];
+      when(() => files.remove(any())).thenThrow(const StorageException('no'));
+      expect(await repo.deletePhoto(photo), isA<Success<void>>());
+    });
+
+    test('nothing deleted but still readable is not allowed', () async {
+      world.responses['photos.delete'] = <Map<String, dynamic>>[];
+      world.responses['photos.select'] = [_row()];
+      final r = await repo.deletePhoto(photo);
+      expect((r as Failed<void>).failure, isA<UnauthorizedFailure>());
+      verifyNever(() => files.remove(any()));
+    });
+
+    test('nothing deleted and already gone is a success', () async {
+      world.responses['photos.delete'] = <Map<String, dynamic>>[];
+      world.responses['photos.select'] = <Map<String, dynamic>>[];
+      expect(await repo.deletePhoto(photo), isA<Success<void>>());
     });
   });
 }

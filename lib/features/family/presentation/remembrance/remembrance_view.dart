@@ -36,6 +36,7 @@ class RemembranceView extends StatelessWidget {
     this.onRetry,
     this.onCardShown,
     this.footer,
+    this.menu,
     super.key,
   });
 
@@ -62,6 +63,9 @@ class RemembranceView extends StatelessWidget {
   /// Above the details link (the "keep on this phone" switch).
   final Widget? footer;
 
+  /// Remove or report, beside the edit button.
+  final Widget? menu;
+
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
@@ -80,6 +84,7 @@ class RemembranceView extends StatelessWidget {
           tooltip: s.editPerson,
           onPressed: onEdit,
         ),
+        ?menu,
       ],
       body: ListView(
         // The page sits behind the tab bar: the last row scrolls above it.

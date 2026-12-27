@@ -45,6 +45,11 @@ function database(): Store {
         await admin.from("story_recipients").select("story_id")
           .eq("story_id", storyId).eq("grantee_user_id", userId).maybeSingle(),
       ) !== null,
+    hidden: async (userId, senderId) =>
+      check(
+        await admin.from("member_blocks").select("user_id")
+          .eq("user_id", userId).eq("blocked_user_id", senderId).maybeSingle(),
+      ) !== null,
     member: async (spaceId, userId) =>
       check(
         await admin.from("family_memberships").select("person_id")

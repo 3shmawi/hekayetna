@@ -12,6 +12,7 @@ import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/stories/data/share_search_flag.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -97,6 +98,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Future<void> _join() async {
+    if (!await ensureTermsAccepted(context, ref) || !mounted) return;
     setState(() => _busy = true);
     final r = await ref
         .read(currentSpaceProvider.notifier)

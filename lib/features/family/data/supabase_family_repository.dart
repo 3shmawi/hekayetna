@@ -64,6 +64,18 @@ class SupabaseFamilyRepository implements FamilyRepository {
       guard(() => _removeMember(membershipId));
 
   @override
+  Future<Result<void>> deletePerson(String id) =>
+      guard(() => _deletePerson(id));
+
+  @override
+  Future<Result<bool>> leaveSpace(String spaceId) => guard(
+    () => _leaveSpace(spaceId),
+    // As with deleting the account: once, and files take a while to remove.
+    retries: 0,
+    timeout: const Duration(seconds: 60),
+  );
+
+  @override
   Future<Result<List<Person>>> listPersons(String spaceId) =>
       guard(() => _listPersons(spaceId));
 
@@ -196,6 +208,30 @@ class SupabaseFamilyRepository implements FamilyRepository {
       'remove_family_member',
       params: {'p_membership_id': membershipId},
     );
+  }
+
+  Future<void> _deletePerson(String id) async {
+    final deleted = await _client
+        .from('persons')
+        .delete()
+        .eq('id', id)
+        .select('id');
+    if (deleted.isNotEmpty) return;
+    // RLS answers "not allowed" with zero rows, like "already gone".
+    final still = await _client.from('persons').select('id').eq('id', id);
+    if (still.isNotEmpty) throw const UnauthorizedFailure();
+  }
+
+  Future<bool> _leaveSpace(String spaceId) async {
+    final response = await _client.functions.invoke(
+      'leave-family',
+      body: {'space_id': spaceId},
+    );
+    if (response.status != 200) {
+      throw ServerFailure('leave-family returned ${response.status}');
+    }
+    final data = response.data;
+    return data is Map && data['family_deleted'] == true;
   }
 
   Future<List<Person>> _listPersons(String spaceId) async {

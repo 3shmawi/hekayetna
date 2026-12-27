@@ -31,6 +31,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('declining the rules keeps the finished recording', (
+    tester,
+  ) async {
+    h.termsRequired = true;
+    await open(tester);
+
+    await tester.tap(find.byKey(const Key('send_button')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('terms_not_now')));
+    await tester.tap(find.byKey(const Key('terms_not_now')));
+    await tester.pumpAndSettle();
+
+    expect(h.sent, isNull);
+    expect(await h.drafts.get('d1'), isNotNull);
+    // Still on the send sheet, ready to try again.
+    expect(find.byKey(const Key('send_button')), findsOneWidget);
+  });
+
   testWidgets('starts private with the suggested title and says who hears', (
     tester,
   ) async {

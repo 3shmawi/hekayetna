@@ -11,6 +11,7 @@ import 'package:family_stories/features/recording/data/recorder_service.dart';
 import 'package:family_stories/features/recording/data/segmented_recorder_service.dart';
 import 'package:family_stories/features/recording/presentation/continue_recording_view.dart';
 import 'package:family_stories/features/recording/presentation/mic_permission.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
@@ -167,6 +168,8 @@ class _ContinueRecordingScreenState
 
   Future<void> _continue(ResumeItem item) async {
     await _stopAudio();
+    if (!mounted) return;
+    if (!await ensureTermsAccepted(context, ref) || !mounted) return;
     final recorder = ref.read(recorderServiceProvider);
     if (!await recorder.ensurePermission()) {
       if (mounted) await showMicPermissionDenied(context);

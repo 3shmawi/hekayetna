@@ -102,6 +102,9 @@ enum FamilyFailureReason {
   notOwner,
   cannotRemoveSelf,
   membershipNotFound,
+
+  /// Leaving now would lose what is still waiting to be sent.
+  unsentChanges,
 }
 
 /// A family-space rule the backend refused, with a message the user can act on.

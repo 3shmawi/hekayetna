@@ -11,6 +11,7 @@ import 'package:family_stories/features/family/data/family_repository.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/recording/presentation/send_story_sheet.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/data/models.dart';
@@ -42,6 +43,9 @@ class SendSheetHarness {
   /// The story handed to the queue.
   Story? sent;
   bool? result;
+
+  /// True to have the rules asked before sending.
+  bool? termsRequired;
   late SharedPreferences prefs;
 
   Future<void> setUp({String? lastNarrator = 'p1', String? topic}) async {
@@ -109,6 +113,7 @@ class SendSheetHarness {
       transferQueueProvider.overrideWithValue(queue),
       previewEngineProvider.overrideWithValue(engine),
       currentUserIdProvider.overrideWithValue('u1'),
+      termsRequiredProvider.overrideWithValue(termsRequired),
     ];
   }
 

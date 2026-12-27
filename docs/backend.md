@@ -18,7 +18,7 @@ The publishable key is safe in the app *only because* every table has RLS.
 | `SUPABASE_ADMIN_TOKEN`, `SUPABASE_ORG` | `~/.app-secrets/shared.env` — never leaves your Mac | `tool/supabase_project.py` creates the project |
 | `SUPABASE_ACCESS_TOKEN` | shared.env → GitHub secret | Supabase deploy (`supabase link` / `db push`) |
 | `SUPABASE_DB_PASSWORD` | apps/<repo>/app.env → GitHub secret | Supabase deploy |
-| `SUPABASE_SECRET_KEY` (`sb_secret_…`) | apps/<repo>/app.env → GitHub secret | Announce update — never in `env/*.json` |
+| `SUPABASE_SECRET_KEY` (`sb_secret_…`) | apps/<repo>/app.env → GitHub secret | Announce update, Reports check — never in `env/*.json` |
 
 ## Deploys
 Changes under `supabase/` merged to `main` → `.github/workflows/supabase.yml`
@@ -37,6 +37,9 @@ store review of the new version is pending.
 `ENV_PROD_JSON` secret (Actions → *Supabase keep-alive* → Run workflow to test
 it). GitHub pauses scheduled workflows in repos with no commits for 60 days —
 re-enable it from the Actions tab if that happens.
+
+**Reports check:** `.github/workflows/reports-check.yml` fails once a day while
+someone's report is open, so GitHub emails you: [safety](features/safety.md).
 
 ## Before inviting family: profile names (migration 0011)
 Since migration 0003, every new profile took the part of the email address

@@ -10,6 +10,7 @@ import 'package:family_stories/features/family/domain/family_graph.dart';
 import 'package:family_stories/features/family/presentation/family_tree_page.dart';
 import 'package:family_stories/features/family/presentation/family_tree_providers.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,6 +93,10 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
+                // The previous Home (`home_v2` off); the new
+                // one has its own tests.
+                homeV2EnabledProvider.overrideWith((_) async => false),
+
                 draftStoreProvider.overrideWithValue(MemoryDraftStore()),
                 familyGraphProvider.overrideWith((ref, _) async => _graph()),
                 familyTreeGraphEnabledProvider.overrideWith(

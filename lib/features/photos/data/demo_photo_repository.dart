@@ -67,6 +67,10 @@ class DemoPhotoRepository implements PhotoRepository {
   Future<Result<Photo>> createPhoto(Photo photo) =>
       guard(() => _createPhoto(photo));
 
+  @override
+  Future<Result<void>> deletePhoto(Photo photo) =>
+      guard(() async => _photos.removeWhere((p) => p.id == photo.id));
+
   Future<List<Photo>> _listPhotos(String spaceId, {String? personId}) async {
     // Mirrors the RLS rule for the demo session: private photos are visible
     // only to their uploader; the demo session user is always 'demo-user'.

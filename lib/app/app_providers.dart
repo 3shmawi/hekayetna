@@ -23,6 +23,10 @@ import 'package:family_stories/features/recording/data/recording_background_bind
 import 'package:family_stories/features/recording/data/segment_recorder.dart';
 import 'package:family_stories/features/recording/data/segmented_recorder_service.dart';
 import 'package:family_stories/features/recording/data/storage_space.dart';
+import 'package:family_stories/features/safety/data/demo_safety_repository.dart';
+import 'package:family_stories/features/safety/data/safety_repository.dart';
+import 'package:family_stories/features/safety/data/supabase_safety_repository.dart';
+import 'package:family_stories/features/safety/data/terms.dart';
 import 'package:family_stories/features/stories/data/demo_story_repository.dart';
 import 'package:family_stories/features/stories/data/local_story_repository.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
@@ -97,6 +101,21 @@ final storyRepositoryProvider = Provider<StoryRepository>((ref) {
     queue: ref.watch(transferQueueProvider),
   );
 });
+
+/// Reporting and hiding (spec 19).
+final safetyRepositoryProvider = Provider<SafetyRepository>((ref) {
+  if (ref.watch(isDemoModeProvider)) return DemoSafetyRepository();
+  return SupabaseSafetyRepository(ref.watch(supabaseClientProvider));
+});
+
+/// Who accepted the rules, on this phone and on the server.
+final termsStoreProvider = Provider<TermsStore>(
+  (ref) => TermsStore(
+    remote: ref.watch(isDemoModeProvider)
+        ? null
+        : SupabaseTermsRemote(ref.watch(supabaseClientProvider)),
+  ),
+);
 
 final recorderServiceProvider = Provider<RecorderService>((ref) {
   final service = SegmentedRecorderService(

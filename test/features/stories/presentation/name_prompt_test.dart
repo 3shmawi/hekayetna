@@ -2,6 +2,7 @@ import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/demo_family_repository.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +41,12 @@ void main() {
   Future<void> createFamily(WidgetTester t, _NoFamilyYet repo) async {
     await t.pumpApp(
       ProviderScope(
-        overrides: [familyRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          // The previous Home (`home_v2` off); the new
+          // one has its own tests.
+          homeV2EnabledProvider.overrideWith((_) async => false),
+          familyRepositoryProvider.overrideWithValue(repo),
+        ],
         child: const StoryFeedPage(),
       ),
     );
@@ -83,7 +89,12 @@ void main() {
   ) async {
     await t.pumpApp(
       ProviderScope(
-        overrides: [familyRepositoryProvider.overrideWithValue(_NoFamilyYet())],
+        overrides: [
+          // The previous Home (`home_v2` off); the new
+          // one has its own tests.
+          homeV2EnabledProvider.overrideWith((_) async => false),
+          familyRepositoryProvider.overrideWithValue(_NoFamilyYet()),
+        ],
         child: const StoryFeedPage(),
       ),
     );

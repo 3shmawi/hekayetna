@@ -105,6 +105,10 @@ class FakeStore implements Store {
   hasGrant() {
     return Promise.resolve(this.grant);
   }
+  hiddenPairs = new Set<string>();
+  hidden(userId: string, senderId: string) {
+    return Promise.resolve(this.hiddenPairs.has(`${userId}:${senderId}`));
+  }
   member(_: string, userId: string) {
     return Promise.resolve(
       this.members.has(userId) ? { person_id: this.members.get(userId)! } : null,
@@ -219,6 +223,15 @@ Deno.test("a shared story reaches each phone once, ids only", async () => {
   assert.ok(!grouping.includes(STORY) && !grouping.includes(SPACE));
   assert.equal(google.oauth, 1, "the access token is kept");
   assert.equal(store.claimed.size, 1);
+});
+
+Deno.test("a recipient who hid the sender isn't told", async () => {
+  const { google, store, deps } = await setup();
+  store.hiddenPairs.add(`${newStoryBody.record.grantee_user_id}:${SITTO}`);
+
+  assert.equal((await handle(post(newStoryBody), deps)).status, 200);
+
+  assert.equal(google.sent.length, 0);
 });
 
 Deno.test("no name is read when no phone shows names", async () => {

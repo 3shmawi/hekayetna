@@ -160,6 +160,7 @@ extension AppFailureMessage on AppFailure {
       FamilyFailureReason.notOwner => l10n.familyErrorNotOwner,
       FamilyFailureReason.cannotRemoveSelf => l10n.familyErrorCannotRemoveSelf,
       FamilyFailureReason.membershipNotFound => l10n.errorNotFound,
+      FamilyFailureReason.unsentChanges => l10n.leavePending,
     },
     AuthFailure(:final reason) => switch (reason) {
       AuthFailureReason.invalidCredentials => l10n.authErrorInvalidCredentials,

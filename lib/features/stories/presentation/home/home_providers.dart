@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// builds always have it; production asks the remote flag.
 final homeV2EnabledProvider = FutureProvider<bool>(
   (ref) => AppFlavor.current.isProd
-      ? FeatureFlags.isEnabled(Flags.homeV2)
+      ? FeatureFlags.isEnabled(Flags.homeV2, defaultValue: true)
       : Future.value(true),
 );
 

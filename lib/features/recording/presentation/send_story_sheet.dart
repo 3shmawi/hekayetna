@@ -14,6 +14,7 @@ import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/memories/presentation/memories_providers.dart';
 import 'package:family_stories/features/recording/data/segment_joiner.dart';
 import 'package:family_stories/features/recording/presentation/send_story_view.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/story_form_validation.dart';
@@ -175,6 +176,7 @@ class _SendStorySheetState extends ConsumerState<SendStorySheet> {
     final title = typed.isEmpty ? suggestion : typed;
     setState(() => _submitted = true);
     if (validateStoryForm(_input(title)).isNotEmpty) return;
+    if (!await ensureTermsAccepted(context, ref) || !mounted || _busy) return;
     setState(() => _busy = true);
     try {
       await _engine.stop();

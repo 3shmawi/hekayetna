@@ -20,11 +20,15 @@ class NoSpaceView extends StatefulWidget {
     required this.onCreate,
     required this.onJoin,
     this.pasteInvite = false,
+    this.confirm,
     super.key,
   });
 
   final Future<Result<FamilySpace>> Function(String name) onCreate;
   final Future<Result<FamilySpace>> Function(String code) onJoin;
+
+  /// Asked before creating or joining (the rules); false cancels.
+  final Future<bool> Function()? confirm;
 
   /// Flag `join_links`: the code field also takes a pasted link or message.
   final bool pasteInvite;
@@ -51,6 +55,8 @@ class _NoSpaceViewState extends State<NoSpaceView> {
   ) async {
     final text = raw.trim();
     if (text.isEmpty || _busy) return;
+    final confirm = widget.confirm;
+    if (confirm != null && (!await confirm() || !mounted || _busy)) return;
     setState(() => _busy = true);
     final result = await action(text);
     if (!mounted) return;

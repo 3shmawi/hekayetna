@@ -20,6 +20,7 @@ import 'package:family_stories/features/recording/presentation/record_view.dart'
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/features/stories/data/demo_story_repository.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -64,6 +65,10 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
+                // The previous Home (`home_v2` off); the new
+                // one has its own tests.
+                homeV2EnabledProvider.overrideWith((_) async => false),
+
                 promptLibraryProvider.overrideWith((_) => lib),
                 interviewPromptsEnabledProvider.overrideWith((_) async => true),
                 promptsClockProvider.overrideWithValue(

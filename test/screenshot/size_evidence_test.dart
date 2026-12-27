@@ -5,6 +5,7 @@ import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_view.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +23,14 @@ void main() {
   });
 
   final scenes = <String, Widget Function()>{
-    'feed': () => const ProviderScope(child: StoryFeedPage()),
+    'feed': () => ProviderScope(
+      overrides: [
+        // The previous Home (`home_v2` off); the new
+        // one has its own tests.
+        homeV2EnabledProvider.overrideWith((_) async => false),
+      ],
+      child: const StoryFeedPage(),
+    ),
     'sign_in': () => SignInView(
       onSubmit: (_, _, _) {},
       onForgotPassword: (_) {},

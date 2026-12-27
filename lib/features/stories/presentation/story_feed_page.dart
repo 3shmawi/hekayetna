@@ -13,6 +13,7 @@ import 'package:family_stories/features/family/presentation/remembrance/feed_ann
 import 'package:family_stories/features/family/presentation/remembrance/remembrance_providers.dart';
 import 'package:family_stories/features/prompts/data/prompt_flag.dart';
 import 'package:family_stories/features/prompts/presentation/weekly_prompt_card.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
@@ -54,6 +55,7 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
       AsyncData(value: null) => AppScaffold(
         body: NoSpaceView(
           pasteInvite: ref.watch(joinLinksEnabledProvider).value ?? false,
+          confirm: () => ensureTermsAccepted(context, ref),
           onCreate: (name) => _thenAskName(notifier.createSpace(name)),
           onJoin: (code) => _thenAskName(notifier.joinSpace(code)),
         ),

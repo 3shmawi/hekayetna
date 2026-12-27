@@ -16,6 +16,10 @@ The access tests are `supabase/tests/family_access.test.sql` and
   with the family and forget their creator (`on delete set null`). The
   `delete-account` Edge Function removes the user's own files in Storage
   first (`storage_objects_of_user`, service role only).
+- **An empty family is deleted** (migration 0017): when the last membership
+  goes, a trigger deletes the space and everything in it; `leave-family` and
+  `delete-account` then remove its files (`storage_objects_of_deleted_family`,
+  which lists nothing while the family exists).
 - **A space never loses its owner**: when the last owner leaves or deletes
   their account, the longest-standing member becomes owner.
 - **Rows stay in their family**: `space_id` (and a membership's `user_id`)

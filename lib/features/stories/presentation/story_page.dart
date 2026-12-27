@@ -11,6 +11,8 @@ import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/safety/data/safety_repository.dart';
+import 'package:family_stories/features/safety/presentation/report_sheet.dart';
 import 'package:family_stories/features/stories/data/listening_store.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/visibility_sentence.dart';
@@ -104,6 +106,16 @@ class _Loaded extends ConsumerWidget {
     final isCreator = me != null && me == story.createdBy;
 
     return StoryView(
+      onReport: me == null || isCreator
+          ? null
+          : () => unawaited(
+              showReportSheet(
+                context,
+                ref,
+                target: ReportTarget.story,
+                targetId: story.id,
+              ),
+            ),
       onWords: words?.hasPage ?? false
           ? () => unawaited(context.push(AppRoutes.storyWords(story.id)))
           : null,

@@ -38,8 +38,9 @@ labelled "Position" whose value reads "1 minute 12 seconds of 2 minutes 34
 seconds". Real-font shots: `test/screenshot/parity_shots_test.dart`.
 
 ## Home v2 (spec 11)
-Behind the `home_v2` flag (on in dev, staging and tests; off in prod until
-the owner turns it on). Flag off keeps the old feed. Code:
+On for everyone since 2026-12-28. `home_v2` in PostHog is now a kill switch:
+set it to false to bring back the old feed (it reaches only people who
+allowed usage data; everyone else keeps the new Home). Code:
 `lib/features/stories/presentation/home/` (`HomePage` wires state,
 `HomeView` takes data and callbacks), shared widgets in `lib/core/ui/`
 (`HomeStoryCard`, `VoiceStrip`, `PeopleLine`, `AppFloatingTabBar`,

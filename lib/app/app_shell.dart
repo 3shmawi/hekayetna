@@ -11,6 +11,7 @@ import 'package:family_stories/features/export/presentation/export_housekeeping.
 import 'package:family_stories/features/memories/presentation/reminders_listener.dart';
 import 'package:family_stories/features/push/presentation/push_listener.dart';
 import 'package:family_stories/features/recording/presentation/launch_recovery_listener.dart';
+import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
 import 'package:family_stories/features/settings/data/app_settings.dart';
 import 'package:family_stories/features/stories/presentation/share_search_privacy.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -41,23 +42,26 @@ class AppShell extends StatelessWidget {
         locale: settings.locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => ExportHousekeeping(
-          child: AppUpdateListener(
-            child: ConsentListener(
-              child: ElderModeListener(
-                router: appRouter,
-                child: ShareSearchPrivacy(
-                  child: LaunchRecoveryListener(
-                    router: appRouter,
-                    child: SyncTriggers(
-                      child: PushListener(
-                        router: appRouter,
-                        child: RemindersListener(
+        builder: (context, child) => TermsResend(
+          child: ExportHousekeeping(
+            child: AppUpdateListener(
+              child: ConsentListener(
+                child: ElderModeListener(
+                  router: appRouter,
+                  child: ShareSearchPrivacy(
+                    child: LaunchRecoveryListener(
+                      router: appRouter,
+                      child: SyncTriggers(
+                        child: PushListener(
                           router: appRouter,
-                          child: Consumer(
-                            builder: (context, ref, _) => OfflineBanner(
-                              localFirst: ref.watch(syncEngineProvider) != null,
-                              child: child ?? const SizedBox.shrink(),
+                          child: RemindersListener(
+                            router: appRouter,
+                            child: Consumer(
+                              builder: (context, ref, _) => OfflineBanner(
+                                localFirst:
+                                    ref.watch(syncEngineProvider) != null,
+                                child: child ?? const SizedBox.shrink(),
+                              ),
                             ),
                           ),
                         ),

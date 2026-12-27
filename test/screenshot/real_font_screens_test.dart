@@ -32,6 +32,7 @@ import 'package:family_stories/features/settings/presentation/settings_controlle
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart' as stories;
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_view.dart';
@@ -328,6 +329,10 @@ class _DemoScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ProviderScope(
     overrides: [
+      // The previous Home (`home_v2` off); the new
+      // one has its own tests.
+      homeV2EnabledProvider.overrideWith((_) async => false),
+
       // The question of the week follows the calendar; goldens don't.
       promptsClockProvider.overrideWithValue(() => DateTime(2026, 12, 6)),
       draftStoreProvider.overrideWithValue(MemoryDraftStore()),

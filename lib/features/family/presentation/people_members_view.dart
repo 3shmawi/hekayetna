@@ -29,6 +29,11 @@ class PeopleMembersView extends StatelessWidget {
     this.seedDraft,
     this.onSeedAdd,
     this.onSeedDismiss,
+    this.hidden = const {},
+    this.onReportMember,
+    this.onHideMember,
+    this.onShowMember,
+    this.onLeave,
     super.key,
   });
 
@@ -42,6 +47,13 @@ class PeopleMembersView extends StatelessWidget {
   final ValueChanged<Person> onOpenPerson;
   final ValueChanged<FamilyMember> onRemoveMember;
   final VoidCallback onRetry;
+
+  /// User ids of the members I hid.
+  final Set<String> hidden;
+  final ValueChanged<FamilyMember>? onReportMember;
+  final ValueChanged<FamilyMember>? onHideMember;
+  final ValueChanged<FamilyMember>? onShowMember;
+  final VoidCallback? onLeave;
 
   /// Names typed on the welcome screens, offered once as people.
   final OnboardingDraft? seedDraft;
@@ -105,8 +117,17 @@ class PeopleMembersView extends StatelessWidget {
                   child: _MemberRow(
                     member: memberList[i],
                     isMe: memberList[i].userId == myUserId,
-                    canRemove: iAmOwner && !memberList[i].isOwner,
-                    onRemove: () => onRemoveMember(memberList[i]),
+                    isHidden: hidden.contains(memberList[i].userId),
+                    onReport: _for(memberList[i], onReportMember),
+                    onHide: hidden.contains(memberList[i].userId)
+                        ? null
+                        : _for(memberList[i], onHideMember),
+                    onShow: hidden.contains(memberList[i].userId)
+                        ? _for(memberList[i], onShowMember)
+                        : null,
+                    onRemove: iAmOwner && !memberList[i].isOwner
+                        ? () => onRemoveMember(memberList[i])
+                        : null,
                   ),
                 ),
             ],
@@ -138,9 +159,24 @@ class PeopleMembersView extends StatelessWidget {
             onPressed: onAddPerson,
           ),
         ],
+        if (onLeave != null) ...[
+          SizedBox(height: AppDimens.xl),
+          AppButton.text(
+            key: const Key('leave_family'),
+            label: s.leaveFamily,
+            icon: AdaptiveIcons.signOut(context),
+            destructive: true,
+            expand: true,
+            wrap: true,
+            onPressed: onLeave,
+          ),
+        ],
       ],
     );
   }
+
+  VoidCallback? _for(FamilyMember m, ValueChanged<FamilyMember>? action) =>
+      action == null ? null : () => action(m);
 }
 
 /// The family's name, its invite code, and the Invite button.
@@ -265,18 +301,28 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+enum _MemberAction { report, hide, show, remove }
+
 class _MemberRow extends StatelessWidget {
   const _MemberRow({
     required this.member,
     required this.isMe,
-    required this.canRemove,
-    required this.onRemove,
+    required this.isHidden,
+    this.onReport,
+    this.onHide,
+    this.onShow,
+    this.onRemove,
   });
 
   final FamilyMember member;
   final bool isMe;
-  final bool canRemove;
-  final VoidCallback onRemove;
+  final bool isHidden;
+  final VoidCallback? onReport;
+  final VoidCallback? onHide;
+  final VoidCallback? onShow;
+
+  /// Null unless I am the owner and they are not.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -288,19 +334,58 @@ class _MemberRow extends StatelessWidget {
     final role = [
       if (member.isOwner) s.ownerRole,
       if (isMe) s.familyYou,
+      if (isHidden) s.memberHidden,
     ].join(' · ');
+    final items = [
+      if (!isMe) ...[
+        if (onReport != null)
+          AppMenuItem(
+            key: const Key('member_report'),
+            value: _MemberAction.report,
+            label: s.report,
+            icon: AdaptiveIcons.report(context),
+          ),
+        if (onHide != null)
+          AppMenuItem(
+            key: const Key('member_hide'),
+            value: _MemberAction.hide,
+            label: s.hideMember,
+            icon: AdaptiveIcons.hide(context),
+          ),
+        if (onShow != null)
+          AppMenuItem(
+            key: const Key('member_show'),
+            value: _MemberAction.show,
+            label: s.showMember,
+            icon: AdaptiveIcons.show(context),
+          ),
+        if (onRemove != null)
+          AppMenuItem(
+            key: Key('remove_member_${member.id}'),
+            value: _MemberAction.remove,
+            label: s.removeMember,
+            icon: AdaptiveIcons.removePerson(context),
+            destructive: true,
+          ),
+      ],
+    ];
     return AppListRow(
       leading: PersonAvatar(name: name),
       title: name,
       subtitle: role.isEmpty ? null : role,
-      trailing: canRemove
-          ? AppIconButton(
-              key: Key('remove_member_${member.id}'),
-              icon: AdaptiveIcons.removePerson(context),
-              tooltip: '${s.removeMember}: $name',
-              onPressed: onRemove,
-            )
-          : null,
+      trailing: items.isEmpty
+          ? null
+          : AppMenuButton<_MemberAction>(
+              key: Key('member_menu_${member.id}'),
+              tooltip: '${s.storyMore}: $name',
+              items: items,
+              onSelected: (action) => switch (action) {
+                _MemberAction.report => onReport?.call(),
+                _MemberAction.hide => onHide?.call(),
+                _MemberAction.show => onShow?.call(),
+                _MemberAction.remove => onRemove?.call(),
+              },
+            ),
       subtitleColor: member.isOwner ? scheme.primary : null,
     );
   }

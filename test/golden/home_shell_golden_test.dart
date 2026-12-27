@@ -9,6 +9,7 @@ import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/prompts/presentation/prompts_providers.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
+import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -72,6 +73,10 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              // The previous Home (`home_v2` off); the new
+              // one has its own tests.
+              homeV2EnabledProvider.overrideWith((_) async => false),
+
               // The question of the week follows the calendar; goldens don't.
               promptsClockProvider.overrideWithValue(
                 () => DateTime(2026, 12, 6),
