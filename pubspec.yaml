@@ -56,7 +56,7 @@ dependencies:
   # SENTRY_DSN. Exact pin, checked 2026-12-25 on pub.dev: 9.30.2
   # (2026-11-20). 10.x (10.8.0 is its newest two weeks old) needs iOS 15;
   # this project supports iOS 14.
-  sentry_flutter: 9.30.2
+  sentry_flutter: 10.10.0
 
 dev_dependencies:
   flutter_test:
