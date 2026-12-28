@@ -331,6 +331,34 @@ jobs:
           path: build/symbols
           retention-days: 90
 
+  # A green upload isn't an accepted build: Apple checks it afterwards and
+  # tells only the account owner by email. Not needed by the tag job, so a
+  # rejection shows here without uploading anything twice on a re-run.
+  ios-accepted:
+    name: Apple accepted the iOS build
+    needs: [version, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Codemagic CLI tools
+        run: pipx install codemagic-cli-tools==0.70.2
+      - name: Wait for Apple's answer
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          BUNDLE_ID: com.mohager.hekayetna
+          VERSION: ${{ needs.version.outputs.version }}
+          BUILD: ${{ needs.version.outputs.build }}
+        run: |
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/asc.p8"
+          ./scripts/mask_secrets.sh "$RUNNER_TEMP/asc.p8"
+          export APP_STORE_CONNECT_PRIVATE_KEY="@file:$RUNNER_TEMP/asc.p8"
+          ./scripts/check_ios_build.sh
+
   github-release:
     name: Tag & GitHub release
     permissions:

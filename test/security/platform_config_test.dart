@@ -171,6 +171,19 @@ void main() {
       expect(project, contains('InfoPlist.strings in Resources'));
     });
 
+    // Apple rejects the upload (90683) when a plugin's code can ask for photos
+    // and this text is missing, even if the app never asks.
+    test('says why it uses photos, in both languages', () {
+      const key = 'NSPhotoLibraryUsageDescription';
+      expect(plist, matches(RegExp('<key>$key</key>\\s*<string>.{20,}<')));
+      for (final lang in ['en', 'ar']) {
+        final strings = File(
+          'ios/Runner/$lang.lproj/InfoPlist.strings',
+        ).readAsStringSync();
+        expect(strings, matches(RegExp('"$key" = ".{20,}";')), reason: lang);
+      }
+    });
+
     test('declares English and Arabic', () {
       expect(
         RegExp(

@@ -44,6 +44,14 @@ A manual run (Actions → Release → Run workflow) can force patch/minor/major.
    (default `internal`), rolled out to testers at once (like TestFlight).
 3. **iOS** — signing files fetched from App Store Connect with the API key →
    IPA → App Store Connect / TestFlight.
+   Then **Apple accepted the iOS build** (`scripts/check_ios_build.sh`)
+   waits up to 45 minutes for Apple's own check of the upload and fails if
+   the build was rejected or never appears. The reason is only in App Store
+   Connect → TestFlight → Build Uploads. Common one: 90683, a plugin's code
+   can use photos, camera… and `Info.plist` has no purpose string for it
+   (add it there and in both `InfoPlist.strings`).
+   Apple's warning 90725: from April 2027 uploads need Xcode 27 (seen
+   2026-12-28); raise the minimum in the "Xcode 26 or newer" steps before.
 4. **GitHub release** — tag `vX.Y.Z` with generated notes.
 
 ## After the stores approve
