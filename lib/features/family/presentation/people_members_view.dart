@@ -78,7 +78,9 @@ class PeopleMembersView extends StatelessWidget {
           failure: AppFailure.from(error),
           onRetry: onRetry,
         ),
-        _ when persons.value == null => const LoadingView(),
+        _ when persons.value == null => const LoadingView(
+          skeleton: SkeletonKind.row,
+        ),
         _ => _list(context, persons.value!),
       },
     );

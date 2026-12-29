@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_motion.dart';
@@ -20,7 +22,7 @@ String formatClock(int seconds) {
   return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$sec' : '$m:$sec';
 }
 
-/// The card's voice strip (spec 11): a 48 pill with the 40 olive play/pause
+/// The card's voice strip (spec 11): a 48 pill with the 36 olive play/pause
 /// button, 30 waveform bars and the time. Laid out left-to-right in both
 /// languages, like every media control. While playing the three bars at the
 /// playhead breathe (unless Reduce Motion is on) and the time reads
@@ -30,7 +32,8 @@ class VoiceStrip extends StatefulWidget {
     required this.durationSeconds,
     required this.heights,
     required this.onPlay,
-    this.positionSeconds,
+    this.position,
+    this.progress,
     this.isPlaying = false,
     this.isLoading = false,
     this.showRing = false,
@@ -45,7 +48,11 @@ class VoiceStrip extends StatefulWidget {
   final int durationSeconds;
 
   /// Where playback is (null when this story is not the loaded one).
-  final int? positionSeconds;
+  final Duration? position;
+
+  /// How much has been heard, 0 to 1, from the player's real duration (the
+  /// saved [durationSeconds] is rounded, so the wave would stop short).
+  final double? progress;
 
   /// Bar heights, 0 to 1 (see `pseudoWaveform`).
   final List<double> heights;
@@ -107,10 +114,11 @@ class _VoiceStripState extends State<VoiceStrip>
         ? context.hk.sand
         : scheme.onSurface.withValues(alpha: dark ? 0.06 : 0.045);
     final total = widget.durationSeconds;
-    final pos = widget.positionSeconds;
-    final progress = pos == null || total <= 0
-        ? 0.0
-        : (pos / total).clamp(0.0, 1.0);
+    // Never more than the total the label shows next to it.
+    final pos = widget.position == null
+        ? null
+        : math.min(widget.position!.inSeconds, total);
+    final progress = pos == null ? 0.0 : (widget.progress ?? 0).clamp(0.0, 1.0);
     final showPos = widget.isPlaying && pos != null;
     final style = AppTextStyles.stripTime(arabic: locale.languageCode == 'ar');
     final time = Text.rich(
@@ -165,7 +173,7 @@ class _VoiceStripState extends State<VoiceStrip>
                         played: scheme.primary,
                         rest: scheme.primary.withValues(alpha: 0.35),
                         direction: TextDirection.ltr,
-                        progress: pos == null ? 0 : progress,
+                        progress: progress,
                         barCount: AppDimens.stripBars,
                         pulse: widget.isPlaying && pos != null ? _pulse : null,
                       ),
@@ -194,7 +202,7 @@ class _VoiceStripState extends State<VoiceStrip>
   }
 }
 
-/// The 40 olive circle inside a 48 tap target.
+/// The 36 olive circle inside a 48 tap target.
 class _PlayButton extends StatelessWidget {
   const _PlayButton({
     required this.playing,

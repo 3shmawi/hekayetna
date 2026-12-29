@@ -87,4 +87,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(tester.hasRunningAnimations, isTrue);
   });
+
+  for (final locale in const [Locale('en'), Locale('ar')]) {
+    testWidgets('${locale.languageCode}: huge text stays inside the bar', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        withReducedMotion(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(3)),
+              child: _bar(),
+            ),
+          ),
+        ),
+        locale: locale,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

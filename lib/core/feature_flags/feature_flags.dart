@@ -52,14 +52,16 @@ abstract final class Flags {
   /// only people who allowed usage data.
   static const homeV2 = 'home_v2';
 
-  /// Stories kept on the phone for offline listening (spec 14). On in dev
-  /// and staging; the owner turns it on in production from the PostHog
-  /// dashboard. Needs the on-device database.
+  /// Stories kept on the phone for offline listening (spec 14). On for
+  /// everyone; the owner can switch it off from PostHog (kill switch) by
+  /// setting the flag to false. The switch reaches only people who allowed
+  /// usage data. Needs the on-device database.
   static const audioCache = 'audio_cache';
 
   /// Stories and family are read from the on-device database and synced
-  /// (spec 12). On in dev and staging; the owner turns it on in production
-  /// from the PostHog dashboard. Read once at start-up.
+  /// (spec 12). On for everyone; the owner can switch it off from PostHog
+  /// (kill switch) by setting the flag to false. The switch reaches only
+  /// people who allowed usage data. Read once at start-up.
   static const localFirst = 'local_first';
 
   /// Send in one tap: stories are compressed on the phone and uploaded in

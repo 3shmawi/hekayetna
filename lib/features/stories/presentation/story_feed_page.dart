@@ -19,6 +19,7 @@ import 'package:family_stories/features/stories/player/audio_player_controller.d
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
 import 'package:family_stories/features/stories/presentation/home/home_page.dart';
 import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
+import 'package:family_stories/features/stories/presentation/home/widgets/home_loading_view.dart';
 import 'package:family_stories/features/stories/presentation/no_space_view.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_view.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
@@ -63,7 +64,7 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
       AsyncData(value: final s?) => switch (homeV2) {
         AsyncData(value: true) => HomePage(space: s),
         AsyncData() || AsyncError() => _feed(s.id),
-        _ => const AppScaffold(body: LoadingView()),
+        _ => const HomeLoadingView(),
       },
       AsyncError(:final error) => AppScaffold(
         body: ErrorView(
@@ -71,7 +72,7 @@ class _StoryFeedPageState extends ConsumerState<StoryFeedPage> {
           onRetry: notifier.refresh,
         ),
       ),
-      _ => const AppScaffold(body: LoadingView()),
+      _ => const HomeLoadingView(),
     };
   }
 

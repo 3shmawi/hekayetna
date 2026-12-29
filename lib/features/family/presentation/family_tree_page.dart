@@ -122,7 +122,7 @@ class _FamilyTreePageState extends ConsumerState<FamilyTreePage> {
     return async.when(
       // A background sync reloads the graph; the tree stays on screen.
       skipLoadingOnReload: true,
-      loading: () => const LoadingView(),
+      loading: () => const LoadingView(skeleton: SkeletonKind.row),
       error: (error, _) => ErrorView(
         failure: AppFailure.from(error),
         onRetry: () => ref.invalidate(familyGraphProvider),

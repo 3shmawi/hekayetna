@@ -12,9 +12,9 @@ import 'package:flutter/material.dart';
 /// [Record] · Family. The bar is 96 high including the bottom inset
 /// (padding 8 / 24 / 28), frosted (blur 18, `glass` = surface at 82%) with a
 /// 1px `line` border on top, three equal columns. Labels are 600 12/16,
-/// `ink-soft`, `olive` when selected, over a 26px icon.
+/// `ink-soft`, `olive` when selected, over a 24px icon.
 ///
-/// The centre item (`.tab-rec`) is a 64px terracotta circle with a 28px mic
+/// The centre item (`.tab-rec`) is a 58px terracotta circle with a 24px mic
 /// icon, a 4px `sand` border and `shadow-record`, raised 28px so it crosses
 /// the bar's top line. One look on iOS and Android.
 class AppTabBar extends StatelessWidget {
@@ -46,7 +46,7 @@ class AppTabBar extends StatelessWidget {
     );
     final raise = AppDimens.recordRaise;
     final recordSize = AppDimens.tabRecord;
-    // A grid row centres the record's margin box (64 - 28 high); its border
+    // A grid row centres the record's margin box (58 - 28 high); its border
     // box therefore starts `raise` above that box.
     final recordTop = top + (contentHeight - (recordSize - raise)) / 2 - raise;
     return Stack(
@@ -180,7 +180,7 @@ class _RecordTab extends StatelessWidget {
         child: Container(
           width: AppDimens.tabRecord,
           height: AppDimens.tabRecord,
-          // 64 border-box: a 4px sand border around the terracotta circle;
+          // 58 border-box: a 4px sand border around the terracotta circle;
           // `shadow-record` goes under the button.
           padding: EdgeInsets.all(AppDimens.xs),
           decoration: BoxDecoration(

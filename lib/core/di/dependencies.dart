@@ -73,7 +73,8 @@ abstract final class Dependencies {
     if (!AppFlavor.current.isProd) return true;
     return await FeatureFlags.isEnabled(
       Flags.localFirst,
-    ).timeout(const Duration(seconds: 1), onTimeout: () => false);
+      defaultValue: true,
+    ).timeout(const Duration(seconds: 1), onTimeout: () => true);
   }
 
   static Future<bool> _fastSend() async {
@@ -87,7 +88,8 @@ abstract final class Dependencies {
     if (!AppFlavor.current.isProd) return true;
     return await FeatureFlags.isEnabled(
       Flags.audioCache,
-    ).timeout(const Duration(seconds: 1), onTimeout: () => false);
+      defaultValue: true,
+    ).timeout(const Duration(seconds: 1), onTimeout: () => true);
   }
 
   static Future<bool> _elderMode() async {

@@ -9,6 +9,7 @@ import 'package:family_stories/core/media/audio_library.dart';
 import 'package:family_stories/core/monitoring/monitoring.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
+import 'package:family_stories/core/sync/sync_engine.dart';
 import 'package:family_stories/core/ui/app_message.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
@@ -187,8 +188,7 @@ class _HomePageState extends ConsumerState<HomePage>
           : (story) => _keepOptions(shelf, story),
       onOpen: _open,
       onMenuAction: _onMenu,
-      onRefresh: () =>
-          ref.read(storyFeedProvider(const StoryFilter()).notifier).refresh(),
+      onRefresh: _refresh,
       onRetry: () => ref.invalidate(storyFeedProvider(const StoryFilter())),
       onSeeQuestions: () =>
           unawaited(context.push(AppRoutes.promptsFrom('home'))),
@@ -206,6 +206,17 @@ class _HomePageState extends ConsumerState<HomePage>
           ),
       },
     );
+  }
+
+  /// Pull-to-refresh. Offline the stories on the phone stay, so say why
+  /// nothing new came.
+  Future<void> _refresh() async {
+    await ref.read(storyFeedProvider(const StoryFilter()).notifier).refresh();
+    if (!mounted) return;
+    final phase = ref.read(syncEngineProvider)?.status.value.phase;
+    if (phase == SyncPhase.offline) {
+      showAppMessage(context, context.l10n.errorNetwork);
+    }
   }
 
   /// The oldest "joined, share?" question; also saves what the review

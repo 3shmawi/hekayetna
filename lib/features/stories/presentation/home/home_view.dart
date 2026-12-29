@@ -375,7 +375,8 @@ class _HomeViewState extends State<HomeView> {
             }
           : null,
       durationSeconds: story.durationSeconds,
-      positionSeconds: isThis ? player.position.inSeconds : null,
+      position: isThis ? player.position : null,
+      progress: isThis ? player.progress : null,
       heights: [
         for (final v in story.waveform ?? const <int>[]) v / 100,
       ].ifEmpty(() => pseudoWaveform(story.id)),

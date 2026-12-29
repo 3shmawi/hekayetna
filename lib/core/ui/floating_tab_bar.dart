@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 enum FloatingTab { stories, family, settings }
 
 /// Home's floating tab bar (spec 11, section 2.5): a glass capsule 16 from
-/// the sides, 22 above the bottom edge (plus the safe area), 68 tall, with
+/// the sides, 22 above the bottom edge (plus the safe area), 60 tall, with
 /// Stories, Family and Settings, and the round terracotta Record button at
 /// the end with a breathing ring. The bar is transparent around them, so
 /// the list scrolls under both.
@@ -121,14 +121,19 @@ class _Item extends StatelessWidget {
             children: [
               Icon(icon, size: AppDimens.iconMd, color: color),
               SizedBox(height: AppDimens.xs),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.homeSmall(
-                  arabic: arabic,
-                  weight: selected ? FontWeight.w600 : FontWeight.w500,
-                ).copyWith(color: color),
+              // The bar has a fixed height: past this the Arabic line no
+              // longer fits under the icon.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.8,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.homeSmall(
+                    arabic: arabic,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ).copyWith(color: color),
+                ),
               ),
             ],
           ),
@@ -138,7 +143,7 @@ class _Item extends StatelessWidget {
   }
 }
 
-/// The 68 terracotta Record button: a mic and a ring that breathes from 4
+/// The 60 terracotta Record button: a mic and a ring that breathes from 4
 /// to 10 over 3.2 s (a still 4 ring with Reduce Motion).
 class _RecordButton extends StatefulWidget {
   const _RecordButton({required this.onTap});

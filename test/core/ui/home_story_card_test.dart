@@ -39,7 +39,8 @@ Widget _card(
         narratorName: narrator,
         subtitle: 'Today · Ramadan',
         durationSeconds: 724,
-        positionSeconds: isPlaying ? 291 : null,
+        position: isPlaying ? const Duration(seconds: 291) : null,
+        progress: isPlaying ? 291 / 724 : null,
         heights: pseudoWaveform('s1'),
         people: people,
         isNew: isNew,
@@ -195,5 +196,57 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  // A 4 s story: whole seconds would leave the wave at 3 of 4.
+  Future<double?> waveProgress(
+    WidgetTester tester, {
+    Duration? position,
+    double? progress,
+  }) async {
+    await tester.pumpApp(
+      withReducedMotion(
+        Scaffold(
+          body: VoiceStrip(
+            durationSeconds: 4,
+            heights: pseudoWaveform('s1'),
+            position: position,
+            progress: progress,
+            isPlaying: position != null,
+            onPlay: () {},
+          ),
+        ),
+      ),
+    );
+    final paint = tester.widget<CustomPaint>(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WaveBars),
+    );
+    return (paint.painter! as WaveBars).progress;
+  }
+
+  testWidgets('the wave follows the real progress, not whole seconds', (
+    tester,
+  ) async {
+    final wave = await waveProgress(
+      tester,
+      position: const Duration(milliseconds: 3900),
+      progress: 0.975,
+    );
+    expect(wave, 0.975);
+    expect(find.text('0:03 / 0:04'), findsOneWidget);
+  });
+
+  testWidgets('no position: an empty wave', (tester) async {
+    expect(await waveProgress(tester, progress: 0.5), 0);
+    expect(find.text('0:04'), findsOneWidget);
+  });
+
+  testWidgets('the time label never passes the total', (tester) async {
+    await waveProgress(
+      tester,
+      position: const Duration(milliseconds: 5200),
+      progress: 1,
+    );
+    expect(find.text('0:04 / 0:04'), findsOneWidget);
   });
 }
