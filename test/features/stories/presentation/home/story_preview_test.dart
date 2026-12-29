@@ -110,4 +110,24 @@ void main() {
     expect(size.height, greaterThanOrEqualTo(48));
     handle.dispose();
   });
+
+  testWidgets('no text carries the debug underline', (tester) async {
+    await open(tester, creator: true, results: []);
+    for (final label in [
+      'Sitto Fatma',
+      'Today · Ramadan · 12:04',
+      'The first Om Ali',
+      'In this story:',
+      'Play',
+    ]) {
+      final text = tester.widget<RichText>(
+        find.descendant(of: find.text(label), matching: find.byType(RichText)),
+      );
+      expect(
+        text.text.style?.decoration ?? TextDecoration.none,
+        TextDecoration.none,
+        reason: label,
+      );
+    }
+  });
 }

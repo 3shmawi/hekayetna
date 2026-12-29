@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 
 enum SyncPhase { idle, syncing, offline, failed }
 
-/// What the banner and the tests see.
+/// What the screens and the tests see.
 @immutable
 class SyncStatus {
   const SyncStatus(this.phase, {this.refused = 0});

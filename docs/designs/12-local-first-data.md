@@ -1,8 +1,8 @@
 # Spec 12 · Local-first data: instant, offline, always in step
 
-Status: built (2026-12-24), behind `local_first` · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
+Status: built (2026-12-24), on by default since 2026-12-29; the offline banner below was removed then · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
 PR title: `feat: stories and family open instantly and work offline (local database and sync)`
-Branch: `feat/12-local-first-data` · Depends on: 11 · Flag: `local_first` (dev/staging on; prod off until a release has run a week in staging)
+Branch: `feat/12-local-first-data` · Depends on: 11 · Flag: `local_first` (on for everyone since 2026-12-29, owner's request; a remote `false` switches it off)
 
 ## Why
 

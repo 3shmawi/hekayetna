@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 
 /// The app's three buttons (Design System card): primary for the one action
 /// a screen exists for, secondary for the alternative, destructive for
-/// delete, record for the recording flow. Height 56, radius md, label
+/// delete, record for the recording flow. Height 50, radius md, label
 /// **never wraps** (single line, ellipsis). `busy` shows a small progress
 /// indicator and keeps the width.
 class AppButton extends StatelessWidget {

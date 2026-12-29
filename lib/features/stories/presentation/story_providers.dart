@@ -118,8 +118,8 @@ class StoryFeedNotifier extends AsyncNotifier<List<Story>> {
   Future<void> refresh() async {
     final space = ref.read(currentSpaceProvider).value;
     if (space == null) return;
-    // On the phone, a failed sync keeps the stories that are here; the
-    // banner says why nothing new came.
+    // On the phone, a failed sync keeps the stories that are here; Home
+    // says so when it was offline.
     await ref.read(syncEngineProvider)?.sync();
     final result = await ref
         .read(storyRepositoryProvider)

@@ -9,6 +9,7 @@ import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/home/home_view.dart';
+import 'package:family_stories/features/stories/presentation/home/widgets/home_loading_view.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -267,6 +268,25 @@ void main() {
           );
         });
       }
+    }
+  }
+
+  // The first open, before the space is known.
+  for (final mode in const [ThemeMode.light, ThemeMode.dark]) {
+    for (final locale in const ['en', 'ar']) {
+      final variant = 'home_first_open_${mode.name}_$locale';
+      testWidgets(variant, (tester) async {
+        await _pump(
+          tester,
+          const HomeLoadingView(),
+          mode: mode,
+          locale: locale,
+        );
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/$variant.png'),
+        );
+      });
     }
   }
 

@@ -1,6 +1,6 @@
 # Spec 14 · Listen anywhere: an audio library on the phone
 
-Status: built 2026-12-24 behind `audio_cache`, not yet checked on devices (see "Deviations") · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
+Status: built 2026-12-24, `audio_cache` on by default since 2026-12-29, not yet checked on devices (see "Deviations") · ADR: [0002](../decisions/0002-local-first-and-fast-media.md)
 PR title: `feat: stories play offline — a recorder-style library on the phone`
 Branch: `feat/14-offline-listening` · Depends on: 12, 13 · Flag: `audio_cache`
 

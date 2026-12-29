@@ -1,5 +1,6 @@
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/router/app_routes.dart';
+import 'package:family_stories/core/ui/skeleton_card.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/presentation/family_screens.dart';
 import 'package:family_stories/features/family/presentation/family_tree_page.dart';
@@ -37,7 +38,7 @@ class FamilyTabPage extends ConsumerWidget {
             failure: AppFailure.from(error),
             onRetry: () => ref.invalidate(currentSpaceProvider),
           ),
-          _ => const LoadingView(),
+          _ => const LoadingView(skeleton: SkeletonKind.row),
         },
       ),
     );

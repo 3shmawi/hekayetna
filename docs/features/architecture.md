@@ -37,7 +37,8 @@ Plan v2 adds (each in its spec's PR): `drift` + `drift_flutter` (12),
 
 ## Local-first data (spec 12, built 2026-12-24)
 
-With `local_first` on (read once at start-up; never in demo mode):
+With `local_first` on (read once at start-up; never in demo mode; on for
+everyone since 2026-12-29, a remote `false` in PostHog switches it off):
 
 - `lib/core/local_db/`: drift database `<app support>/local/`, schema v3 since spec 14.
   One table of JSON rows (kind, id, space, manifest stamp, body), an outbox,
@@ -54,8 +55,9 @@ With `local_first` on (read once at start-up; never in demo mode):
 - Providers keep returning `Future`s and run again on the store's change
   events (`refreshOnChange`, `lib/app/sync_providers.dart`).
 - `lib/app/sync_triggers.dart` syncs at start, on resume and when the
-  connection returns, and reports a refused change with **Retry**. The
-  offline banner and a "Waiting to send" line show the state.
+  connection returns, and reports a refused change with **Retry**. There
+  is no offline banner (removed 2026-12-29): a "Waiting to send" line marks
+  unsent changes, and pull-to-refresh while offline shows a short message.
 - Sign-out and account deletion send what waits (a few seconds at most),
   then erase the database.
 
@@ -79,7 +81,8 @@ iOS 14 (the app's minimum moved from 13).
 
 ## Offline listening (spec 14, built 2026-12-24)
 
-With `audio_cache` on (needs `local_first`; on in dev and staging):
+With `audio_cache` on (needs `local_first`; on for everyone since 2026-12-29,
+a remote `false` in PostHog switches it off):
 
 - `lib/core/media/audio_library.dart`: `AudioLibrary` keeps stories on the
   phone. It downloads what is played, new and kept stories (two at a time),

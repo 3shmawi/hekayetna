@@ -27,7 +27,8 @@ class HomeStoryCard extends StatefulWidget {
     required this.onOpen,
     required this.onMore,
     required this.onLongPress,
-    this.positionSeconds,
+    this.position,
+    this.progress,
     this.isNew = false,
     this.isPlaying = false,
     this.isLoading = false,
@@ -48,7 +49,10 @@ class HomeStoryCard extends StatefulWidget {
   /// "Today · Ramadan" (when, then topic), already built.
   final String subtitle;
   final int durationSeconds;
-  final int? positionSeconds;
+
+  /// Where playback is, and how much has been heard (see [VoiceStrip]).
+  final Duration? position;
+  final double? progress;
 
   /// Voice strip bar heights, 0 to 1.
   final List<double> heights;
@@ -206,7 +210,8 @@ class _HomeStoryCardState extends State<HomeStoryCard> {
         if (!button) SizedBox(height: AppDimens.cardGap),
         VoiceStrip(
           durationSeconds: widget.durationSeconds,
-          positionSeconds: widget.positionSeconds,
+          position: widget.position,
+          progress: widget.progress,
           heights: widget.heights,
           isPlaying: widget.isPlaying,
           isLoading: widget.isLoading,

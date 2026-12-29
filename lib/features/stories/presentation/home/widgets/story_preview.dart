@@ -97,45 +97,50 @@ class _PreviewPage extends StatelessWidget {
     );
     // Scrim: black 18 % light / 45 % dark, blur 18.
     final scrim = AppGlass.scrim(context);
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).pop(),
-            child: FadeTransition(
-              opacity: animation,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: AppDimens.previewBlur,
-                  sigmaY: AppDimens.previewBlur,
+    // A general dialog has no Material: without one the texts get the
+    // debug style with yellow underlines.
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).pop(),
+              child: FadeTransition(
+                opacity: animation,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: AppDimens.previewBlur,
+                    sigmaY: AppDimens.previewBlur,
+                  ),
+                  child: ColoredBox(color: scrim),
                 ),
-                child: ColoredBox(color: scrim),
               ),
             ),
           ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppDimens.homeSide,
-              AppDimens.previewTop,
-              AppDimens.homeSide,
-              AppDimens.xl,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _lift(card, reduced, _PreviewCard(data: data)),
-                  SizedBox(height: AppDimens.md),
-                  _menu(menu, reduced, context),
-                ],
+          SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppDimens.homeSide,
+                AppDimens.previewTop,
+                AppDimens.homeSide,
+                AppDimens.xl,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _lift(card, reduced, _PreviewCard(data: data)),
+                    SizedBox(height: AppDimens.md),
+                    _menu(menu, reduced, context),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

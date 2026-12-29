@@ -7,8 +7,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// Never hard-code paddings in widgets — use these.
 ///
 /// The scale is the Design System `tokens.json`: spacing 4/8/12/16/24/32/48,
-/// radii 8/14/22/pill, sizes targetMin 48, button 56, avatar 44, play 72,
-/// record 96.
+/// radii 8/14/22/pill, sizes targetMin 48, button 50, avatar 44, play 64,
+/// record 88.
 abstract final class AppDimens {
   /// The size of the design (Figma) frame the UI was drawn on.
   static const designSize = Size(375, 812);
@@ -35,7 +35,7 @@ abstract final class AppDimens {
   /// Topic tags in the person sheet (`.tchip`).
   static double get topicChipHeight => 40.h;
 
-  static double get buttonHeight => 56.h;
+  static double get buttonHeight => 50.h;
   static double get avatar => 44.r;
 
   /// The person sheet portrait (artboard PersonSheet).
@@ -47,8 +47,8 @@ abstract final class AppDimens {
   static const double portraitRing = 2;
   static double get portraitGap => 4.r;
   static double get radiusAvatarLarge => 24.r;
-  static double get playButton => 72.r;
-  static double get recordButton => 96.r;
+  static double get playButton => 64.r;
+  static double get recordButton => 88.r;
 
   /// The record button's breathing halo.
   static double get recordHalo => 150.r;
@@ -61,27 +61,27 @@ abstract final class AppDimens {
   /// Space under the recording screen's two buttons.
   static double get recordBottom => 40.w;
 
-  /// Tab bar (`.tabs`): 96 in all, 8 above, at least 28 below; 26px icons;
-  /// the record button is 64 (4px border), 28px icon, raised by 28.
+  /// Tab bar (`.tabs`): 96 in all, 8 above, at least 28 below; 24px icons;
+  /// the record button is 58 (4px border), 24px icon, raised by 28.
   static double get tabBarHeight => 96.h;
   static double get tabBarTop => 8.h;
   static double get tabBarBottom => 28.h;
   static double get tabMinWidth => 64.w;
-  static double get tabIcon => 26.r;
-  static double get tabRecord => 64.r;
-  static double get recordIcon => 28.r;
+  static double get tabIcon => 24.r;
+  static double get tabRecord => 58.r;
+  static double get recordIcon => 24.r;
   static double get recordRaise => 28.h;
 
   /// The feed's question card (`.prompt`) padding.
   static double get promptPadding => 20.w;
 
-  static double get iconMd => 24.r;
+  static double get iconMd => 22.r;
 
   /// The story card's play glyph (`.hk-card__play svg`).
-  static double get playIcon => 22.r;
+  static double get playIcon => 20.r;
 
   /// The consequence box's lock (`.hk-consequence`).
-  static double get iconSm => 20.r;
+  static double get iconSm => 18.r;
 
   /// The audience mark after a card's time (spec 16).
   static double get iconAudience => 14.r;
@@ -150,9 +150,9 @@ abstract final class AppDimens {
   static double get cardMoreReserve => 46.w;
   static double get cardAvatarColumn => 48.w;
 
-  /// The voice strip: 48 pill, 40 play button, 28 high waveform.
+  /// The voice strip: 48 pill, 36 play button, 28 high waveform.
   static double get stripHeight => 48.h;
-  static double get stripPlay => 40.r;
+  static double get stripPlay => 36.r;
   static double get stripWave => 28.h;
   static double get stripPad => 16.w;
   static double get stripInset => 4.w;
@@ -174,15 +174,15 @@ abstract final class AppDimens {
   static double get railCircle => 52.r;
   static double get railItemWidth => 72.w;
 
-  /// The floating tab bar: 16 from the sides, 22 from the bottom, 68 tall,
-  /// radius 34; the Record circle is 68; the capsule leaves 94 at the end.
-  static double get floatingBarHeight => 68.h;
+  /// The floating tab bar: 16 from the sides, 22 from the bottom, 60 tall,
+  /// radius 30; the Record circle is 60; the capsule leaves 86 at the end.
+  static double get floatingBarHeight => 60.h;
   static double get floatingBarSide => 16.w;
   static double get floatingBarBottom => 22.h;
-  static double get floatingBarRadius => 34.r;
-  static double get floatingBarEndInset => 94.w;
-  static double get floatingRecord => 68.r;
-  static double get floatingTabHeight => 56.h;
+  static double get floatingBarRadius => 30.r;
+  static double get floatingBarEndInset => 86.w;
+  static double get floatingRecord => 60.r;
+  static double get floatingTabHeight => 50.h;
 
   /// The Record button's breathing ring (4 to 10) and drop shadow.
   static double get recordRingMin => 4.r;

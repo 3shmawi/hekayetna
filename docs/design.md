@@ -38,6 +38,10 @@ every later screen uses them:
   titles 16, names 14.
 - **Navigation**: a floating glass capsule tab bar (Stories · Family ·
   Settings) with a round terracotta Record button beside it at the end edge.
+- **Sizes** (owner decision 2026-12-29, slightly smaller than the boards):
+  buttons 50, icons 22 / 18, tab bar and its Record button 60, card play
+  button 36, story play button 64, Record page button 88. Tap targets stay
+  at least 48.
 - **Quick actions**: long press or the ⋯ button lifts the card into a
   blurred preview with a glass menu (iOS style); both open the same menu.
 - **Motion**: values in `AppMotion` from the `Motion` board; Reduce Motion

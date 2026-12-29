@@ -64,7 +64,7 @@ class StorageView extends StatelessWidget {
           failure: AppFailure.from(error),
           onRetry: onRetry,
         ),
-        _ => const LoadingView(),
+        _ => const LoadingView(skeleton: SkeletonKind.row),
       },
     );
   }

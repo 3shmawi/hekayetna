@@ -190,6 +190,16 @@ void main() {
     expect(state().status, PlayerStatus.playing);
   });
 
+  test('a late position after the end does not pull it back', () async {
+    await ctl().playStory(_story('a'));
+    engine.emitCompleted();
+    await Future<void>.delayed(Duration.zero);
+    engine.emitPosition(const Duration(seconds: 99));
+    await Future<void>.delayed(Duration.zero);
+    expect(state().position, state().duration);
+    expect(state().progress, 1);
+  });
+
   test(
     'resuming after the URL expired refetches and keeps the position',
     () async {

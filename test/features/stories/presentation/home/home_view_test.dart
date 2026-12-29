@@ -1,4 +1,5 @@
 import 'package:family_stories/core/network/app_failure.dart';
+import 'package:family_stories/core/ui/wave_bars.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:flutter/material.dart';
@@ -311,5 +312,30 @@ void main() {
       ..devicePixelRatio = 3;
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a finished story fills the wave, however long it really was', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      withReducedMotion(
+        homeView(
+          stories: AsyncData([
+            homeStory('s', at: DateTime(2026, 12, 6, 9), seconds: 4),
+          ]),
+          player: const PlayerState(
+            storyId: 's',
+            status: PlayerStatus.completed,
+            position: Duration(milliseconds: 3600),
+            duration: Duration(milliseconds: 3600),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final paint = tester.widget<CustomPaint>(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WaveBars),
+    );
+    expect((paint.painter! as WaveBars).progress, 1);
   });
 }

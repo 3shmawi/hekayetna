@@ -68,6 +68,14 @@ The label is part of the card's spoken label. The preview also offers
 **Invite someone to hear this**, and a "joined, share?" card can sit under
 the header ([invite.md](invite.md)).
 
+**First open**: `HomeLoadingView` (a shimmer in Home's shape) while the
+family is being read, never a spinner. After the first sync Home opens from
+the phone's database and changes only what the background sync changed.
+
+**Playback progress**: the wave follows `PlayerState.progress` (the player's
+real position and duration), never whole seconds, so a short story fills it
+to the end.
+
 **States**: loading (skeleton cards and rail), empty new family (three
 steps), error (`ErrorView` with Retry; header and bar stay), long content
 (goldens at 375 and 320 wide with 200 % text), Reduce Motion (no loops).
@@ -97,7 +105,8 @@ and sending or offline card states are out of scope (specs 12-14).
 - Hashtags: #Hekayetna #FamilyStories #Flutter #BuildInPublic
 
 ## Listen anywhere (spec 14)
-Behind the `audio_cache` flag (needs `local_first`; on in dev and staging).
+Behind the `audio_cache` flag (needs `local_first`; both on for everyone,
+a remote `false` in PostHog switches them off).
 Flag off: nothing below shows or happens.
 
 - Playing a story that isn't on the phone streams it and downloads it at the

@@ -113,6 +113,8 @@ class AudioPlayerController extends Notifier<PlayerState> {
       ..add(
         engine.positionStream.listen((p) {
           if (state.storyId == null) return;
+          // A late, lower position must not pull the wave back from the end.
+          if (state.status == PlayerStatus.completed) return;
           state = state.copyWith(position: p);
           if ((p - _saved).abs() >= _saveEvery) savePosition();
         }),
