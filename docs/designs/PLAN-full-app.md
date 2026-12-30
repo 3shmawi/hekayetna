@@ -47,7 +47,7 @@ the flag as a kill switch.
 | # | Spec | Switches on |
 |---|---|---|
 | 20 | [Family map v2](20-family-map-v2.md) | `family_tree_graph` |
-| 21 | Family pages: people and members, invite, join | `join_links` (paste part) |
+| 21 | [Family pages](21-family-pages.md): people and members, invite, join | `join_links` (paste part) |
 | 22 | Listen: story page, player, remembrance | `remembrance` |
 | 23 | Send and find: one-tap send, grouped search | `fast_send`, `share_and_search` |
 | 24 | Settings, account, download our stories, memories | `export_archive`, `memories` |
