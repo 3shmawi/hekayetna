@@ -59,6 +59,15 @@ abstract final class AppDimens {
   static double get playButton => 64.r;
   static double get recordButton => 88.r;
 
+  /// The story page's player (spec 22a): the waveform, then the transport
+  /// row. The buttons are never under their size, also on small screens.
+  static double get storyWaveHeight => 64.h;
+  static double get speedPillWidth => math.max(52, 52.r);
+  static double get speedPillHeight => math.max(48, 48.r);
+  static double get skipButton => math.max(52, 52.r);
+  static double get transportPlay => math.max(64, 64.r);
+  static double get keepButton => math.max(48, 48.r);
+
   /// The record button's breathing halo.
   static double get recordHalo => 150.r;
 

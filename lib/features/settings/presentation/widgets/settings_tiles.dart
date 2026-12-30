@@ -58,8 +58,13 @@ class SettingsRow extends StatelessWidget {
     this.valueKey,
     this.valueDirection,
     this.onTap,
+    this.wrap = false,
     super.key,
   });
+
+  /// The label wraps instead of being cut, and with large text the value
+  /// moves under it.
+  final bool wrap;
 
   final String label;
   final IconData? icon;
@@ -75,19 +80,23 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final stacked = wrap && MediaQuery.textScalerOf(context).scale(10) > 13;
+    final trailingValue = stacked ? null : value;
     final row = AppListRow(
+      wrap: wrap,
+      subtitle: stacked ? value : null,
       leading: icon == null
           ? const SizedBox.shrink()
           : Icon(icon, size: AppDimens.iconMd, color: scheme.primary),
       title: label,
-      trailing: value == null && onTap == null
+      trailing: trailingValue == null && onTap == null
           ? null
           : Row(
               mainAxisSize: MainAxisSize.min,
               spacing: AppDimens.sm,
               children: [
                 // Next to the chevron at the end edge; a long value wraps.
-                if (value case final value?)
+                if (trailingValue case final value?)
                   ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: AppDimens.settingsValue,

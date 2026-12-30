@@ -202,7 +202,6 @@
   "storyEditDetails": "عدّل التفاصيل",
   "storyWhoCanListen": "مين يقدر يسمع",
   "storyDelete": "امسح الحكاية",
-  "storyToldLabel": "بصوت",
   "storyTold": "بصوت {name}",
   "@storyTold": {
     "placeholders": {
@@ -247,6 +246,17 @@
   "storyNotShared": "الحكاية دي مش متشاركة معاك",
   "storyEditTitle": "عدّل التفاصيل",
   "storySpeedLabel": "سرعة التشغيل",
+  "storySkipBack": "ارجع ١٥ ثانية",
+  "storySkipForward": "قدّم ١٥ ثانية",
+  "storyListenersCount": "{count, plural, =1{شخص واحد} =2{شخصين} few{{count} أشخاص} other{{count} شخص}}",
+  "@storyListenersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storyVisChosen": "ناس مختارة بس تقدر تسمعها",
   "storyPickPeopleSoon": "اختيار ناس معينين جاي قريب. دلوقتي اختار إنت بس أو العيلة كلها.",
   "noTopic": "من غير موضوع",
   "ownerRole": "المسؤول",
@@ -777,7 +787,6 @@
   "pushAskBody": "هنقولك لما حد يشاركك حكاية. تقدر تغيّر ده في أي وقت من الإعدادات.",
   "pushAskAlso": "وكمان نقدر نقولك لما حد من العيلة يشاركك حكاية.",
   "pushAskYes": "عرّفني",
-  "transcriptWords": "الكلام",
   "transcriptTitle": "كلام الحكاية",
   "transcriptNote": "الكلام ده اتكتب أوتوماتيك، وممكن يكون فيه أخطاء.",
   "transcriptWaiting": "الكلام هيظهر بعد كام دقيقة.",

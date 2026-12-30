@@ -251,7 +251,6 @@
   "storyEditDetails": "Edit details",
   "storyWhoCanListen": "Who can listen",
   "storyDelete": "Delete story",
-  "storyToldLabel": "Told by",
   "storyTold": "Told by {name}",
   "@storyTold": {
     "placeholders": {
@@ -296,6 +295,17 @@
   "storyNotShared": "This story isn't shared with you",
   "storyEditTitle": "Edit details",
   "storySpeedLabel": "Playback speed",
+  "storySkipBack": "Back 15 seconds",
+  "storySkipForward": "Forward 15 seconds",
+  "storyListenersCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@storyListenersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storyVisChosen": "Chosen people can hear this",
   "storyPickPeopleSoon": "Choosing specific people is coming soon. For now pick only you or the whole family.",
   "noTopic": "No topic",
   "ownerRole": "Owner",
@@ -1068,7 +1078,6 @@
   "pushAskBody": "We’ll tell you when a story is shared with you. You can change it any time in Settings.",
   "pushAskAlso": "We can also tell you when family shares a story with you.",
   "pushAskYes": "Tell me",
-  "transcriptWords": "Words",
   "transcriptTitle": "The words",
   "transcriptNote": "These words were made automatically and may have mistakes.",
   "transcriptWaiting": "Words will appear in a few minutes.",

@@ -2,9 +2,11 @@ import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
+import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/settings/presentation/widgets/settings_tiles.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
@@ -45,6 +47,9 @@ class StoryView extends StatelessWidget {
     this.onWords,
     this.wordsActions = const [],
     this.onReport,
+    this.onSkip,
+    this.kept,
+    this.onKeep,
     super.key,
   });
 
@@ -86,22 +91,48 @@ class StoryView extends StatelessWidget {
   /// Reports a story someone else recorded; never offered for your own.
   final VoidCallback? onReport;
 
+  /// Moves back or forward; the buttons wait until the player has this story.
+  final ValueChanged<Duration>? onSkip;
+
+  /// Whether the story is kept on this phone; null hides the button (nothing
+  /// is kept here, or there is nothing to choose).
+  final bool? kept;
+
+  /// Null when [kept] can't be changed from here.
+  final VoidCallback? onKeep;
+
   bool get _mine => player.storyId == story.id;
 
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context);
     final total = _mine && player.duration > Duration.zero
         ? player.duration
         : Duration(seconds: story.durationSeconds);
     final position = _mine ? player.position : Duration.zero;
-    final meta = [
+    final canSkip =
+        _mine &&
+        onSkip != null &&
+        switch (player.status) {
+          PlayerStatus.playing ||
+          PlayerStatus.paused ||
+          PlayerStatus.completed => true,
+          _ => false,
+        };
+    final told = [
+      s.storyTold(narratorName),
       ?story.approxDateLabel,
+      if (story.topic case final topic?) topicLabel(s, topic),
+    ].join(' · ');
+    final second = [
       ?recordedBy,
       if (waitingToSend) s.waitingToSend,
     ].join(' · ');
+    final soft = AppTextStyles.caption.copyWith(color: context.hk.inkSoft);
     return AppScaffold(
+      brand: true,
       actions: [
         if (!isCreator && onReport != null)
           AppMenuButton<bool>(
@@ -116,12 +147,7 @@ class StoryView extends StatelessWidget {
               ),
             ],
           ),
-        if (isCreator) ...[
-          AppIconButton(
-            icon: AdaptiveIcons.lock(context),
-            tooltip: s.storyWhoCanListen,
-            onPressed: () => onMenu(StoryMenuAction.whoCanListen),
-          ),
+        if (isCreator)
           AppMenuButton<StoryMenuAction>(
             tooltip: s.storyMore,
             onSelected: onMenu,
@@ -150,103 +176,111 @@ class StoryView extends StatelessWidget {
               ),
             ],
           ),
-        ],
       ],
       body: ListView(
         padding: EdgeInsetsDirectional.fromSTEB(
           AppDimens.lg,
           0,
           AppDimens.lg,
-          AppDimens.lg,
+          AppDimens.xl,
         ),
         children: [
-          if (story.topic != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppTag(topicLabel(s, story.topic!)),
+          Center(
+            // The initial is sized to its circle, not to the text setting.
+            child: MediaQuery.withNoTextScaling(
+              child: PersonAvatar(
+                name: narratorName,
+                size: AppDimens.avatarLarge,
+              ),
             ),
-          SizedBox(height: AppDimens.sm),
+          ),
+          SizedBox(height: AppDimens.md),
           Text(
             story.title,
             textDirection: contentDirection(story.title),
-            style: AppTextStyles.display,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.display.copyWith(color: scheme.onSurface),
           ),
-          if (meta.isNotEmpty) ...[
-            SizedBox(height: AppDimens.xs),
-            Text(
-              meta,
-              textDirection: contentDirection(meta),
-              style: AppTextStyles.body.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+          SizedBox(height: AppDimens.xs),
+          Text(told, textAlign: TextAlign.center, style: soft),
+          if (second.isNotEmpty)
+            Text(second, textAlign: TextAlign.center, style: soft),
           if (sending case final sending?) ...[
             SizedBox(height: AppDimens.sm),
-            SendingLine(sending: sending),
+            Center(child: SendingLine(sending: sending)),
           ],
           SizedBox(height: AppDimens.section),
-          AudioPlayerCard(
+          StoryPlayer(
             seed: story.id,
-            subtitle: s.storyTold(narratorName),
-            eyebrow: s.storyToldLabel,
-            name: narratorName,
-            nameDirection: contentDirection(narratorName),
             position: formatClock(position),
             duration: formatClock(total),
+            positionExact: position,
+            durationExact: total,
             isPlaying: _mine && player.isPlaying,
             isLoading: _mine && player.status == PlayerStatus.loading,
             speed: formatSpeed(player.speed),
-            positionExact: position,
-            durationExact: total,
             speedFactor: player.speed,
             onToggle: onToggle,
             onSeek: (fraction) => onSeek(
               Duration(milliseconds: (total.inMilliseconds * fraction).round()),
             ),
             onSpeed: onSpeed,
-            // Older stories have no waveform: the card draws a steady pattern.
+            onSkipBack: canSkip ? () => onSkip!(-skipStep) : null,
+            onSkipForward: canSkip ? () => onSkip!(skipStep) : null,
+            kept: kept,
+            onKeep: onKeep,
+            // Older stories have no waveform: a steady pattern is drawn.
             waveform: [
               for (final v in story.waveform ?? const <int>[]) v / 100,
             ],
           ),
-          if (onWords != null) ...[
-            SizedBox(height: AppDimens.sm),
-            AppButton.secondary(
-              key: const Key('story_words'),
-              label: s.transcriptWords,
-              onPressed: onWords,
-            ),
-          ],
           if (resumeFrom case final at? when !_mine) ...[
             SizedBox(height: AppDimens.sm),
-            AppButton.secondary(
-              key: const Key('story_continue'),
-              label: s.continueFrom(
-                localizedDigits(
-                  formatClock(at),
-                  Localizations.localeOf(context),
-                ),
+            Center(
+              child: AppButton.text(
+                key: const Key('story_continue'),
+                label: s.continueFrom(localizedDigits(formatClock(at), locale)),
+                wrap: true,
+                onPressed: onContinue,
               ),
-              icon: AdaptiveIcons.play(context),
-              onPressed: onContinue,
             ),
           ],
           if (_mine && player.status == PlayerStatus.error) ...[
             SizedBox(height: AppDimens.sm),
             Text(
               (player.failure ?? const UnknownFailure()).message(s),
+              textAlign: TextAlign.center,
               style: AppTextStyles.caption.copyWith(color: scheme.error),
             ),
           ],
-          if (story.description != null && story.description!.isNotEmpty) ...[
-            SizedBox(height: AppDimens.section),
-            Text(
-              story.description!,
-              textDirection: contentDirection(story.description!),
-              style: AppTextStyles.bodyLarge,
-            ),
-          ],
+          SizedBox(height: AppDimens.section),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                key: const Key('story_who'),
+                wrap: true,
+                label: s.storyWhoCanListen,
+                icon: AdaptiveIcons.lock(context),
+                value: _listeners(s, locale),
+                onTap: isCreator
+                    ? () => onMenu(StoryMenuAction.whoCanListen)
+                    : null,
+              ),
+              if (onWords != null)
+                SettingsRow(
+                  key: const Key('story_words'),
+                  wrap: true,
+                  label: s.transcriptTitle,
+                  icon: AdaptiveIcons.words(context),
+                  onTap: onWords,
+                ),
+            ],
+          ),
+          SizedBox(height: AppDimens.sm),
+          Padding(
+            padding: EdgeInsetsDirectional.symmetric(horizontal: AppDimens.xs),
+            child: Text(visibilityNote, style: soft),
+          ),
           if (people.isNotEmpty) ...[
             SizedBox(height: AppDimens.section),
             AppSectionLabel(s.storyInThisStory),
@@ -259,16 +293,26 @@ class StoryView extends StatelessWidget {
                   AppChip(
                     label: p.fullName,
                     selected: false,
-                    leading: PersonAvatar(
-                      name: p.fullName,
-                      size: AppDimens.avatarChip,
-                      tone: i.isOdd
-                          ? PersonAvatarTone.terracotta
-                          : PersonAvatarTone.olive,
+                    leading: MediaQuery.withNoTextScaling(
+                      child: PersonAvatar(
+                        name: p.fullName,
+                        size: AppDimens.avatarChip,
+                        tone: i.isOdd
+                            ? PersonAvatarTone.terracotta
+                            : PersonAvatarTone.olive,
+                      ),
                     ),
                     onTap: () => onPersonTap?.call(p),
                   ),
               ],
+            ),
+          ],
+          if (story.description != null && story.description!.isNotEmpty) ...[
+            SizedBox(height: AppDimens.section),
+            Text(
+              story.description!,
+              textDirection: contentDirection(story.description!),
+              style: AppTextStyles.bodyLarge,
             ),
           ],
           if (photos != null) ...[
@@ -277,12 +321,24 @@ class StoryView extends StatelessWidget {
             SizedBox(height: AppDimens.sm),
             photos!,
           ],
-          SizedBox(height: AppDimens.section),
-          ConsequenceBox(text: visibilityNote),
         ],
       ),
     );
   }
+
+  /// The short answer in the "Who can listen" row. Only the creator's copy
+  /// of a story lists everyone chosen (row-level security shows others only
+  /// their own grant), so nobody else is told a number.
+  String _listeners(AppLocalizations s, Locale locale) =>
+      switch (story.visibility) {
+        StoryVisibility.private => s.visibilityOnlyMe,
+        StoryVisibility.family => s.visibilityWholeFamily,
+        StoryVisibility.selected when isCreator => localizedDigits(
+          s.storyListenersCount(story.recipientUserIds.length),
+          locale,
+        ),
+        StoryVisibility.selected => s.visibilitySelectedPeople,
+      };
 
   static String formatClock(Duration d) {
     final m = d.inMinutes;
@@ -319,6 +375,7 @@ class StoryStateView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.l10n;
     return AppScaffold(
+      brand: true,
       body: notShared
           ? EmptyView(
               message: s.storyNotShared,
@@ -326,7 +383,7 @@ class StoryStateView extends StatelessWidget {
             )
           : failure != null
           ? ErrorView(failure: failure!, onRetry: onRetry)
-          : const LoadingView(skeleton: SkeletonKind.story),
+          : const LoadingView(skeleton: SkeletonKind.storyPage),
     );
   }
 }

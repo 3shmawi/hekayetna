@@ -70,8 +70,12 @@ class AppListRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.subtitleColor,
+    this.wrap = false,
     super.key,
   });
+
+  /// Long or large text goes onto more lines instead of being cut.
+  final bool wrap;
 
   final Widget leading;
   final String title;
@@ -104,8 +108,8 @@ class AppListRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: wrap ? null : 1,
+                    overflow: wrap ? null : TextOverflow.ellipsis,
                     style: AppTextStyles.label.copyWith(
                       color: scheme.onSurface,
                     ),
@@ -113,8 +117,8 @@ class AppListRow extends StatelessWidget {
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: wrap ? null : 1,
+                      overflow: wrap ? null : TextOverflow.ellipsis,
                       style: AppTextStyles.caption.copyWith(
                         color: subtitleColor ?? scheme.onSurfaceVariant,
                       ),

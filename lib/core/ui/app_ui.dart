@@ -37,6 +37,7 @@ export 'package:family_stories/core/ui/record_button.dart';
 export 'package:family_stories/core/ui/sending_line.dart';
 export 'package:family_stories/core/ui/skeleton_card.dart';
 export 'package:family_stories/core/ui/story_card.dart';
+export 'package:family_stories/core/ui/story_player.dart';
 export 'package:family_stories/core/ui/visibility_picker.dart';
 export 'package:family_stories/core/ui/voice_strip.dart';
 export 'package:family_stories/core/ui/wave_bars.dart';
