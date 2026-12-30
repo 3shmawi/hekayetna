@@ -100,11 +100,17 @@ artboard.
 ## Record and save (spec 04)
 Spec: [04-record-and-share](../designs/04-record-and-share.md).
 
-- `RecordPage`/`RecordView` is the recording screen: close, draft-saved line,
-  Speaking chip (last narrator is remembered), topic chip, a starter-question
-  card (4 generic localized questions, hideable by `showPrompts`), a 20-bar
-  live meter fed by `RecorderService.levels`, the record button, and Done
-  (disabled until audio exists).
+- `RecordPage`/`RecordView` is the recording screen, on Home's background.
+  The record button is always on screen: the part above it scrolls, the dock
+  (status, button, then Done or Upload) never does.
+  - Before a take: the Speaking chip (last narrator is remembered), the
+    topic chip and the starter-question card (4 generic localized questions,
+    hideable by `showPrompts`).
+  - During and after a take: one small "Speaking: name" line (the chip stays
+    when nobody is chosen), a large timer and, while recording, a 30-bar live
+    meter fed by `RecorderService.levels`. The topic can still be set on the
+    save page (the send sheet's "More details").
+  - Done appears once there is audio.
 - Done opens `SaveStoryPage` at `/record/new-story/:draftId`. It replaces the
   old preview screen and the create path of `StoryEditScreen`; the preview
   route no longer exists. The page has a take card (play, Record again,
@@ -129,8 +135,9 @@ Spec: [04-record-and-share](../designs/04-record-and-share.md).
 For a story that was already recorded with another app (a voice note, a
 WhatsApp audio saved to Files, an old cassette transfer).
 
-- **Where:** the record screen shows "Upload a recording" under the record
-  button before a take starts (never while recording or paused).
+- **Where:** the record screen shows "Upload a recording" as a text button
+  under the record button before a take starts (never while recording or
+  paused).
 - **Flow:** the system file picker (iOS document picker, Android storage
   access framework: no new permissions) → `AudioFileImporter` checks and
   copies the file into the drafts folder as one finished draft

@@ -78,6 +78,14 @@ abstract final class AppTextStyles {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
+  /// The Record screen's timer: 600 56/64.
+  static TextStyle get recordTimer => TextStyle(
+    fontSize: 56.sp,
+    fontWeight: FontWeight.w600,
+    height: 64 / 56,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
   /// The playback speed pill (`.hk-speed`): 600 14/20 in the design, 15 here
   /// (nothing below 15sp, see above).
   static TextStyle get speed =>
@@ -197,6 +205,18 @@ abstract final class AppTextStyles {
   /// Home body copy (the empty state's sentence): 400 14, 20 / 24.
   static TextStyle homeBody({required bool arabic}) =>
       _plain(arabic, 14, FontWeight.w400, 20, 24);
+
+  /// Typed text in the search field: 400 16.
+  static TextStyle searchInput({required bool arabic}) =>
+      _plain(arabic, 16, FontWeight.w400, 22, 26);
+
+  /// Search's "Cancel": 600 14.
+  static TextStyle searchCancel({required bool arabic}) =>
+      _plain(arabic, 14, FontWeight.w600, 20, 24);
+
+  /// A person's name in Search's people card: 500 16.
+  static TextStyle personName({required bool arabic}) =>
+      _plain(arabic, 16, FontWeight.w500, 22, 26);
 
   /// The empty state's steps: 400 15, 20 / 24.
   static TextStyle homeStep({required bool arabic}) =>

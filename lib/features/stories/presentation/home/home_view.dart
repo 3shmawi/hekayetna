@@ -2,12 +2,11 @@ import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/ui/app_ui.dart' hide StoryVisibility;
-import 'package:family_stories/core/ui/app_ui.dart' as ui show StoryVisibility;
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/home_sections.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
-import 'package:family_stories/features/stories/presentation/home/home_format.dart';
+import 'package:family_stories/features/stories/presentation/home/widgets/feed_story_card.dart';
 import 'package:family_stories/features/stories/presentation/home/widgets/home_empty_state.dart';
 import 'package:family_stories/features/stories/presentation/home/widgets/home_header.dart';
 import 'package:family_stories/features/stories/presentation/home/widgets/home_search_field.dart';
@@ -273,7 +272,7 @@ class _HomeViewState extends State<HomeView> {
     var index = 0;
     Widget card(Story story) => Padding(
       padding: EdgeInsetsDirectional.only(bottom: AppDimens.md),
-      child: CardEnter(index: index++, child: _card(context, story, sections)),
+      child: CardEnter(index: index++, child: _card(story, sections)),
     );
     final hasNew = sections.newStories.isNotEmpty;
     final shown = sections.newStories.length + sections.earlier.length;
@@ -339,96 +338,24 @@ class _HomeViewState extends State<HomeView> {
     ];
   }
 
-  Widget _card(BuildContext context, Story story, HomeSections sections) {
-    final s = context.l10n;
-    final names = widget.personNames;
-    final narrators = [for (final id in story.narratorIds) ?names[id]];
-    final narrator = narrators.isEmpty
-        ? s.feedNarratorFallback
-        : narrators.join(
-            Localizations.localeOf(context).languageCode == 'ar' ? '، ' : ', ',
-          );
-    final people = <CardPerson>[
-      for (final id in story.peopleIds)
-        if (names[id] case final n?) (n, nameInitial(n)),
-    ];
-    final player = widget.player;
-    final isThis = player.storyId == story.id;
-    final subtitle = widget.waitingIds.contains(story.id)
-        ? s.waitingToSend
-        : homeSubtitle(context, story, widget.now);
-    return HomeStoryCard(
-      key: isThis ? _playingKey : ValueKey(story.id),
-      title: story.title,
-      sending: widget.sending[story.id],
-      onPhone: widget.onPhoneIds.contains(story.id),
-      narratorName: narrator,
-      subtitle: subtitle,
-      audience:
-          widget.showAudience &&
-              widget.currentUserId != null &&
-              story.createdBy == widget.currentUserId
-          ? switch (story.visibility) {
-              StoryVisibility.private => ui.StoryVisibility.onlyMe,
-              StoryVisibility.selected => ui.StoryVisibility.selectedPeople,
-              StoryVisibility.family => ui.StoryVisibility.wholeFamily,
-            }
-          : null,
-      durationSeconds: story.durationSeconds,
-      position: isThis ? player.position : null,
-      progress: isThis ? player.progress : null,
-      heights: [
-        for (final v in story.waveform ?? const <int>[]) v / 100,
-      ].ifEmpty(() => pseudoWaveform(story.id)),
-      people: people,
-      isNew: sections.newStoryIds.contains(story.id),
-      isPlaying: isThis && player.isPlaying,
-      isLoading: isThis && player.status == PlayerStatus.loading,
-      onPlay: () => widget.onPlay(story),
-      onOpen: () => widget.onOpen(story),
-      onMore: () => _preview(context, story, 'more_button', narrator, people),
-      onLongPress: () =>
-          _preview(context, story, 'long_press', narrator, people),
-      onExpandedChanged: (open) {
-        if (open) widget.onCardExpanded?.call();
-      },
-    );
-  }
-
-  Future<void> _preview(
-    BuildContext context,
-    Story story,
-    String via,
-    String narrator,
-    List<CardPerson> people,
-  ) async {
-    widget.onPreviewOpened?.call(via);
-    final keep = widget.keepOptions?.call(story);
-    final action = await showStoryPreview(
-      context,
-      StoryPreviewData(
-        narratorName: narrator,
-        details:
-            '${homeSubtitle(context, story, widget.now)} · '
-            '${homeDuration(context, story.durationSeconds)}',
-        title: story.title,
-        people: people,
-        canKeep: keep?.keep ?? false,
-        canRemove: keep?.remove ?? false,
-        // A family share is a snapshot: the newcomer would not hear it.
-        canInviteToHear:
-            widget.canInviteToHear &&
-            story.visibility != StoryVisibility.family,
-        isCreator:
-            widget.currentUserId != null &&
-            story.createdBy == widget.currentUserId,
-      ),
-    );
-    if (action != null && mounted) widget.onMenuAction(story, action);
-  }
-}
-
-extension on List<double> {
-  List<double> ifEmpty(List<double> Function() fallback) =>
-      isEmpty ? fallback() : this;
+  Widget _card(Story story, HomeSections sections) => FeedStoryCard(
+    key: widget.player.storyId == story.id ? _playingKey : ValueKey(story.id),
+    story: story,
+    personNames: widget.personNames,
+    now: widget.now,
+    player: widget.player,
+    currentUserId: widget.currentUserId,
+    showAudience: widget.showAudience,
+    isNew: sections.newStoryIds.contains(story.id),
+    waiting: widget.waitingIds.contains(story.id),
+    sending: widget.sending[story.id],
+    onPhone: widget.onPhoneIds.contains(story.id),
+    keepOptions: widget.keepOptions,
+    canInviteToHear: widget.canInviteToHear,
+    onPlay: widget.onPlay,
+    onOpen: widget.onOpen,
+    onMenuAction: widget.onMenuAction,
+    onCardExpanded: widget.onCardExpanded,
+    onPreviewOpened: widget.onPreviewOpened,
+  );
 }

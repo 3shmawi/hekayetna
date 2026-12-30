@@ -82,15 +82,20 @@ void main() {
     await pumpPage(t);
     await type(t, 'sitto');
 
-    final people = find.text(l10nEn.searchPeople.toUpperCase());
-    final stories = find.text(l10nEn.stories.toUpperCase());
+    final people = find.text(l10nEn.searchPeople);
+    final stories = find.text(l10nEn.stories);
     final person = find.byKey(const Key('search_person_p-sitto'));
     expect(person, findsOneWidget);
-    expect(find.byType(StoryCard), findsOneWidget);
+    expect(find.byType(HomeStoryCard), findsOneWidget);
+    // The stories they tell, counted from what is loaded.
+    expect(
+      find.descendant(of: person, matching: find.text('1 story')),
+      findsOneWidget,
+    );
     expect(t.getTopLeft(people).dy, lessThan(t.getTopLeft(person).dy));
     expect(
       t.getTopLeft(stories).dy,
-      lessThan(t.getTopLeft(find.byType(StoryCard)).dy),
+      lessThan(t.getTopLeft(find.byType(HomeStoryCard)).dy),
     );
     await t.expectAccessible();
 
@@ -106,7 +111,7 @@ void main() {
     await RecentSearchesStore().add('zebra');
     await RecentSearchesStore().add('om ali');
     await pumpPage(t);
-    expect(find.text(l10nEn.searchRecent.toUpperCase()), findsOneWidget);
+    expect(find.text(l10nEn.searchRecent), findsOneWidget);
     await t.expectAccessible();
 
     // Typing alone stores nothing.
@@ -124,14 +129,14 @@ void main() {
 
     await t.tap(find.byKey(const Key('search_recent_om ali')));
     await t.pumpAndSettle();
-    expect(find.byType(StoryCard), findsOneWidget);
+    expect(find.byType(HomeStoryCard), findsOneWidget);
 
     await t.tap(find.byKey(const Key('search_clear_button')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('search_recent_clear')));
     await t.pumpAndSettle();
     expect(await RecentSearchesStore().read(), isEmpty);
-    expect(find.text(l10nEn.searchRecent.toUpperCase()), findsNothing);
+    expect(find.text(l10nEn.searchRecent), findsNothing);
   });
 
   testWidgets('hostile input never throws', (t) async {
@@ -140,7 +145,7 @@ void main() {
       await type(t, q);
       expect(t.takeException(), isNull, reason: q);
       expect(find.byKey(const Key('search_person_p-sitto')), findsNothing);
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
     }
   });
 
@@ -163,11 +168,11 @@ void main() {
   testWidgets('flag off: no groups, people or recents', (t) async {
     await RecentSearchesStore().add('om ali');
     await pumpPage(t, care: false);
-    expect(find.text(l10nEn.searchRecent.toUpperCase()), findsNothing);
+    expect(find.text(l10nEn.searchRecent), findsNothing);
 
     await type(t, 'sitto');
     expect(find.byKey(const Key('search_person_p-sitto')), findsNothing);
-    await t.tap(find.byType(StoryCard));
+    await t.tap(find.byType(HomeStoryCard));
     await t.pumpAndSettle();
     expect(await RecentSearchesStore().read(), ['om ali']);
   });

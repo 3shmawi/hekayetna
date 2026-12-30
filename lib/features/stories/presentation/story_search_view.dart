@@ -8,7 +8,6 @@ import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/story_search.dart';
-import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
 import 'package:family_stories/features/stories/presentation/story_view.dart';
 import 'package:family_stories/features/transcripts/data/models.dart';
@@ -23,11 +22,9 @@ class StorySearchView extends StatelessWidget {
     required this.controller,
     required this.query,
     required this.results,
-    required this.narratorNames,
+    required this.storyCard,
     required this.onChanged,
     required this.onClear,
-    required this.onOpen,
-    required this.onPlay,
     this.options = const FeedFilterOptions(
       narrators: [],
       topics: [],
@@ -35,12 +32,10 @@ class StorySearchView extends StatelessWidget {
     ),
     this.selection = const FeedSelection(),
     this.onSelectionChanged,
-    this.isDemo = false,
-    this.playingStoryId,
-    this.loadingStoryId,
     this.onRetry,
     this.grouped = false,
     this.people = const [],
+    this.storyCounts = const {},
     this.onOpenPerson,
     this.recents = const [],
     this.onRecent,
@@ -60,20 +55,17 @@ class StorySearchView extends StatelessWidget {
 
   /// The matches for [query]. Loading and error come from the feed itself.
   final AsyncValue<List<Story>> results;
-  final Map<String, String> narratorNames;
+
+  /// One result: the same card Home shows.
+  final Widget Function(BuildContext context, Story story) storyCard;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
-  final ValueChanged<Story> onOpen;
-  final ValueChanged<Story> onPlay;
 
   /// The topic and decade chips under the field (moved here from Home) and
   /// the one selected per kind. Empty options show no row.
   final FeedFilterOptions options;
   final FeedSelection selection;
   final ValueChanged<FeedSelection>? onSelectionChanged;
-  final bool isDemo;
-  final String? playingStoryId;
-  final String? loadingStoryId;
   final VoidCallback? onRetry;
 
   /// Spec 16: "People" and "Stories" sections and recent searches.
@@ -81,6 +73,9 @@ class StorySearchView extends StatelessWidget {
 
   /// The people matching [query] by name.
   final List<Person> people;
+
+  /// Person id to how many loaded stories they tell.
+  final Map<String, int> storyCounts;
   final ValueChanged<Person>? onOpenPerson;
 
   /// Newest first; shown before anything is searched.
@@ -98,64 +93,108 @@ class StorySearchView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.l10n;
     return AppScaffold(
+      // Home's look, with Cancel as the way out instead of a back chevron.
+      brand: true,
+      showBack: false,
+      titleWidget: AppSearchField(
+        controller: controller,
+        label: s.searchFieldLabel,
+        hint: s.searchStoriesHint,
+        clearLabel: s.searchClear,
+        autofocus: true,
+        maxLength: kSearchQueryMaxLength,
+        onChanged: onChanged,
+        onSubmitted: (text) {
+          _closeKeyboard();
+          onSubmitted?.call(text);
+        },
+        onClear: onClear,
+      ),
+      actions: [_cancel(context)],
       body: Column(
         children: [
-          Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              AppDimens.lg,
-              AppDimens.sm,
-              AppDimens.lg,
-              AppDimens.lg,
-            ),
-            child: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller,
-              builder: (context, value, _) => AppTextField(
-                fieldKey: const Key('search_field'),
-                label: s.searchFieldLabel,
-                hint: s.searchStoriesHint,
-                controller: controller,
-                autofocus: true,
-                maxLength: kSearchQueryMaxLength,
-                prefixIcon: AdaptiveIcons.search(context),
-                textInputAction: TextInputAction.search,
-                autocorrect: false,
-                enableSuggestions: false,
-                onChanged: onChanged,
-                onSubmitted: onSubmitted,
-                trailing: value.text.isEmpty
-                    ? null
-                    : AppIconButton(
-                        key: const Key('search_clear_button'),
-                        icon: AdaptiveIcons.close(context),
-                        tooltip: s.searchClear,
-                        onPressed: onClear,
-                      ),
-              ),
-            ),
-          ),
           if (onSelectionChanged != null &&
               (options.topics.isNotEmpty ||
                   options.decades.isNotEmpty ||
                   !selection.isAll))
-            FeedFilterRow(
-              options: options,
-              selection: selection,
-              onChanged: onSelectionChanged!,
-              includeNarrators: false,
-            ),
+            Padding(
+              padding: EdgeInsets.only(top: AppDimens.xs),
+              child: FeedFilterRow(
+                options: options,
+                selection: selection,
+                onChanged: onSelectionChanged!,
+                includeNarrators: false,
+                chipStyle: AppChipStyle.glass,
+              ),
+            )
+          else
+            SizedBox(height: AppDimens.sm),
           Expanded(child: _body(context)),
         ],
       ),
     );
   }
 
+  Widget _cancel(BuildContext context) {
+    final label = context.l10n.cancel;
+    void leave() {
+      _closeKeyboard();
+      Navigator.of(context).maybePop();
+    }
+
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: leave,
+      child: AppPressable(
+        key: const Key('search_cancel'),
+        onTap: leave,
+        borderRadius: BorderRadius.circular(AppDimens.radiusPill),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: AppDimens.searchFieldHeight,
+            minWidth: AppDimens.searchFieldHeight,
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: AppTextStyles.searchCancel(
+                arabic: _arabic(context),
+              ).copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static bool _arabic(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'ar';
+
+  static void _closeKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
+
+  /// A state that fills the screen but still scrolls, so a drag closes the
+  /// keyboard and large text is never cut.
+  Widget _scrollable(Widget child) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: child,
+      ),
+    ),
+  );
+
   Widget _body(BuildContext context) {
     return switch (results) {
       AsyncData(value: final found) => _found(context, found),
+      // The skeleton is a list of its own.
       AsyncLoading() => const LoadingView(skeleton: SkeletonKind.story),
-      AsyncError(:final error) => ErrorView(
-        failure: AppFailure.from(error),
-        onRetry: onRetry,
+      AsyncError(:final error) => _scrollable(
+        ErrorView(failure: AppFailure.from(error), onRetry: onRetry),
       ),
     };
   }
@@ -167,23 +206,25 @@ class StorySearchView extends StatelessWidget {
     final persons = grouped && !noQuery ? people : const <Person>[];
     final words = noQuery ? const <(Story, WordsHit)>[] : inWords;
     if (found.isEmpty && persons.isEmpty && words.isEmpty) {
-      return EmptyView(
-        title: s.searchNoResultsTitle,
-        message: noQuery ? s.searchHelper : s.searchNoResults(_shown(query)),
-        icon: AdaptiveIcons.search(context),
+      return _scrollable(
+        EmptyView(
+          title: s.searchNoResultsTitle,
+          message: noQuery ? s.searchHelper : s.searchNoResults(_shown(query)),
+          icon: AdaptiveIcons.search(context),
+        ),
       );
     }
     final head = <Widget>[
       if (persons.isNotEmpty) ...[
-        _header(s.searchPeople),
-        for (final person in persons) _person(context, person),
+        _header(context, s.searchPeople),
+        _people(context, persons),
         SizedBox(height: AppDimens.lg),
       ],
-      if (grouped && found.isNotEmpty) _header(s.stories),
+      if (grouped && found.isNotEmpty) _header(context, s.stories),
     ];
     final tail = <Widget>[
       if (words.isNotEmpty) ...[
-        _header(s.searchInWords),
+        _header(context, s.searchInWords),
         for (final (story, hit) in words) _wordsHit(context, story, hit),
       ],
     ];
@@ -194,7 +235,7 @@ class StorySearchView extends StatelessWidget {
         AppDimens.lg,
         0,
         AppDimens.lg,
-        AppDimens.lg,
+        MediaQuery.paddingOf(context).bottom + AppDimens.lg,
       ),
       itemCount: head.length + found.length + tail.length,
       itemBuilder: (context, index) {
@@ -203,24 +244,9 @@ class StorySearchView extends StatelessWidget {
         if (i >= found.length) return tail[i - found.length];
         final story = found[i];
         return Padding(
-          padding: EdgeInsetsDirectional.only(bottom: AppDimens.lg),
-          child: FadeSlideIn(
-            index: i,
-            child: StoryCard(
-              title: story.title,
-              narratorName: _narrator(story, s.feedNarratorFallback),
-              dateLabel: story.approxDateLabel,
-              duration: _duration(story),
-              topicLabel: story.topic == null
-                  ? null
-                  : topicLabel(s, story.topic!),
-              isSample: isDemo,
-              isPlaying: story.id == playingStoryId,
-              isLoading: story.id == loadingStoryId,
-              onOpen: () => onOpen(story),
-              onPlay: () => onPlay(story),
-            ),
-          ),
+          key: ValueKey('search_result_${story.id}'),
+          padding: EdgeInsetsDirectional.only(bottom: AppDimens.md),
+          child: CardEnter(index: i, child: storyCard(context, story)),
         );
       },
     );
@@ -236,14 +262,19 @@ class StorySearchView extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurface,
     );
     final play = context.l10n.transcriptPlayFrom(time, hit.snippet);
+    void open() {
+      _closeKeyboard();
+      onOpenWords?.call(story, hit);
+    }
+
     return Semantics(
       key: Key('search_words_${story.id}'),
       button: true,
       label: '${story.title}. $play',
       excludeSemantics: true,
-      onTap: () => onOpenWords?.call(story, hit),
+      onTap: open,
       child: AppCard(
-        onTap: () => onOpenWords?.call(story, hit),
+        onTap: open,
         child: Padding(
           padding: EdgeInsets.all(AppDimens.md),
           child: Column(
@@ -287,19 +318,22 @@ class StorySearchView extends StatelessWidget {
     );
     final padding = EdgeInsetsDirectional.symmetric(horizontal: AppDimens.lg);
     if (!grouped || recents.isEmpty) {
-      return Padding(
-        padding: padding,
-        child: Align(alignment: AlignmentDirectional.topStart, child: helper),
+      return _scrollable(
+        Padding(
+          padding: padding,
+          child: Align(alignment: AlignmentDirectional.topStart, child: helper),
+        ),
       );
     }
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: padding,
       children: [
         helper,
         SizedBox(height: AppDimens.lg),
         Row(
           children: [
-            Expanded(child: _header(s.searchRecent)),
+            Expanded(child: _header(context, s.searchRecent)),
             AppButton.text(
               key: const Key('search_recent_clear'),
               label: s.searchRecentClear,
@@ -307,106 +341,192 @@ class StorySearchView extends StatelessWidget {
             ),
           ],
         ),
-        for (final recent in recents) _recent(context, recent),
+        Wrap(
+          spacing: AppDimens.sm,
+          children: [for (final r in recents) _recent(context, r)],
+        ),
         SizedBox(height: AppDimens.lg),
       ],
     );
   }
 
-  Widget _header(String title) => Padding(
+  Widget _header(BuildContext context, String title) => Padding(
     padding: EdgeInsetsDirectional.only(bottom: AppDimens.sm),
-    child: Semantics(header: true, child: AppSectionLabel(title)),
-  );
-
-  Widget _person(BuildContext context, Person person) => _row(
-    context,
-    key: Key('search_person_${person.id}'),
-    label: person.fullName,
-    leading: ExcludeSemantics(child: PersonAvatar(name: person.fullName)),
-    onTap: () => onOpenPerson?.call(person),
-  );
-
-  Widget _recent(BuildContext context, String recent) => Row(
-    children: [
-      Expanded(
-        child: _row(
-          context,
-          key: Key('search_recent_$recent'),
-          label: recent,
-          leading: Icon(
-            AdaptiveIcons.search(context),
-            size: AppDimens.iconSm,
-            color: context.hk.inkSoft,
-          ),
-          onTap: () => onRecent?.call(recent),
-        ),
-      ),
-      AppIconButton(
-        key: Key('search_recent_remove_$recent'),
-        icon: AdaptiveIcons.close(context),
-        tooltip: context.l10n.searchRecentRemove(recent),
-        onPressed: () => onRemoveRecent?.call(recent),
-      ),
-    ],
-  );
-
-  Widget _row(
-    BuildContext context, {
-    required Key key,
-    required String label,
-    required Widget leading,
-    required VoidCallback onTap,
-  }) => Semantics(
-    key: key,
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    onTap: onTap,
-    child: AppPressable(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: AppDimens.menuRow),
-        child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(vertical: AppDimens.xs),
-          child: Row(
-            children: [
-              leading,
-              SizedBox(width: AppDimens.md),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: AppTextStyles.homeSmall(
+          arabic: _arabic(context),
+          weight: FontWeight.w600,
+        ).copyWith(color: context.hk.inkSoft),
       ),
     ),
   );
+
+  /// The matching people, one glass card with a line between rows.
+  Widget _people(BuildContext context, List<Person> persons) => GlassSurface(
+    radius: BorderRadius.circular(AppDimens.cardRadius),
+    padding: EdgeInsetsDirectional.symmetric(horizontal: AppDimens.lg),
+    child: Column(
+      children: [
+        for (final (i, person) in persons.indexed) ...[
+          if (i > 0) Divider(height: 1, thickness: 1, color: context.hk.line),
+          _person(context, person),
+        ],
+      ],
+    ),
+  );
+
+  Widget _person(BuildContext context, Person person) {
+    final count = storyCounts[person.id] ?? 0;
+    final stories = count == 0
+        ? null
+        : context.l10n.searchPersonStories(
+            count,
+            localizedDigits('$count', Localizations.localeOf(context)),
+          );
+    void open() {
+      _closeKeyboard();
+      onOpenPerson?.call(person);
+    }
+
+    final arabic = _arabic(context);
+    return Semantics(
+      key: Key('search_person_${person.id}'),
+      button: true,
+      label: [person.fullName, ?stories].join(', '),
+      excludeSemantics: true,
+      onTap: open,
+      child: AppPressable(
+        onTap: open,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: AppDimens.personRow),
+          child: Padding(
+            padding: EdgeInsetsDirectional.symmetric(vertical: AppDimens.sm),
+            child: Row(
+              children: [
+                PersonAvatar(
+                  name: person.fullName,
+                  size: AppDimens.personRowAvatar,
+                ),
+                SizedBox(width: AppDimens.md),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        person.fullName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.personName(arabic: arabic)
+                            .copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                      ),
+                      if (stories != null)
+                        Text(
+                          stories,
+                          style: AppTextStyles.homeSmall(
+                            arabic: arabic,
+                            weight: FontWeight.w400,
+                          ).copyWith(color: context.hk.inkSoft),
+                        ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: AppDimens.sm),
+                Icon(
+                  AdaptiveIcons.forward(context),
+                  size: AppDimens.iconSm,
+                  color: context.hk.inkSoft,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A recent search: a chip that searches again, with its own remove. Both
+  /// tap areas are 48 high; the pill behind them looks 40.
+  Widget _recent(BuildContext context, String recent) {
+    void again() {
+      _closeKeyboard();
+      onRecent?.call(recent);
+    }
+
+    final radius = BorderRadius.circular(AppDimens.radiusPill);
+    final inset = (AppDimens.targetMin - AppDimens.topicChipHeight) / 2;
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: inset,
+          bottom: inset,
+          child: GlassSurface(radius: radius, child: const SizedBox.expand()),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Semantics(
+                key: Key('search_recent_$recent'),
+                button: true,
+                label: recent,
+                excludeSemantics: true,
+                onTap: again,
+                child: AppPressable(
+                  onTap: again,
+                  borderRadius: radius,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: AppDimens.targetMin,
+                      minWidth: AppDimens.targetMin,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(start: AppDimens.lg),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          recent,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.tag.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              key: Key('search_recent_remove_$recent'),
+              tooltip: context.l10n.searchRecentRemove(recent),
+              icon: Icon(AdaptiveIcons.close(context), size: AppDimens.iconSm),
+              color: context.hk.inkSoft,
+              onPressed: () => onRemoveRecent?.call(recent),
+              style: IconButton.styleFrom(
+                fixedSize: Size.square(AppDimens.targetMin),
+                splashFactory: context.isCupertino
+                    ? NoSplash.splashFactory
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   /// The query as typed, trimmed and cut so a pasted wall of text cannot
   /// fill the empty state.
   static String _shown(String query) {
     final q = query.trim();
     return q.length <= 40 ? q : '${q.substring(0, 40)}…';
-  }
-
-  String _narrator(Story story, String fallback) {
-    for (final id in story.narratorIds) {
-      final name = narratorNames[id];
-      if (name != null) return name;
-    }
-    return fallback;
-  }
-
-  static String _duration(Story story) {
-    final m = story.durationSeconds ~/ 60;
-    final sec = (story.durationSeconds % 60).toString().padLeft(2, '0');
-    return '$m:$sec';
   }
 }

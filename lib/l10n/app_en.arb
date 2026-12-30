@@ -382,7 +382,6 @@
   "storyOpen": "Open story",
   "errorStorageFull": "Your phone is almost full. Free up space to keep recording.",
   "uploadRecording": "Upload a recording",
-  "uploadRecordingHint": "Already have a recording? Add it from your phone.",
   "uploadPreparing": "Getting your recording ready…",
   "uploadErrorType": "This file type isn't supported. Choose an M4A, MP3, AAC, WAV or WebM recording.",
   "uploadErrorTooLarge": "This recording is larger than 100 MB. Choose a shorter one or split it first.",
@@ -993,6 +992,18 @@
   "@shareSuggestionDone": {"placeholders": {"name": {"type": "String"}}},
   "shareSuggestionFailed": "Couldn't share it. Check your connection and try again.",
   "joinWhatYouSee": "You'll hear the stories people choose to share with you. Nothing you record is shared until you choose.",
+  "searchPersonStories": "{count, plural, =1{1 story} other{{number} stories}}",
+  "@searchPersonStories": {
+    "description": "Under a person's name in search results.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "searchPeople": "People",
   "searchRecent": "Recent searches",
   "searchRecentClear": "Clear",

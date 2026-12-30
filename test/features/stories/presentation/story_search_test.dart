@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/search_card.dart';
 
 Story _s(String id, String title) => Story(
   id: id,
@@ -42,13 +43,14 @@ Widget _view(
   controller: controller ?? TextEditingController(text: query),
   query: query,
   results: results,
-  narratorNames: const {'sitto': 'Sitto'},
+  storyCard: searchCard(
+    names: const {'sitto': 'Sitto'},
+    onOpen: onOpen,
+    loadingStoryId: loadingStoryId,
+  ),
   onChanged: (_) {},
   onClear: onClear ?? () {},
-  onOpen: onOpen ?? (_) {},
-  onPlay: (_) {},
   onRetry: onRetry,
-  loadingStoryId: loadingStoryId,
 );
 
 void main() {
@@ -56,7 +58,7 @@ void main() {
     testWidgets('empty query shows the helper text', (t) async {
       await t.pumpApp(_view(const AsyncData([]), query: ''));
       expect(find.text(l10nEn.searchHelper), findsOneWidget);
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
       expect(find.byKey(const Key('search_clear_button')), findsNothing);
       await t.expectAccessible();
     });
@@ -66,7 +68,7 @@ void main() {
         _view(AsyncData([_s('1', 'Om Ali'), _s('2', 'Om Ali again')])),
       );
       await t.pumpAndSettle();
-      expect(find.byType(StoryCard), findsNWidgets(2));
+      expect(find.byType(HomeStoryCard), findsNWidgets(2));
       expect(find.text('Om Ali'), findsOneWidget);
       expect(find.textContaining('Sitto'), findsWidgets);
       expect(find.text(l10nEn.searchStoriesHint), findsOneWidget);
@@ -137,7 +139,7 @@ void main() {
     testWidgets('loading shows skeletons', (t) async {
       await t.pumpApp(_view(const AsyncLoading()));
       expect(find.byType(LoadingView), findsOneWidget);
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
     });
 
     testWidgets('error shows retry', (t) async {
@@ -229,24 +231,24 @@ void main() {
     testWidgets('typing filters, clearing resets, tapping opens', (t) async {
       await pumpPage(t);
       expect(find.text(l10nEn.searchHelper), findsOneWidget);
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
 
       await type(t, 'om ali');
-      expect(find.byType(StoryCard), findsOneWidget);
+      expect(find.byType(HomeStoryCard), findsOneWidget);
 
       await type(t, 'zzzz');
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
       expect(find.text(l10nEn.searchNoResultsTitle), findsOneWidget);
 
       // Narrator and topic match too.
       await type(t, 'amina');
-      expect(find.byType(StoryCard), findsOneWidget);
+      expect(find.byType(HomeStoryCard), findsOneWidget);
       await type(t, 'ramadan');
-      expect(find.byType(StoryCard), findsOneWidget);
+      expect(find.byType(HomeStoryCard), findsOneWidget);
 
       await t.tap(find.byKey(const Key('search_clear_button')));
       await t.pumpAndSettle();
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
       expect(find.text(l10nEn.searchHelper), findsOneWidget);
       expect(
         t.widget<TextField>(find.byKey(const Key('search_field'))).controller,
@@ -254,7 +256,7 @@ void main() {
       );
 
       await type(t, 'om ali');
-      await t.tap(find.byType(StoryCard));
+      await t.tap(find.byType(HomeStoryCard));
       await t.pumpAndSettle();
       expect(find.text('story s-om-ali'), findsOneWidget);
     });
@@ -270,18 +272,18 @@ void main() {
       // With no words typed, the chip alone lists its stories.
       await t.tap(chip);
       await t.pumpAndSettle();
-      expect(find.byType(StoryCard), findsOneWidget);
+      expect(find.byType(HomeStoryCard), findsOneWidget);
       // Words and a chip together: both must match.
       await type(t, 'zzzz');
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
       await type(t, 'om ali');
-      expect(find.byType(StoryCard), findsOneWidget);
+      expect(find.byType(HomeStoryCard), findsOneWidget);
       // The chip toggles off again and the helper returns with no words.
       await t.tap(chip);
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('search_clear_button')));
       await t.pumpAndSettle();
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
       expect(find.text(l10nEn.searchHelper), findsOneWidget);
     });
 
@@ -289,10 +291,96 @@ void main() {
       await pumpPage(t);
       await t.enterText(find.byKey(const Key('search_field')), 'om ali');
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.byType(StoryCard), findsNothing);
+      expect(find.byType(HomeStoryCard), findsNothing);
       await t.pump(const Duration(milliseconds: 150));
       await t.pumpAndSettle();
-      expect(find.byType(StoryCard), findsOneWidget);
+      expect(find.byType(HomeStoryCard), findsOneWidget);
+    });
+
+    TextField field(WidgetTester t) =>
+        t.widget<TextField>(find.byKey(const Key('search_field')));
+
+    bool focused(WidgetTester t) =>
+        t.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;
+
+    testWidgets('the more button opens the preview', (t) async {
+      await pumpPage(t);
+      await type(t, 'om ali');
+      await t.tap(find.byKey(const Key('card_more')));
+      await t.pumpAndSettle();
+      expect(find.text(l10nEn.storyMenuOpen), findsOneWidget);
+      expect(t.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('opening a story and coming back leaves the keyboard closed', (
+      t,
+    ) async {
+      await pumpPage(t);
+      await type(t, 'om ali');
+      expect(focused(t), isTrue);
+      expect(t.testTextInput.isVisible, isTrue);
+
+      // As a screen reader does it: no pointer goes down outside the field.
+      t.widget<HomeStoryCard>(find.byType(HomeStoryCard)).onOpen();
+      await t.pumpAndSettle();
+      expect(find.text('story s-om-ali'), findsOneWidget);
+      GoRouter.of(t.element(find.text('story s-om-ali'))).pop();
+      await t.pumpAndSettle();
+
+      expect(focused(t), isFalse);
+      expect(t.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('a tap outside closes the keyboard; clear keeps it', (t) async {
+      await pumpPage(t);
+      await type(t, 'om ali');
+      await t.tap(find.byKey(const Key('search_clear_button')));
+      await t.pumpAndSettle();
+      expect(focused(t), isTrue);
+      expect(t.testTextInput.isVisible, isTrue);
+      expect(field(t).controller?.text, isEmpty);
+
+      await t.tapAt(const Offset(200, 600));
+      await t.pumpAndSettle();
+      expect(focused(t), isFalse);
+      expect(t.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('dragging the results closes the keyboard', (t) async {
+      await pumpPage(t);
+      await type(t, 'om ali');
+      await t.drag(find.byType(HomeStoryCard), const Offset(0, -200));
+      await t.pumpAndSettle();
+      expect(t.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('the header is the field and Cancel, no back chevron', (
+      t,
+    ) async {
+      await pumpPage(t);
+      expect(find.byTooltip('Back'), findsNothing);
+      final cancel = t.getRect(find.byKey(const Key('search_cancel')));
+      final box = t.getRect(find.byType(AppSearchField));
+      expect(box.center.dy, moreOrLessEquals(cancel.center.dy, epsilon: 1));
+      expect(cancel.left, greaterThan(box.right));
+      expect(cancel.height, greaterThanOrEqualTo(48));
+      expect(box.height, greaterThanOrEqualTo(48));
+      expect(find.text(l10nEn.searchFieldLabel), findsNothing);
+      await t.expectAccessible();
+      await type(t, 'om ali');
+      await t.expectAccessible();
+      await type(t, 'zzzz');
+      await t.expectAccessible();
+    });
+
+    testWidgets('Cancel closes the keyboard and leaves', (t) async {
+      await pumpPage(t);
+      await type(t, 'om ali');
+      await t.tap(find.byKey(const Key('search_cancel')));
+      await t.pumpAndSettle();
+      expect(find.byType(StorySearchPage), findsNothing);
+      expect(find.text('feed'), findsOneWidget);
+      expect(t.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('hostile input never throws or lists everything', (t) async {
@@ -306,7 +394,7 @@ void main() {
         'x' * 10000,
       ]) {
         await type(t, q);
-        expect(find.byType(StoryCard), findsNothing, reason: q);
+        expect(find.byType(HomeStoryCard), findsNothing, reason: q);
         expect(t.takeException(), isNull, reason: q);
       }
     });

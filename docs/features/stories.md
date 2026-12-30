@@ -51,9 +51,10 @@ pulses while the family has one member), search pill (opens the search page,
 which now holds the topic and decade chips), people rail (All + narrators,
 olive ring = unheard new stories), "New since your last visit" with a quiet
 "N new", the question of the week, "Earlier" (or just "Stories" when nothing
-is new), and the floating glass tab bar with Stories, Family, Settings and
-the Record button. The mini player is a glass capsule above the bar and
-shows only when the playing card is off screen or another tab is open.
+is new), and the floating glass tab bar with Stories, Family, Settings (all three
+are tabs) and the Record button. The mini player is a full-width glass
+capsule above the bar and shows only when the playing card is off screen or
+another tab is open; on the Record tab only while something is playing.
 
 **Card**: one-line narrator and title; a cut title or people line is a
 button that opens the card (full title, a chip per person); long press or

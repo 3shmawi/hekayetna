@@ -53,13 +53,13 @@ abstract final class AppDimens {
   /// The record button's breathing halo.
   static double get recordHalo => 150.r;
 
-  /// The live level meter (`.hk-wave` 260x48) and the status dot.
-  static double get meterWidth => 260.w;
-  static double get meterHeight => 48.h;
+  /// The live level meter (4 wide bars, 4 apart, up to 72 high; less on a
+  /// short screen) and the status dot.
+  static double get meterBarWidth => 4.w;
+  static double get meterBarGap => 4.w;
+  static double get meterHeight => 72.h;
+  static double get meterMinHeight => 24.h;
   static double get statusDot => 10.r;
-
-  /// Space under the recording screen's two buttons.
-  static double get recordBottom => 40.w;
 
   /// Tab bar (`.tabs`): 96 in all, 8 above, at least 28 below; 24px icons;
   /// the record button is 58 (4px border), 24px icon, raised by 28.
@@ -171,6 +171,17 @@ abstract final class AppDimens {
 
   /// The search pill and the people rail (52 circles, 72 wide items).
   static double get searchHeight => 44.h;
+
+  /// The typed search field: never under 48, also on small screens.
+  static double get searchFieldHeight => math.max(48, 48.r);
+  static double get searchIcon => 20.r;
+
+  /// The field's clear button as seen; its tap area is the field's height.
+  static double get searchClear => 40.r;
+
+  /// Search's people card: its rows and their avatar.
+  static double get personRow => math.max(64, 64.r);
+  static double get personRowAvatar => 40.r;
   static double get railCircle => 52.r;
   static double get railItemWidth => 72.w;
 

@@ -38,6 +38,17 @@ every later screen uses them:
   titles 16, names 14.
 - **Navigation**: a floating glass capsule tab bar (Stories · Family ·
   Settings) with a round terracotta Record button beside it at the end edge.
+  Settings is a real tab; its sub-pages keep the bar, with a back button.
+  The mini player above the bar is full width. Sheets (`showAppSheet`)
+  always open on the root navigator, above the bar and the mini player, and
+  keep their content above the home indicator.
+- **Record**: Home's background; the record button is always visible without
+  scrolling (content above scrolls, the dock is pinned). Chips before a
+  take; one "Speaking: name" line, a 56 px timer and a terracotta 30-bar
+  meter during it.
+- **Search**: follows the canvas (field + Cancel, no back chevron, glass
+  filter chips, people card, recent-search chips, no tab bar), except that
+  story results use Home's cards (owner decision).
 - **Sizes** (owner decision 2026-12-29, slightly smaller than the boards):
   buttons 50, icons 22 / 18, tab bar and its Record button 60, card play
   button 36, story play button 64, Record page button 88. Tap targets stay

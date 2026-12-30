@@ -6,7 +6,7 @@ also a deep link.
 | Path | Screen |
 |---|---|
 | `/` | Home |
-| `/settings` | Settings |
+| `/settings` | Settings (a tab; its sub-pages below open inside it, under the tab bar) |
 | `/settings/storage` | Storage: space used, limit, automatic downloads. Takes no parameters; opens Settings while the `audio_cache` flag is off or nobody is signed in |
 | `/settings/export` | Download our stories (spec 18; signed-in only). Takes no parameters and starts nothing by itself; opens Settings while the `export_archive` flag is off |
 | `/settings/reminders` | Reminders (spec 15). Takes no parameters; opens Settings while the `memories` flag is off |

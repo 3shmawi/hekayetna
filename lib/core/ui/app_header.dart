@@ -23,11 +23,15 @@ class AppHeader extends StatelessWidget {
     this.leading,
     this.actions = const [],
     this.background,
+    this.titleWidget,
     super.key,
   });
 
   final bool pushed;
   final String? title;
+
+  /// Fills the title's slot instead of [title] (e.g. a search field).
+  final Widget? titleWidget;
   final Widget? leading;
   final List<Widget> actions;
   final Color? background;
@@ -59,7 +63,9 @@ class AppHeader extends StatelessWidget {
             children: [
               if (lead != null) ...[lead, SizedBox(width: AppDimens.md)],
               Expanded(
-                child: title == null
+                child: titleWidget != null
+                    ? titleWidget!
+                    : title == null
                     ? const SizedBox.shrink()
                     : Semantics(
                         header: true,
