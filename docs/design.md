@@ -44,9 +44,11 @@ every later screen uses them:
   always open on the root navigator, above the bar and the mini player, and
   keep their content above the home indicator.
 - **Record**: Home's background; the record button is always visible without
-  scrolling (content above scrolls, the dock is pinned). Chips before a
-  take; one "Speaking: name" line, a 56 px timer and a terracotta 30-bar
-  meter during it.
+  scrolling (content above scrolls, the dock is pinned). The header is one
+  row: round 48 close, a glass "who is telling" capsule (56, radius 28,
+  40 avatar, two lines) and, before a take, a 48 olive-tint topic pill (at
+  most 40% of the row; icon only with enlarged text). During a take: no
+  pill, a fixed narrator, a 56 px timer and a terracotta 30-bar meter.
 - **Search**: follows the canvas (field + Cancel, no back chevron, glass
   filter chips, people card, recent-search chips, no tab bar), except that
   story results use Home's cards (owner decision).

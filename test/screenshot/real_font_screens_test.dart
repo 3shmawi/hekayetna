@@ -246,6 +246,7 @@ Widget _recordView(RecordButtonState state) => Builder(
     elapsed: const Duration(minutes: 2, seconds: 14),
     levels: [for (var i = 0; i < 20; i++) (i % 7) / 7],
     narratorName: 'Sitto Amina',
+    narratorIsWoman: true,
     draftSaved: true,
     canFinish: true,
     topicLabel: context.l10n.topicShort_childhood_first_home,

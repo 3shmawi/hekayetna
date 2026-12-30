@@ -489,6 +489,7 @@ class _RecordPageState extends ConsumerState<RecordPage> {
           elapsed: state.elapsed,
           levels: List.of(_levels),
           narratorName: narrator?.fullName,
+          narratorIsWoman: narrator?.gender == PersonGender.female,
           draftSaved: state.draftId != null,
           canFinish: state.canStop || state.hasTake,
           topicLabel: _topic == null ? null : topicShortLabel(s, _topic!),

@@ -5,6 +5,7 @@ import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
+import 'package:family_stories/features/recording/presentation/widgets/record_header.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -26,6 +27,7 @@ class RecordView extends StatelessWidget {
     required this.onPickNarrator,
     required this.onPickTopic,
     required this.onDone,
+    this.narratorIsWoman = false,
     this.topicLabel,
     this.topicFullLabel,
     this.promptText,
@@ -46,6 +48,9 @@ class RecordView extends StatelessWidget {
   /// Latest loudness values, 0..1, oldest first; padded to [kLevelBars].
   final List<double> levels;
   final String? narratorName;
+
+  /// Picks the woman's wording for "Telling the story".
+  final bool narratorIsWoman;
   final bool draftSaved;
   final bool canFinish;
 
@@ -88,43 +93,22 @@ class RecordView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.l10n;
-    final hk = context.hk;
+    final hasTake = buttonState != RecordButtonState.idle || canFinish;
     return AppScaffold(
       brand: true,
-      leading: AppIconButton(
-        icon: AdaptiveIcons.close(context),
-        tooltip: s.recordClose,
-        onPressed: onClose,
+      showBack: false,
+      // The whole bar is one row: close, who is telling and the topic.
+      titleWidget: RecordHeader(
+        narratorName: narratorName,
+        narratorIsWoman: narratorIsWoman,
+        draftSaved: draftSaved && buttonState == RecordButtonState.paused,
+        showTopic: !hasTake,
+        topicLabel: topicLabel,
+        topicFullLabel: topicFullLabel,
+        onClose: onClose,
+        onPickNarrator: onPickNarrator,
+        onPickTopic: onPickTopic,
       ),
-      actions: [
-        if (draftSaved)
-          ConstrainedBox(
-            // Never reaches the close button, even in a bigger font.
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * 0.6,
-            ),
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(end: AppDimens.sm),
-              child: Text(
-                s.recordDraftSaved,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                // The iOS bar's slot has its own text style; keep the app font.
-                style: AppTextStyles.caption.copyWith(
-                  fontFamily: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.fontFamily,
-                  fontFamilyFallback: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.fontFamilyFallback,
-                  fontWeight: FontWeight.w500,
-                  color: hk.inkSoft,
-                ),
-              ),
-            ),
-          ),
-      ],
       // The record button is always on screen: what is above it scrolls,
       // the dock below never does.
       body: Column(
@@ -162,57 +146,15 @@ class RecordView extends StatelessWidget {
     );
   }
 
-  /// Who and what, the question, and the take so far.
+  /// The memory, the question, and the take so far.
   List<Widget> _content(BuildContext context, double room) {
     final s = context.l10n;
     final hk = context.hk;
     final recording = buttonState == RecordButtonState.recording;
     final hasTake = buttonState != RecordButtonState.idle || canFinish;
     final caption = AppTextStyles.caption.copyWith(color: hk.inkSoft);
-    final narrator = AppChip(
-      label:
-          '${s.recordSpeaking}: '
-          '${narratorName ?? s.recordAddPerson}',
-      // Artboard Record: the narrator chip shows who is speaking.
-      selected: narratorName != null,
-      leading: narratorName == null
-          ? null
-          : PersonAvatar(name: narratorName!, size: AppDimens.avatarChip),
-      onTap: onPickNarrator,
-    );
     return [
-      // Once the take runs, one quiet line says who is speaking; the topic
-      // can still be set when the story is saved.
-      if (hasTake && narratorName != null)
-        Text(
-          '${s.recordSpeaking}: $narratorName',
-          textAlign: TextAlign.center,
-          style: AppTextStyles.homeSmall(
-            arabic: Localizations.localeOf(context).languageCode == 'ar',
-          ).copyWith(color: hk.inkSoft),
-        )
-      else if (hasTake)
-        narrator
-      else
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: AppDimens.sm,
-          runSpacing: AppDimens.sm,
-          children: [
-            narrator,
-            Tooltip(
-              message: topicFullLabel ?? topicLabel ?? s.recordTopic,
-              child: AppChip(
-                key: const Key('record_topic_chip'),
-                label: topicLabel ?? s.recordTopic,
-                selected: topicLabel != null,
-                onTap: onPickTopic,
-              ),
-            ),
-          ],
-        ),
       if (memoryName != null) ...[
-        SizedBox(height: AppDimens.sm),
         if (onRemoveMemory == null)
           Text(
             s.recordMemoryOf(memoryName!),

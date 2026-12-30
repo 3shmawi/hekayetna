@@ -29,6 +29,15 @@ abstract final class AppDimens {
   /// Minimum tap target (WCAG): every interactive element is at least this.
   static double get targetMin => 48.r;
 
+  /// The Record header: the "who is telling" capsule, the topic pill (never
+  /// under 56 and 48, also on small screens), the dashed ring when nobody is
+  /// chosen, and the gap inside the pill.
+  static double get whoHeight => math.max(56, 56.r);
+  static double get whoRadius => 28.r;
+  static double get topicPillHeight => math.max(48, 48.r);
+  static double get whoRing => 1.5.r;
+  static double get gap6 => 6.w;
+
   /// Feed filter chips (`.fchip`).
   static double get chipHeight => 44.h;
 

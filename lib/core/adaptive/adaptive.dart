@@ -108,6 +108,10 @@ abstract final class AdaptiveIcons {
   static IconData check(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.check_mark : Icons.check;
 
+  /// A story's topic.
+  static IconData tag(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.tag : Icons.sell_outlined;
+
   static IconData chevronDown(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.chevron_down : Icons.expand_more;
 
