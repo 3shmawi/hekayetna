@@ -1,11 +1,11 @@
 # 22 · Listen: the story page, a person's page, remembrance
 
-Status: **waiting for approval** (written 2026-12-30) · Flag: `remembrance` (default becomes on) ·
+Status: approved by the owner on 2026-12-30, D1 to D3 and the remembrance copy included · Flag: `remembrance` (default becomes on) ·
 PR titles: `feat: the story page is a player first` (22a), then
 `feat: one page per person, with remembrance for everyone` (22b)
 
 Design: [Missing screens](https://claude.ai/artifact/AFan5RSkFLDzmPjibwXrfU), boards
-"2 · Listen" (approved) and "8 · A person's page" (new, waiting for approval).
+"2 · Listen" (approved) and "8 · A person's page" (approved).
 
 ## Why
 
