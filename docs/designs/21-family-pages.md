@@ -1,6 +1,6 @@
 # 21 · Family pages: people and members, invite, join
 
-Status: **waiting for approval** (written 2026-12-30) · Flag: `join_links` (default becomes on) ·
+Status: approved by the owner on 2026-12-30, D1 to D3 included · Flag: `join_links` (default becomes on) ·
 PR title: `feat: family pages in the new look, paste your invite for everyone`
 
 Design: [Missing screens](https://claude.ai/artifact/AFan5RSkFLDzmPjibwXrfU), board
