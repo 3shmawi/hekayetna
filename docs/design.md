@@ -8,6 +8,7 @@ built to match. Code never invents its own look.
 | Design System (tokens, components, guidelines) | [Hekayetna Design System](https://claude.ai/artifact/3DTUAPe6vLSCwpSGRNhCv1) |
 | Screens (Design canvas) | [Hekayetna App Screens](https://claude.ai/artifact/B5gEE7QpXmeEE4EPiUDuw1): feed, story, recording, who can listen, family, welcome; Arabic + dark |
 | **Home redesign and plan v2 screens** (Design canvas, approved round 6, 2026-12-05) | [Hekayetna · Home screen redesign](https://claude.ai/artifact/EpHi5JvSewHs3UH2aZjibY): Home (`R4Home`, `R4Long`, `R4NewFamily`), `Motion`, `Fonts`, components `Card` and `Home4`; v2 boards `R7Sending`, `R7Offline`, `R7Memories`, `R7Join` for specs 13–16. **Where it differs from the Design System, this canvas wins** (tokens in `designs/11-home-v2.md`). |
+| **Missing screens** (Design canvas, approved 2026-12-30) | [canvas](https://claude.ai/artifact/AFan5RSkFLDzmPjibwXrfU): board "3 · Family map" (map, someone selected, nobody added yet; light and dark), built by spec [20](designs/20-family-map-v2.md). For the screens it covers, this canvas wins. |
 | App icon | [docs/brand/app_icon.md](brand/app_icon.md) · [review page](https://claude.ai/artifact/XHwNGDtYoB33cfYjAEkQC8): concept, construction, variants, previews; source `tool/brand/build_icons.py` |
 | Store screenshots | <!-- claude.ai/artifact/… --> |
 
@@ -33,8 +34,8 @@ every later screen uses them:
   55 %, blur 22; tab bar 66 % / 60 %, blur 24; 1 px light border; lite mode
   draws solid `surface` with the `line` border.
 - **Type**: IBM Plex Sans + IBM Plex Sans Arabic for everything; Fraunces
-  (English) and Aref Ruqaa (Arabic) only for the app name and section
-  titles. **12 px is the smallest text** (owner decision 2026-12-04); story
+  (English) and Aref Ruqaa (Arabic) only for the app name, section titles,
+  the Family tab's title and the name in its person sheet. **12 px is the smallest text** (owner decision 2026-12-04); story
   titles 16, names 14.
 - **Navigation**: a floating glass capsule tab bar (Stories · Family ·
   Settings) with a round terracotta Record button beside it at the end edge.
@@ -102,7 +103,8 @@ Contrast is on; Home motion values are in `AppMotion`.
 IBM Plex Sans + IBM Plex Sans Arabic (spec 11, replacing Inter + Cairo;
 headings use the same family, bold). The display pair Fraunces (English) /
 Aref Ruqaa (Arabic), `AppFonts.brandDisplay` / `brandDisplayArabic`, is for
-the app name and the Home section titles only. Home v2 text styles
+the app name, the Home section titles, and (spec 20) the Family tab's title
+and the name in its person sheet. Home v2 text styles
 (`AppTextStyles.appName`, `sectionTitle`, `storyTitle`, `narratorName`,
 `stripTime`, `homeSmall`, `newCount`) take `arabic:` for the per-language
 line heights; 12 px is the floor for Home secondary lines (owner decision

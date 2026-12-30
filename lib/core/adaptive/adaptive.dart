@@ -319,6 +319,10 @@ abstract final class AdaptiveIcons {
 
   // Family-tree zoom controls (artboard Family): a plus, a minus, the four
   // corners and a crosshair, the same glyphs on both platforms' icon sets.
+  /// A plain plus: the first person on an empty family map.
+  static IconData add(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.plus : Icons.add;
+
   static IconData zoomIn(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.plus : Icons.add;
 

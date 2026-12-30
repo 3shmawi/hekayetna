@@ -6,6 +6,7 @@ import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
+import 'package:family_stories/features/family/presentation/family_tree_canvas.dart';
 import 'package:family_stories/features/recording/data/memory_draft_store.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
@@ -114,11 +115,13 @@ void main() {
     expect(Directionality.of(context), TextDirection.rtl);
   });
 
-  testWidgets('family tab lists people and opens a person with relationships', (
-    tester,
-  ) async {
+  testWidgets('family tab is the map; People & members lists people and '
+      'opens a person with relationships', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('Family'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FamilyTreeCanvas), findsOneWidget);
+    await tester.tap(find.byKey(const Key('family_manage_button')));
     await tester.pumpAndSettle();
     expect(find.text('Sitto Amina (sample)'), findsOneWidget);
     await tester.tap(find.text('Sitto Amina (sample)'));

@@ -223,8 +223,6 @@
   "familyManageTitle": "People & members",
   "familyPeople": "People",
   "familyYou": "You",
-  "familyTreeView": "Tree",
-  "familyListView": "List",
   "getStarted": "Get started",
   "inviteCode": "Invite code",
   "inviteCopied": "Invite code copied",
@@ -479,20 +477,11 @@
       }
     }
   },
-  "treeMarried": "Married",
   "treePendingPill": "Not confirmed",
   "treeZoomIn": "Zoom in",
   "treeZoomOut": "Zoom out",
   "treeFit": "Show the whole family",
   "treeCenterMe": "Center on me",
-  "treeZoomPercent": "{percent}%",
-  "@treeZoomPercent": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "treeLegendStories": "Has stories",
   "treeLegendNone": "No stories yet",
   "treeLegendPending": "Not confirmed",
@@ -509,20 +498,14 @@
       }
     }
   },
+  "treeEmptyTitle": "Start with yourself",
+  "treeEmptyBody": "Then add your parents. The map grows from there.",
+  "treeEmptyAction": "Add the first person",
+  "personStoryCount": "{count, plural, =1{1 story} other{{count} stories}}",
+  "@personStoryCount": {"placeholders": {"count": {"type": "int"}}},
   "treeSearchHint": "Find a person",
   "treeSearchNone": "Nobody with that name",
   "treeEmpty": "Add the first person: start with yourself, then your parents",
-  "personVoicesSummary": "{count, plural, =1{1 voice} other{{count} voices}} · {minutes} min",
-  "@personVoicesSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "personPlayAll": "Play all",
   "personRecordWith": "Record {name}",
   "@personRecordWith": {
@@ -532,8 +515,6 @@
       }
     }
   },
-  "personTopics": "Topics",
-  "personVoices": "Voices",
   "personSeeAll": "See all {count}",
   "@personSeeAll": {
     "placeholders": {

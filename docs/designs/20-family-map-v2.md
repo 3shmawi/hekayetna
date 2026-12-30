@@ -1,6 +1,6 @@
 # 20 · Family map v2
 
-Status: **waiting for approval** · Flag: `family_tree_graph` (default becomes on) ·
+Status: approved by the owner on 2026-12-30 · Flag: `family_tree_graph` (default becomes on) ·
 PR title: `feat: family map in the new look, on for everyone`
 
 Design: [Missing screens](https://claude.ai/artifact/AFan5RSkFLDzmPjibwXrfU), board
@@ -66,7 +66,7 @@ people on screen. No backend change, no migration, no new route.
 
 Unchanged from spec 05.
 
-## Owner decisions (defaults used unless you say otherwise)
+## Owner decisions (approved with the spec: both yes)
 
 - **D1** Remove the "son / daughter / married" pills: **yes** · keep them.
 - **D2** Invite moves from the map's header to People & members: **yes** · keep

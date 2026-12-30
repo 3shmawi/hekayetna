@@ -10,6 +10,9 @@ enum SkeletonKind {
 
   /// A list row: avatar and two lines.
   row,
+
+  /// The family map: a title, then people joined by lines.
+  map,
 }
 
 /// A gradient sweep (line to surface to line, 1.2 s, repeating) over
@@ -179,6 +182,7 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kind == SkeletonKind.map) return const _SkeletonMap();
     return ListView.separated(
       padding: EdgeInsets.all(AppDimens.lg),
       physics: const NeverScrollableScrollPhysics(),
@@ -186,7 +190,7 @@ class SkeletonList extends StatelessWidget {
       separatorBuilder: (_, _) => SizedBox(height: AppDimens.md),
       itemBuilder: (_, _) => switch (kind) {
         SkeletonKind.story => const SkeletonCard(trailing: true),
-        SkeletonKind.row => const _SkeletonRow(),
+        SkeletonKind.row || SkeletonKind.map => const _SkeletonRow(),
       },
     );
   }
@@ -223,6 +227,76 @@ class _SkeletonRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The family map's shape: two grandparents, two parents, two children. Drawn
+/// at one size and scaled down to fit; the same in both directions.
+class _SkeletonMap extends StatelessWidget {
+  const _SkeletonMap();
+
+  static const _width = 343.0;
+  static const _height = 470.0;
+
+  /// The centre of each person's circle.
+  static const _people = [
+    Offset(113, 120),
+    Offset(230, 120),
+    Offset(113, 260),
+    Offset(230, 260),
+    Offset(113, 400),
+    Offset(230, 400),
+  ];
+
+  /// The lines between them, as boxes: couples, then down to the children.
+  static const _lines = [
+    Rect.fromLTWH(141, 119, 61, 3),
+    Rect.fromLTWH(141, 259, 61, 3),
+    Rect.fromLTWH(170, 120, 3, 70),
+    Rect.fromLTWH(113, 189, 117, 3),
+    Rect.fromLTWH(112, 190, 3, 42),
+    Rect.fromLTWH(229, 190, 3, 42),
+    Rect.fromLTWH(170, 260, 3, 70),
+    Rect.fromLTWH(113, 329, 117, 3),
+    Rect.fromLTWH(112, 330, 3, 42),
+    Rect.fromLTWH(229, 330, 3, 42),
+  ];
+
+  static Widget _box(Rect r, {double? radius}) => Positioned.fromRect(
+    rect: r,
+    child: SkeletonBox(height: r.height, width: r.width, radius: radius),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: EdgeInsets.all(AppDimens.lg),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Shimmer(
+            child: SizedBox(
+              width: _width,
+              height: _height,
+              child: Stack(
+                textDirection: TextDirection.ltr,
+                children: [
+                  // Title and caption bars.
+                  _box(const Rect.fromLTWH(121, 8, 101, 20)),
+                  _box(const Rect.fromLTWH(91, 40, 161, 12)),
+                  for (final line in _lines) _box(line, radius: 0),
+                  for (final c in _people) ...[
+                    _box(Rect.fromCircle(center: c, radius: 28), radius: 28),
+                    _box(Rect.fromLTWH(c.dx - 34, c.dy + 34, 68, 10)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

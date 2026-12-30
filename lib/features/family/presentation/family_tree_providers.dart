@@ -10,11 +10,11 @@ import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Whether the interactive tree replaces today's list-plus-simple-tree.
-/// Dev and staging builds always have it; production asks the remote flag.
+/// Whether the family map replaces the list. Dev and staging builds always
+/// have it; production asks the remote flag, which only turns it off.
 final familyTreeGraphEnabledProvider = FutureProvider<bool>(
   (ref) => AppFlavor.current.isProd
-      ? FeatureFlags.isEnabled(Flags.familyTreeGraph)
+      ? FeatureFlags.isEnabled(Flags.familyTreeGraph, defaultValue: true)
       : Future.value(true),
 );
 

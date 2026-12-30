@@ -32,7 +32,7 @@ class FamilyTreeController {
   void centerOnMe() => _state?._centerOnMe();
   void zoomBy(double factor) => _state?._zoomButton(factor);
 
-  /// Current zoom (1.0 = 100%), for tests and the zoom chip.
+  /// Current zoom (1.0 = 100%), for tests.
   double get scale => _state?._scale ?? 1;
 }
 
@@ -54,7 +54,7 @@ class FamilyTreeCanvas extends StatefulWidget {
   final ValueChanged<String>? onLongPressPerson;
 
   /// When set, the ropes on the path between this person and "me" are
-  /// drawn at full opacity and the rest dimmed to 30%.
+  /// drawn at full opacity and the rest dimmed to 25%.
   final String? selectedId;
   final FamilyTreeController? controller;
   final ValueChanged<TreeZoomVia>? onZoomed;
@@ -66,6 +66,10 @@ class FamilyTreeCanvas extends StatefulWidget {
 class _FamilyTreeCanvasState extends State<FamilyTreeCanvas> {
   final _tc = TransformationController();
   Size _viewport = Size.zero;
+
+  /// The height at the bottom that the controls, the legend and the shell's
+  /// floating bar cover. People are never placed under it.
+  double _covered = 0;
   bool _placed = false;
   FamilyLayout? _layout;
   bool _layoutRtl = false;
@@ -111,6 +115,14 @@ class _FamilyTreeCanvasState extends State<FamilyTreeCanvas> {
     return _layout!;
   }
 
+  /// The part of the viewport nothing floats over.
+  Rect get _usable => Rect.fromLTWH(
+    0,
+    0,
+    _viewport.width,
+    math.max(1, _viewport.height - _covered),
+  );
+
   Rect _visibleScene() {
     if (_viewport.isEmpty) return Rect.zero;
     final inv = Matrix4.copy(_tc.value)..invert();
@@ -140,69 +152,96 @@ class _FamilyTreeCanvasState extends State<FamilyTreeCanvas> {
   }
 
   void _zoomButton(double factor) {
-    _zoomAround(factor, _viewport.center(Offset.zero));
+    _zoomAround(factor, _usable.center);
     widget.onZoomed?.call(TreeZoomVia.button);
+  }
+
+  /// Everyone, with a small gap around them instead of the scene's wide
+  /// margin (which is there to pan into).
+  Rect _family(FamilyLayout l) => l.nodes.isEmpty
+      ? l.bounds
+      : l.nodes.values
+            .map((n) => n.bounds)
+            .reduce((a, b) => a.expandToInclude(b))
+            .inflate(12);
+
+  /// The zoom that shows the whole family, never above 100%.
+  double _fitScale(FamilyLayout l) {
+    final family = _family(l);
+    return math.min(
+      1,
+      math.min(_usable.width / family.width, _usable.height / family.height),
+    );
   }
 
   void _fit() {
     final l = _layout;
     if (l == null || _viewport.isEmpty) return;
-    final s = math.min(
-      _viewport.width / l.bounds.width,
-      _viewport.height / l.bounds.height,
-    );
-    _setMatrix(s > 1 ? 1 : s, l.bounds.center, _viewport.center(Offset.zero));
+    _setMatrix(_fitScale(l), _family(l).center, _usable.center);
     widget.onZoomed?.call(TreeZoomVia.fit);
+  }
+
+  /// The first view: the whole family when it fits with people still big
+  /// enough to tap (48), otherwise "me" in the middle at 100%.
+  void _open() {
+    final l = _layout;
+    if (l == null || _viewport.isEmpty) return;
+    final s = _fitScale(l);
+    if (s * TreeMetrics.avatar < 48) return _centerOnMe(notify: false);
+    _setMatrix(s, _family(l).center, _usable.center);
   }
 
   void _centerOnMe({bool notify = true}) {
     final l = _layout;
     if (l == null || _viewport.isEmpty) return;
     final me = widget.graph.meId;
+    // The whole node (circle and name) is what sits in the middle.
     final at = me != null && l.nodes[me] != null
-        ? l.nodes[me]!.center
+        ? l.nodes[me]!.bounds.center
         : l.bounds.center;
-    _setMatrix(1, at, _viewport.center(Offset.zero));
+    _setMatrix(1, at, _usable.center);
     if (notify) widget.onZoomed?.call(TreeZoomVia.center);
   }
 
   void _focusOn(String id) {
     final n = _layout?.nodes[id];
     if (n == null || _viewport.isEmpty) return;
-    _setMatrix(1.2, n.center, _viewport.center(Offset.zero));
+    _setMatrix(1.2, n.bounds.center, _usable.center);
   }
 
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final layout = _ensureLayout(rtl);
-    // Artboard Family: the tree fills the area; the zoom % sits at the
-    // top start, the controls in a column at the top end and the legend
-    // floats at the bottom, all over the tree (people pan out from under
-    // them).
+    // The legend explains dashed lines, so it shows only when there is one.
+    final legend = layout.ropes.any((r) => r.pending);
+    // With `extendBody` in the shell this padding already includes the
+    // floating bar and the mini player above it.
+    final bottom = MediaQuery.paddingOf(context).bottom + AppDimens.md;
+    _covered =
+        bottom +
+        AppDimens.treeToolHeight +
+        (legend ? AppDimens.treeLegendHeight + AppDimens.sm : 0) +
+        AppDimens.sm;
     return Stack(
       children: [
         Positioned.fill(child: _viewer(layout)),
-        PositionedDirectional(
-          start: AppDimens.md,
-          top: AppDimens.md,
-          child: _ZoomChip(zoom: _scale),
-        ),
-        PositionedDirectional(
-          end: AppDimens.md,
-          top: AppDimens.md,
-          child: _Controls(
-            onZoomIn: () => _zoomButton(1.25),
-            onZoomOut: () => _zoomButton(0.8),
-            onFit: _fit,
-            onCenter: _centerOnMe,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: bottom,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (legend) ...[const _Legend(), SizedBox(height: AppDimens.sm)],
+              _Controls(
+                onZoomIn: () => _zoomButton(1.25),
+                onZoomOut: () => _zoomButton(0.8),
+                onFit: _fit,
+                onCenter: _centerOnMe,
+              ),
+            ],
           ),
-        ),
-        PositionedDirectional(
-          start: AppDimens.sm,
-          end: AppDimens.sm,
-          bottom: AppDimens.md,
-          child: const _Legend(),
         ),
       ],
     );
@@ -214,9 +253,8 @@ class _FamilyTreeCanvasState extends State<FamilyTreeCanvas> {
         _viewport = constraints.biggest;
         if (!_placed && !_viewport.isEmpty) {
           _placed = true;
-          // Open centred on "me" at 100%.
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _centerOnMe(notify: false);
+            if (mounted) _open();
           });
         }
         return ClipRect(
@@ -225,7 +263,15 @@ class _FamilyTreeCanvasState extends State<FamilyTreeCanvas> {
             constrained: false,
             minScale: kTreeMinScale,
             maxScale: kTreeMaxScale,
-            boundaryMargin: const EdgeInsets.all(200),
+            // In scene units: enough below the last row (which has
+            // `TreeMetrics.margin` under it already) to pan it clear of
+            // what floats over the bottom, at any zoom.
+            boundaryMargin: EdgeInsets.fromLTRB(
+              200,
+              200,
+              200,
+              math.max(200, _covered / _scale),
+            ),
             child: _Scene(
               layout: layout,
               graph: widget.graph,
@@ -306,7 +352,6 @@ class _Scene extends StatelessWidget {
                     litRopes: lit,
                     confirmed: scheme.primary,
                     pending: context.hk.inkSoft,
-                    dot: context.hk.line,
                     sand: context.hk.sand,
                   ),
                 ),
@@ -338,7 +383,7 @@ class _Scene extends StatelessWidget {
               ),
             ),
           for (final p in layout.pills)
-            if (showLabels && _near(p.at)) _PillWidget(pill: p, graph: graph),
+            if (showLabels && visible.contains(p.at)) _PillWidget(pill: p),
           for (final n in nodes)
             Positioned.fromRect(
               rect: n.bounds,
@@ -346,6 +391,7 @@ class _Scene extends StatelessWidget {
                 node: n,
                 graph: graph,
                 showRelation: showLabels,
+                selected: n.id == selectedId,
                 onTap: () => onTapPerson(n.id),
                 onLongPress: onLongPressPerson == null
                     ? null
@@ -356,8 +402,6 @@ class _Scene extends StatelessWidget {
       ),
     );
   }
-
-  bool _near(Offset p) => visible.contains(p);
 }
 
 class _BackgroundTap extends StatelessWidget {
@@ -379,61 +423,44 @@ class _BackgroundTap extends StatelessWidget {
 }
 
 class _PillWidget extends StatelessWidget {
-  const _PillWidget({required this.pill, required this.graph});
+  const _PillWidget({required this.pill});
 
   final RopePill pill;
-  final FamilyGraph graph;
 
-  /// A couple's label rides above its rope (artboard Family: 24 up), so the
-  /// short rope between two partners stays visible from end to end.
-  static const _coupleLift = 24.0;
+  /// The widest a pill gets; a longer translation ellipsizes.
+  static const _width = 112.0;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final text = switch (pill.kind) {
-      PillKind.couple => pill.pending ? l10n.treePendingPill : l10n.treeMarried,
-      PillKind.child => l10n.kinshipLabel(
-        switch (graph.persons[pill.personId]?.gender) {
-          PersonGender.female => 'daughter',
-          PersonGender.male => 'son',
-          null => 'child',
-        },
-      ),
-    };
-    // Artboard and spec 05: rope pills are lowercase ("daughter", "married").
-    // Arabic has no case, so this leaves it unchanged.
-    final shown = text.toLowerCase();
-    // Confirmed: olive border and text. Not confirmed: a dashed ink-soft
-    // border and text.
-    final color = pill.pending ? context.hk.inkSoft : scheme.primary;
-    final lift = pill.kind == PillKind.couple ? _coupleLift : 0.0;
+    final color = context.hk.inkSoft;
     final height = AppDimens.treePillHeight;
+    // A couple's label rides above the two heads (and their badges), so it
+    // covers neither them nor a name; a child's sits on its rope, in the
+    // empty band above the child.
+    final lift = pill.kind == PillKind.couple
+        ? TreeMetrics.radius + AppDimens.xs + height / 2
+        : 0.0;
     return Positioned(
-      left: pill.at.dx - 60,
+      left: pill.at.dx - _width / 2,
       top: pill.at.dy - lift - height / 2,
-      width: 120,
+      width: _width,
       height: height,
       child: IgnorePointer(
         child: Center(
           child: CustomPaint(
-            painter: _PillBorder(
-              color: color,
-              fill: scheme.surface,
-              dashed: pill.pending,
-            ),
+            painter: _PillBorder(color: color, fill: scheme.surface),
             child: SizedBox(
               height: height,
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppDimens.gap10),
+                padding: EdgeInsets.symmetric(horizontal: AppDimens.sm),
                 child: MediaQuery.withNoTextScaling(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
                         child: Text(
-                          shown,
+                          context.l10n.treePendingPill,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.ropePill.copyWith(color: color),
@@ -451,17 +478,12 @@ class _PillWidget extends StatelessWidget {
   }
 }
 
-/// The pill's fill and its 1.5 border, solid or dashed.
+/// The pill's fill and its dashed 1.5 border.
 class _PillBorder extends CustomPainter {
-  const _PillBorder({
-    required this.color,
-    required this.fill,
-    required this.dashed,
-  });
+  const _PillBorder({required this.color, required this.fill});
 
   final Color color;
   final Color fill;
-  final bool dashed;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -474,10 +496,6 @@ class _PillBorder extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
       ..color = color;
-    if (!dashed) {
-      canvas.drawRRect(rrect, stroke);
-      return;
-    }
     final path = Path()..addRRect(rrect);
     for (final m in path.computeMetrics()) {
       var d = 0.0;
@@ -489,8 +507,7 @@ class _PillBorder extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PillBorder old) =>
-      old.color != color || old.fill != fill || old.dashed != dashed;
+  bool shouldRepaint(_PillBorder old) => old.color != color || old.fill != fill;
 }
 
 class _TreeNode extends StatelessWidget {
@@ -498,6 +515,7 @@ class _TreeNode extends StatelessWidget {
     required this.node,
     required this.graph,
     required this.showRelation,
+    required this.selected,
     required this.onTap,
     required this.onLongPress,
   });
@@ -505,6 +523,7 @@ class _TreeNode extends StatelessWidget {
   final NodeLayout node;
   final FamilyGraph graph;
   final bool showRelation;
+  final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -542,7 +561,8 @@ class _TreeNode extends StatelessWidget {
           child: Column(
             children: [
               SizedBox(
-                width: TreeMetrics.avatar + 12,
+                // The count badge hangs 8 past the circle.
+                width: TreeMetrics.avatar + 16,
                 height: TreeMetrics.avatar,
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -556,7 +576,7 @@ class _TreeNode extends StatelessWidget {
                         fill: tint,
                         halo: scheme.primaryContainer,
                         hasStories: count > 0,
-                        isMe: isMe,
+                        highlighted: isMe || selected,
                       ),
                       child: SizedBox.square(
                         dimension: TreeMetrics.avatar,
@@ -573,14 +593,14 @@ class _TreeNode extends StatelessWidget {
                     if (count > 0)
                       PositionedDirectional(
                         end: 0,
-                        bottom: -4,
+                        top: -4,
                         child: Container(
                           constraints: BoxConstraints(
                             minWidth: AppDimens.treeBadge,
                             minHeight: AppDimens.treeBadge,
                           ),
                           padding: EdgeInsets.symmetric(
-                            horizontal: AppDimens.sm - 2,
+                            horizontal: AppDimens.xs + 1,
                           ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
@@ -588,7 +608,7 @@ class _TreeNode extends StatelessWidget {
                             borderRadius: BorderRadius.circular(
                               AppDimens.radiusPill,
                             ),
-                            border: Border.all(color: hk.sand, width: 2),
+                            border: Border.all(color: hk.sand, width: 1.5),
                           ),
                           child: Text(
                             '$count',
@@ -609,28 +629,39 @@ class _TreeNode extends StatelessWidget {
               MediaQuery.withNoTextScaling(
                 child: SizedBox(
                   height: TreeMetrics.labelHeight,
-                  child: Column(
-                    children: [
-                      Text(
-                        person.fullName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.nodeName.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      if (showRelation && relation != null)
-                        Text(
-                          relation,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.nodeRelation.copyWith(
-                            color: hk.inkSoft,
+                  width: node.label.width,
+                  // Screen scaling can make the text bigger than the drawn
+                  // box (tablets): then it shrinks to fit.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: node.label.width,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            person.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.nodeName.copyWith(
+                              color: scheme.onSurface,
+                            ),
                           ),
-                        ),
-                    ],
+                          if (showRelation && relation != null)
+                            Text(
+                              relation,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.nodeRelation.copyWith(
+                                color: hk.inkSoft,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -642,9 +673,9 @@ class _TreeNode extends StatelessWidget {
   }
 }
 
-/// A node's avatar (artboard `.node .ph`): the fill, then a 3px ring inside
-/// the 68 box. With stories it is solid olive; without, a dashed ink-soft
-/// 2px ring. "Me" has a 4px ring and a 4px halo in the olive tint.
+/// A node's avatar: the fill, then the ring inside the circle. With stories
+/// it is solid olive; without, a dashed ink-soft one. "Me" and the selected
+/// person also get an olive-tint halo.
 class _RingPainter extends CustomPainter {
   const _RingPainter({
     required this.color,
@@ -652,8 +683,7 @@ class _RingPainter extends CustomPainter {
     required this.fill,
     required this.halo,
     required this.hasStories,
-    required this.isMe,
-    this.width,
+    required this.highlighted,
   });
 
   final Color color;
@@ -661,25 +691,19 @@ class _RingPainter extends CustomPainter {
   final Color fill;
   final Color halo;
   final bool hasStories;
-  final bool isMe;
-
-  /// Overrides the ring width (the legend's small marks).
-  final double? width;
+  final bool highlighted;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final outer = size.width / 2;
-    final strokeWidth =
-        width ??
-        (!hasStories
-            ? 2.0
-            : isMe
-            ? AppDimens.treeRingMe
-            : AppDimens.treeRing);
-    if (isMe) {
-      canvas.drawCircle(c, outer + 4, Paint()..color = halo);
+    final strokeWidth = hasStories
+        ? AppDimens.treeRing
+        : AppDimens.treeRingNone;
+    if (highlighted) {
+      canvas.drawCircle(c, outer + AppDimens.treeHalo, Paint()..color = halo);
     }
+    // An opaque base: a tint with a ring must not show the halo through.
     canvas.drawCircle(c, outer, Paint()..color = fill);
     final r = outer - strokeWidth / 2;
     final stroke = Paint()
@@ -714,11 +738,10 @@ class _RingPainter extends CustomPainter {
       old.fill != fill ||
       old.halo != halo ||
       old.hasStories != hasStories ||
-      old.isMe != isMe ||
-      old.width != width;
+      old.highlighted != highlighted;
 }
 
-/// Dotted background and ropes, painted under the nodes.
+/// The ropes and their junctions, painted under the nodes.
 class TreePainter extends CustomPainter {
   const TreePainter({
     required this.layout,
@@ -726,7 +749,6 @@ class TreePainter extends CustomPainter {
     required this.litRopes,
     required this.confirmed,
     required this.pending,
-    required this.dot,
     required this.sand,
   });
 
@@ -737,47 +759,49 @@ class TreePainter extends CustomPainter {
   final Set<int>? litRopes;
   final Color confirmed;
   final Color pending;
-  final Color dot;
 
   /// The fill of a "not confirmed" junction.
   final Color sand;
 
+  /// Opacity with nobody selected, on the lit path, and off it.
+  static const restAlpha = 0.55;
+  static const offPathAlpha = 0.25;
+
+  double _alpha(int rope, {required bool isPending}) {
+    final lit = litRopes;
+    if (lit == null) return isPending ? 1 : restAlpha;
+    return lit.contains(rope) ? 1 : offPathAlpha;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final area = visible.intersect(Offset.zero & size);
-    if (!area.isEmpty) {
-      final dotPaint = Paint()..color = dot;
-      const step = 28.0;
-      for (
-        var x = (area.left / step).floor() * step;
-        x <= area.right;
-        x += step
-      ) {
-        for (
-          var y = (area.top / step).floor() * step;
-          y <= area.bottom;
-          y += step
-        ) {
-          canvas.drawCircle(Offset(x, y), 1.2, dotPaint);
-        }
-      }
-    }
+    // One path per look, so ropes that share a segment do not add up their
+    // opacity into darker patches.
+    final paths = <(bool, double), Path>{};
     for (var i = 0; i < layout.ropes.length; i++) {
       final rope = layout.ropes[i];
       final bounds = _boundsOf(rope.points).inflate(4);
       if (!bounds.overlaps(visible)) continue;
-      final dim = litRopes != null && !litRopes!.contains(i);
-      final base = rope.pending ? pending : confirmed;
-      final alpha = litRopes == null
-          ? (rope.pending ? 1.0 : 0.7)
-          : (dim ? 0.3 : 1.0);
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 3
-        ..color = base.withValues(alpha: alpha);
       final path = roundedPath(rope.points, TreeMetrics.cornerRadius);
-      canvas.drawPath(rope.pending ? _dotted(path) : path, paint);
+      paths
+          .putIfAbsent((
+            rope.pending,
+            _alpha(i, isPending: rope.pending),
+          ), Path.new)
+          .addPath(rope.pending ? _dotted(path) : path, Offset.zero);
+    }
+    // Dimmed first, so the lit path is drawn over the rest.
+    final looks = paths.keys.toList()..sort((a, b) => a.$2.compareTo(b.$2));
+    for (final look in looks) {
+      final (isPending, alpha) = look;
+      canvas.drawPath(
+        paths[look]!,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 3
+          ..color = (isPending ? pending : confirmed).withValues(alpha: alpha),
+      );
     }
     _junctions(canvas);
   }
@@ -795,8 +819,7 @@ class TreePainter extends CustomPainter {
       if (rope.kind != RopeKind.couple) continue;
       final mid = (rope.points.first + rope.points.last) / 2;
       if (!mid.dx.isFinite || !visible.inflate(16).contains(mid)) continue;
-      final dim = litRopes != null && !litRopes!.contains(i);
-      final alpha = dim ? 0.3 : 1.0;
+      final alpha = _alpha(i, isPending: rope.pending);
       if (rope.pending) {
         canvas
           ..drawCircle(mid, 7, Paint()..color = sand)
@@ -844,7 +867,9 @@ class TreePainter extends CustomPainter {
       old.layout != layout ||
       old.visible != visible ||
       old.litRopes != litRopes ||
-      old.confirmed != confirmed;
+      old.confirmed != confirmed ||
+      old.pending != pending ||
+      old.sand != sand;
 }
 
 /// An orthogonal polyline with rounded corners of radius up to [radius].
@@ -868,6 +893,7 @@ Path roundedPath(List<Offset> pts, double radius) {
   return path;
 }
 
+/// One glass pill: zoom out, zoom in, the whole family, go to me.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.onZoomIn,
@@ -885,61 +911,47 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    Widget button(IconData icon, String tip, VoidCallback onTap) =>
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            shape: BoxShape.circle,
-            border: Border.all(color: scheme.outlineVariant),
-            boxShadow: AppTheme.cardShadow(scheme.brightness),
-          ),
-          child: AppIconButton(icon: icon, tooltip: tip, onPressed: onTap),
-        );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        button(AdaptiveIcons.zoomIn(context), l10n.treeZoomIn, onZoomIn),
-        SizedBox(height: AppDimens.sm),
-        button(AdaptiveIcons.zoomOut(context), l10n.treeZoomOut, onZoomOut),
-        SizedBox(height: AppDimens.sm),
-        button(AdaptiveIcons.fitAll(context), l10n.treeFit, onFit),
-        SizedBox(height: AppDimens.sm),
-        button(AdaptiveIcons.centerMe(context), l10n.treeCenterMe, onCenter),
-      ],
-    );
-  }
-}
-
-/// `.zoom`: the zoom percentage, a 32-high pill at the top start.
-class _ZoomChip extends StatelessWidget {
-  const _ZoomChip({required this.zoom});
-
-  final double zoom;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      height: AppDimens.treeChipHeight,
-      padding: EdgeInsets.symmetric(horizontal: AppDimens.md),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(AppDimens.radiusPill),
+    Widget button(IconData icon, String tip, VoidCallback onTap) => IconButton(
+      tooltip: tip,
+      icon: Icon(icon),
+      color: scheme.primary,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        fixedSize: Size(AppDimens.treeToolWidth, AppDimens.treeToolHeight),
+        splashFactory: context.isCupertino ? NoSplash.splashFactory : null,
       ),
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          context.l10n.treeZoomPercent((zoom * 100).round()),
-          style: AppTextStyles.zoomChip.copyWith(color: context.hk.inkSoft),
-          softWrap: false,
+    );
+    return Center(
+      child: GlassSurface(
+        radius: BorderRadius.circular(AppDimens.treeToolsRadius),
+        padding: EdgeInsets.symmetric(horizontal: AppDimens.xs),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              button(
+                AdaptiveIcons.zoomOut(context),
+                l10n.treeZoomOut,
+                onZoomOut,
+              ),
+              button(AdaptiveIcons.zoomIn(context), l10n.treeZoomIn, onZoomIn),
+              button(AdaptiveIcons.fitAll(context), l10n.treeFit, onFit),
+              button(
+                AdaptiveIcons.centerMe(context),
+                l10n.treeCenterMe,
+                onCenter,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// `.legend`: a centred glass pill at the bottom of the tree.
+/// What the rings and the dashed line mean: a centred glass pill above the
+/// controls.
 class _Legend extends StatelessWidget {
   const _Legend();
 
@@ -964,21 +976,15 @@ class _Legend extends StatelessWidget {
         fill: Colors.transparent,
         halo: Colors.transparent,
         hasStories: stories,
-        isMe: false,
-        width: stories ? 2.5 : 2,
+        highlighted: false,
       ),
     );
     return Center(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surface.withValues(alpha: AppDimens.glassOpacity),
-          borderRadius: BorderRadius.circular(AppDimens.radiusMd + 2),
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppDimens.sm,
-            vertical: AppDimens.sm,
-          ),
+      child: SizedBox(
+        height: AppDimens.treeLegendHeight,
+        child: GlassSurface(
+          radius: BorderRadius.circular(AppDimens.treeLegendRadius),
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.md),
           child: MediaQuery.withNoTextScaling(
             // One line like the artboard; a long translation shrinks the
             // legend a little instead of wrapping it over the tree.

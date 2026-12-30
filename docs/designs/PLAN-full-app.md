@@ -1,6 +1,6 @@
 # Plan: the full app (2026-12-30)
 
-Status: **waiting for the owner's approval of the designs and of spec 20.**
+Status: designs and spec 20 approved by the owner on 2026-12-30. Each later spec is approved before it is built.
 
 Most features in the plan are already built. What is left is mostly: bring the
 older screens to the approved v2 look, switch on what is built but off in
@@ -10,7 +10,7 @@ owner.
 Designs: the approved canvas
 [Home screen redesign](https://claude.ai/artifact/EpHi5JvSewHs3UH2aZjibY) and,
 for screens it does not cover,
-[Missing screens](https://claude.ai/artifact/AFan5RSkFLDzmPjibwXrfU) (for approval).
+[Missing screens](https://claude.ai/artifact/AFan5RSkFLDzmPjibwXrfU).
 
 ## What people have in production today
 

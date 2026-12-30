@@ -103,14 +103,23 @@ abstract final class AppDimens {
   static double get sheetGrabWidth => 40.w;
   static double get gap10 => 10.w;
 
-  /// Family tree nodes (`.node .ph`): ring 3 (4 for "me") and the count
-  /// badge (min 26).
-  static double get treeRing => 3.r;
-  static double get treeRingMe => 4.r;
-  static double get treeBadge => 26.r;
-  static double get treePillHeight => 26.h;
-  static double get treeControl => 48.r;
-  static double get treeChipHeight => 32.h;
+  /// Family map nodes (spec 20): the ring with and without stories, the
+  /// halo of "me" and the selected person, and the count badge.
+  static double get treeRing => 2.5.r;
+  static double get treeRingNone => 2.r;
+  static double get treeHalo => 5.r;
+  static double get treeBadge => 22.r;
+  static double get treePillHeight => 22.h;
+
+  /// The map's control pill: never under 48, also on small screens.
+  static double get treeToolWidth => math.max(52, 52.r);
+  static double get treeToolHeight => math.max(48, 48.r);
+  static double get treeToolsRadius => 24.r;
+  static double get treeLegendHeight => math.max(34, 34.h);
+  static double get treeLegendRadius => 16.r;
+
+  /// The person sheet's portrait (spec 20).
+  static double get avatarSheet => 56.r;
   static const sheetBlur = 24.0;
 
   /// Subtle glass (bottom bar, sheets): blur strength and surface opacity.

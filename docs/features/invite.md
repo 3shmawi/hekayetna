@@ -3,8 +3,8 @@
 Status: partial. See the PR checklist for what is and is not done.
 
 ## Flow
-- Owner opens the invite page (`/family/invite`, from the family tree header or
-  the Family home card): short code (`7K4-QM9`), QR code, WhatsApp, share and
+- Owner opens the invite page (`/family/invite`, from People & members, which the
+  family map opens, or Home's add-family button): short code (`7K4-QM9`), QR code, WhatsApp, share and
   copy buttons, and rotate code (owner only).
 - The invited person opens the link (or types the code on the first-run
   screen). `/join/<code>` shows the family name and member count

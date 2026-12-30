@@ -58,10 +58,10 @@ class AppButton extends StatelessWidget {
     this.expand = true,
     this.busy = false,
     this.wrap = false,
+    this.horizontalPadding,
     super.key,
   }) : destructive = false,
        color = null,
-       horizontalPadding = null,
        _kind = _Kind.record;
 
   /// Low-emphasis action: no fill, no border, just a label (and optional
@@ -98,7 +98,7 @@ class AppButton extends StatelessWidget {
   /// For [AppButton.text] and [AppButton.secondary]: the label colour.
   final Color? color;
 
-  /// Primary and secondary only: the space at each side of the content,
+  /// Filled and secondary only: the space at each side of the content,
   /// 24 by default. A pair of buttons sharing a row on a phone may use 16.
   final double? horizontalPadding;
   final _Kind _kind;

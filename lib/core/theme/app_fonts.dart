@@ -11,12 +11,12 @@ abstract final class AppFonts {
   static const String display = latin;
   static const arabic = 'IBM Plex Sans Arabic';
 
-  /// Brand display face (English): ONLY for the app name and the Home
-  /// section titles (spec 11).
+  /// Brand display face (English): ONLY for the app name, the Home section
+  /// titles (spec 11), the Family tab's title and the name in its person
+  /// sheet (spec 20).
   static const brandDisplay = 'Fraunces';
 
-  /// Brand display face (Arabic, Ruqaa): ONLY for the app name and the Home
-  /// section titles (spec 11).
+  /// Brand display face (Arabic, Ruqaa): the same places as [brandDisplay].
   static const brandDisplayArabic = 'Aref Ruqaa';
 
   /// Kept as aliases so screens read the same names; both are IBM Plex Sans.
