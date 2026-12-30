@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
@@ -7,7 +6,6 @@ import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
-import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/remembrance_flag.dart';
@@ -287,7 +285,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               if (onToggleSearch != null) ...[
-                _CircleButton(
+                AppCircleButton(
                   icon: searching
                       ? AdaptiveIcons.close(context)
                       : AdaptiveIcons.search(context),
@@ -296,7 +294,7 @@ class _Header extends StatelessWidget {
                 ),
                 SizedBox(width: AppDimens.sm),
               ],
-              _CircleButton(
+              AppCircleButton(
                 key: const Key('family_manage_button'),
                 icon: AdaptiveIcons.family(context),
                 tooltip: l10n.familyManageTitle,
@@ -394,36 +392,6 @@ class _Results extends StatelessWidget {
 }
 
 /// A round header button: surface, line border, olive icon.
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    super.key,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return IconButton(
-      tooltip: tooltip,
-      icon: Icon(icon),
-      color: scheme.primary,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        fixedSize: Size.square(math.max(48, AppDimens.targetMin)),
-        backgroundColor: scheme.surface,
-        side: BorderSide(color: context.hk.line),
-        splashFactory: context.isCupertino ? NoSplash.splashFactory : null,
-      ),
-    );
-  }
-}
-
 /// Nobody in the family yet: where the map starts.
 class _EmptyMap extends StatelessWidget {
   const _EmptyMap({required this.onAdd});
@@ -447,7 +415,10 @@ class _EmptyMap extends StatelessWidget {
           children: [
             ExcludeSemantics(
               child: CustomPaint(
-                painter: _DashedCircle(scheme.primary),
+                painter: DashedCircle(
+                  color: scheme.primary,
+                  strokeWidth: AppDimens.treeRingNone,
+                ),
                 child: SizedBox.square(
                   dimension: AppDimens.avatarLarge,
                   child: Icon(
@@ -479,27 +450,4 @@ class _EmptyMap extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedCircle extends CustomPainter {
-  const _DashedCircle(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const dashes = 28;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = AppDimens.treeRingNone
-      ..color = color;
-    final rect = (Offset.zero & size).deflate(paint.strokeWidth / 2);
-    for (var i = 0; i < dashes; i++) {
-      final start = i * 2 * math.pi / dashes;
-      canvas.drawArc(rect, start, math.pi / dashes, false, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedCircle old) => old.color != color;
 }

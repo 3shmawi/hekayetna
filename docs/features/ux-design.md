@@ -65,7 +65,7 @@ screen readers) beside the capsule at the end edge: one tap from anywhere.
    people mentioned, photos strip, approx date, description. "Who can hear
    this" row visible to the creator. Edit for creator only.
 6. **Audio recording** — one huge record/pause button, timer, waveform state
-   text ("Recording", "Paused"), narrator selector at top ("Speaking: Sitto"),
+   text ("Recording", "Paused"), narrator selector at top ("Telling the story: Sitto"),
    topic chip row (optional). Interrupt-safe: leaving keeps the draft.
 7. **Recording preview** — play/pause, position slider, duration. Three calm
    actions: save, re-record, delete. No accidental-loss paths: delete asks

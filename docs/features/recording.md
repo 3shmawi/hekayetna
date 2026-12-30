@@ -103,11 +103,15 @@ Spec: [04-record-and-share](../designs/04-record-and-share.md).
 - `RecordPage`/`RecordView` is the recording screen, on Home's background.
   The record button is always on screen: the part above it scrolls, the dock
   (status, button, then Done or Upload) never does.
-  - Before a take: the Speaking chip (last narrator is remembered), the
-    topic chip and the starter-question card (4 generic localized questions,
+  - The header is one row (`widgets/record_header.dart`, `RecordHeader`):
+    round close, a glass capsule saying who is telling (avatar, "Telling the
+    story", name; "Who is telling? / Choose" when nobody is chosen) and,
+    before a take, the topic pill (only its icon with enlarged text; a chosen topic shows only its word, so the name keeps the room). A
+    paused take with a kept draft reads "Draft saved" in the capsule.
+  - Before a take: the last narrator is remembered; the starter-question card (4 generic localized questions,
     hideable by `showPrompts`).
-  - During and after a take: one small "Speaking: name" line (the chip stays
-    when nobody is chosen), a large timer and, while recording, a 30-bar live
+  - During and after a take: the topic pill goes and a chosen narrator is
+    fixed (the capsule stays tappable while nobody is chosen); a large timer and, while recording, a 30-bar live
     meter fed by `RecorderService.levels`. The topic can still be set on the
     save page (the send sheet's "More details").
   - Done appears once there is audio.
@@ -173,14 +177,13 @@ WhatsApp audio saved to Files, an old cassette transfer).
 - While a save runs, Delete, Record again and Back are disabled (Back shows "Wait until the story is saved").
 
 ## Look (design parity)
-- **Record screen** (artboards `Record`, `RecordArDark`): close X at the start
-  and "Draft saved on this phone" at the end of the header; the "Speaking"
-  chip centred; the question card (surface, 1px line, eyebrow, 21/28 question,
+- **Record screen** (artboards `Record`, `RecordArDark`; the header is newer
+  than the boards): one header row of close, the "who is telling" capsule and,
+  before a take, the topic pill; the question card (surface, 1px line, eyebrow, 21/28 question,
   follow-up); the timer, status (red dot while recording), a 260x48 level
   meter and the 150px halo centred in the space that is left; paused shows the
-  mic button and "Tap to continue" instead of the meter. Topic and Done are
-  two equal buttons 40px from the bottom; the topic name is in the Topic
-  button's label ("Topic: Childhood"), not a second chip.
+  mic button and "Tap to continue" instead of the meter. Done sits at the
+  bottom.
 - **Save screen** (artboard `WhoCanListen`): the take card, the Title field,
   tags for narrator, topic and length, "Who can listen?" with the `.hk-vis`
   option cards (name + description; the people chips appear under "Selected

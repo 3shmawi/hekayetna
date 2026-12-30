@@ -57,6 +57,18 @@ abstract final class AppTextStyles {
   static TextStyle get pillButton =>
       TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600, height: 20 / 15);
 
+  /// The Record header's small line over the name: 400 12/17 (a secondary
+  /// line, so the 12 floor applies).
+  static TextStyle get whoHint => TextStyle(fontSize: 12.sp, height: 17 / 12);
+
+  /// The narrator's name in the Record header: 600 16/23.
+  static TextStyle get whoName =>
+      TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, height: 23 / 16);
+
+  /// The Record header's topic pill: 600 14/20.
+  static TextStyle get topicPill =>
+      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, height: 20 / 14);
+
   /// Story tags (`.hk-tag`): 500 14/20, the named 14sp exception.
   static TextStyle get tag =>
       TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, height: 20 / 14);
