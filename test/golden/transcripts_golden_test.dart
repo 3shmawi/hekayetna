@@ -18,6 +18,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump_app.dart';
+import '../helpers/search_card.dart';
 
 /// Spec 10: the words of a story (following the player, and waiting), the
 /// family's switch and the words in search, in light and dark, English and
@@ -91,7 +92,7 @@ Widget _search(String locale) {
     controller: TextEditingController(text: query),
     query: query,
     results: const AsyncData([]),
-    narratorNames: const {},
+    storyCard: searchCard(),
     inWords: [
       (
         story,
@@ -100,8 +101,6 @@ Widget _search(String locale) {
     ],
     onChanged: (_) {},
     onClear: () {},
-    onOpen: (_) {},
-    onPlay: (_) {},
   );
 }
 

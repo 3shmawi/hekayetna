@@ -58,7 +58,37 @@ _pump(
 Finder node(String name) => find.text(name);
 
 void main() {
-  testWidgets('opens centred on me at 100%', (t) async {
+  testWidgets('a small family opens whole, clear of the controls', (t) async {
+    const names = ['Gran', 'Grandad', 'Mum', 'Dad', 'Ada'];
+    final r = await _pump(
+      t,
+      FamilyGraph.build(
+        persons: [for (final n in names) person(n)],
+        relationships: [
+          spouses('Gran', 'Grandad'),
+          parentOf('Gran', 'Mum'),
+          parentOf('Grandad', 'Mum'),
+          spouses('Mum', 'Dad'),
+          parentOf('Mum', 'Ada'),
+          parentOf('Dad', 'Ada'),
+        ],
+        meId: 'Ada',
+      ),
+    );
+    expect(r.controller.scale * TreeMetrics.avatar, greaterThanOrEqualTo(48));
+    final view = t.getRect(find.byType(FamilyTreeCanvas));
+    final controls = t.getRect(find.byTooltip('Zoom out'));
+    for (final n in names) {
+      final at = t.getRect(find.text(n));
+      expect(at.bottom, lessThan(controls.top), reason: n);
+      expect(at.top, greaterThan(view.top), reason: n);
+      expect(at.left, greaterThanOrEqualTo(view.left), reason: n);
+      expect(at.right, lessThanOrEqualTo(view.right), reason: n);
+    }
+    expect(r.zooms, isEmpty);
+  });
+
+  testWidgets('a big family opens centred on me at 100%', (t) async {
     final r = await _pump(t, bigGraph());
     expect(r.controller.scale, closeTo(1, 0.001));
     final c = t.getCenter(find.bySemanticsLabel(RegExp('^me, You')));
@@ -139,13 +169,15 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('pills and relation lines hide below 75% zoom', (t) async {
+  testWidgets('relation lines hide below 75% zoom; no pills on confirmed '
+      'relations', (t) async {
     final r = await _pump(t, bigGraph());
-    expect(find.text('married'), findsWidgets);
+    // "daughter" and "son" can still be a relation under a name.
+    expect(find.text('married'), findsNothing);
+    expect(layoutFamily(bigGraph()).pills, isEmpty);
     expect(find.text('Mother'), findsWidgets);
     r.controller.zoomBy(0.6);
     await t.pump();
-    expect(find.text('married'), findsNothing);
     expect(find.text('Mother'), findsNothing);
   });
 
@@ -223,13 +255,11 @@ void main() {
         // The four controls are one column; the legend is one row.
         for (var i = 0; i < find.byType(IconButton).evaluate().length; i++)
           t.getRect(find.byType(IconButton).at(i)),
-        // The zoom % chip floats at the start, top.
-        t.getRect(
-          find.text(lx.treeZoomPercent((r.controller.scale * 100).round())),
-        ),
-        t
-            .getRect(find.text(lx.treeLegendStories).last)
-            .expandToInclude(t.getRect(find.text(lx.treeLegendPending).last)),
+        // The legend shows only with a not confirmed relationship.
+        if (find.text(lx.treeLegendStories).evaluate().isNotEmpty)
+          t
+              .getRect(find.text(lx.treeLegendStories).last)
+              .expandToInclude(t.getRect(find.text(lx.treeLegendPending).last)),
       ];
       bool covered(Rect n) => overlays().any(n.overlaps);
 

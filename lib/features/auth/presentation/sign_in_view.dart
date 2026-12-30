@@ -71,6 +71,8 @@ class SignInView extends StatefulWidget {
 class _SignInViewState extends State<SignInView> {
   late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
+  final GlobalKey _emailAt = GlobalKey();
+  final GlobalKey _passwordAt = GlobalKey();
   SignInMode _mode = SignInMode.signIn;
   String? _emailError;
   String? _passwordError;
@@ -86,7 +88,24 @@ class _SignInViewState extends State<SignInView> {
   bool _validEmail() {
     final ok = AuthInput.isEmail(_email.text);
     setState(() => _emailError = ok ? null : context.l10n.authEmailInvalid);
+    if (!ok) _reveal(_emailAt);
     return ok;
+  }
+
+  /// Brings a field with an error back on screen: with the keyboard up it
+  /// is above the fold by the time the button is reached.
+  void _reveal(GlobalKey field) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = field.currentContext;
+      if (at == null || !at.mounted) return;
+      Scrollable.ensureVisible(
+        at,
+        alignment: 0.1,
+        duration: MediaQuery.disableAnimationsOf(at)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+      );
+    });
   }
 
   void _submit() {
@@ -98,6 +117,7 @@ class _SignInViewState extends State<SignInView> {
           ? null
           : l10n.authPasswordTooShort(AuthInput.passwordMinLength),
     );
+    if (emailOk && !passwordOk) _reveal(_passwordAt);
     if (emailOk && passwordOk) {
       widget.onSubmit(_mode, _email.text.trim(), _password.text);
     }
@@ -115,172 +135,186 @@ class _SignInViewState extends State<SignInView> {
           background: AuthPalette.of(context).background,
           body: ListView(
             padding: EdgeInsets.all(AppDimens.xl),
+            // One child, not a lazy list: a field scrolled away keeps its
+            // focus and its error.
             children: [
-              const AuthEmblem(),
-              SizedBox(height: AppDimens.xl),
-              if (widget.onLocaleChanged case final onLocale?) ...[
-                AuthLanguageSwitch(onChanged: onLocale),
-                SizedBox(height: AppDimens.lg),
-              ],
-              if (widget.invite case final invite? when widget.inviteFirst) ...[
-                invite,
-                SizedBox(height: AppDimens.lg),
-              ],
-              if (signUp) ...[
-                AuthHeading(l10n.authSignUpTitle),
-                SizedBox(height: AppDimens.lg),
-              ],
-              AuthField(
-                fieldKey: const Key('sign_in_email'),
-                label: l10n.authEmail,
-                icon: AdaptiveIcons.mail(context),
-                controller: _email,
-                enabled: enabled,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                textInputAction: TextInputAction.next,
-                maxLength: AuthInput.emailMaxLength,
-                errorText: _emailError,
-              ),
-              SizedBox(height: AppDimens.lg),
-              AuthField(
-                fieldKey: const Key('sign_in_password'),
-                label: l10n.authPassword,
-                icon: AdaptiveIcons.lock(context),
-                controller: _password,
-                enabled: enabled,
-                obscureText: !_showPassword,
-                autofillHints: [
-                  if (signUp)
-                    AutofillHints.newPassword
-                  else
-                    AutofillHints.password,
-                ],
-                maxLength: AuthInput.passwordMaxLength,
-                onSubmitted: (_) => _submit(),
-                errorText: _passwordError,
-                trailing: AuthVisibilityToggle(
-                  visible: _showPassword,
-                  onChanged: (v) => setState(() => _showPassword = v),
-                ),
-              ),
-              if (!signUp)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: _LinkButton(
-                    key: const Key('sign_in_forgot'),
-                    label: l10n.authForgotPassword,
-                    onPressed: enabled
-                        ? () {
-                            if (_validEmail()) {
-                              widget.onForgotPassword(_email.text.trim());
-                            }
-                          }
-                        : null,
-                  ),
-                ),
-              if (widget.error case final error? when error.isNotEmpty) ...[
-                SizedBox(height: AppDimens.lg),
-                Text(
-                  error,
-                  key: const Key('sign_in_error'),
-                  style: AppTextStyles.body.copyWith(color: scheme.error),
-                ),
-              ],
-              if (widget.notice case final notice?) ...[
-                SizedBox(height: AppDimens.lg),
-                Text(notice, key: const Key('sign_in_notice')),
-              ],
-              SizedBox(height: AppDimens.xl),
-              AppButton.primary(
-                key: const Key('sign_in_submit'),
-                wrap: true,
-                label: signUp ? l10n.authSignUpButton : l10n.authSignInButton,
-                onPressed: enabled ? _submit : null,
-                busy: widget.busy,
-              ),
-              if (!signUp) ...[
-                SizedBox(height: AppDimens.sm),
-                _FilledSecondary(
-                  child: AppButton.secondary(
-                    key: const Key('sign_in_send_link'),
-                    wrap: true,
-                    label: l10n.authSendLink,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AuthEmblem(),
+                  SizedBox(height: AppDimens.xl),
+                  if (widget.onLocaleChanged case final onLocale?) ...[
+                    AuthLanguageSwitch(onChanged: onLocale),
+                    SizedBox(height: AppDimens.lg),
+                  ],
+                  if (widget.invite case final invite?
+                      when widget.inviteFirst) ...[
+                    invite,
+                    SizedBox(height: AppDimens.lg),
+                  ],
+                  if (signUp) ...[
+                    AuthHeading(l10n.authSignUpTitle),
+                    SizedBox(height: AppDimens.lg),
+                  ],
+                  AuthField(
+                    key: _emailAt,
+                    fieldKey: const Key('sign_in_email'),
+                    label: l10n.authEmail,
                     icon: AdaptiveIcons.mail(context),
-                    onPressed: enabled
-                        ? () {
-                            if (_validEmail()) {
-                              widget.onSendLink(_email.text.trim());
-                            }
-                          }
-                        : null,
+                    controller: _email,
+                    enabled: enabled,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    textInputAction: TextInputAction.next,
+                    maxLength: AuthInput.emailMaxLength,
+                    errorText: _emailError,
                   ),
-                ),
-              ],
-              Center(
-                child: _LinkButton(
-                  key: const Key('sign_in_switch_mode'),
-                  label: signUp
-                      ? l10n.authSwitchToSignIn
-                      : l10n.authSwitchToSignUp,
-                  onPressed: enabled
-                      ? () => setState(
-                          () => _mode = signUp
-                              ? SignInMode.signIn
-                              : SignInMode.signUp,
-                        )
-                      : null,
-                ),
-              ),
-              if (widget.onUseCode case final onUseCode?)
-                Center(
-                  child: _LinkButton(
-                    key: const Key('sign_in_use_code'),
-                    label: l10n.emailCodeUseCode,
-                    onPressed: enabled ? onUseCode : null,
-                  ),
-                ),
-              if (widget.onApple != null || widget.onGoogle != null) ...[
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppDimens.lg),
-                  child: Row(
-                    children: [
-                      const Expanded(child: _Hairline()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppDimens.sm),
-                        child: Text(l10n.authOr),
-                      ),
-                      const Expanded(child: _Hairline()),
+                  SizedBox(height: AppDimens.lg),
+                  AuthField(
+                    key: _passwordAt,
+                    fieldKey: const Key('sign_in_password'),
+                    label: l10n.authPassword,
+                    icon: AdaptiveIcons.lock(context),
+                    controller: _password,
+                    enabled: enabled,
+                    obscureText: !_showPassword,
+                    autofillHints: [
+                      if (signUp)
+                        AutofillHints.newPassword
+                      else
+                        AutofillHints.password,
                     ],
-                  ),
-                ),
-                if (widget.onApple case final onApple?)
-                  _FilledSecondary(
-                    child: AppButton.secondary(
-                      key: const Key('sign_in_apple'),
-                      wrap: true,
-                      label: l10n.authContinueWithApple,
-                      icon: AdaptiveIcons.apple,
-                      onPressed: enabled ? onApple : null,
+                    maxLength: AuthInput.passwordMaxLength,
+                    onSubmitted: (_) => _submit(),
+                    errorText: _passwordError,
+                    trailing: AuthVisibilityToggle(
+                      visible: _showPassword,
+                      onChanged: (v) => setState(() => _showPassword = v),
                     ),
                   ),
-                if (widget.onGoogle case final onGoogle?) ...[
-                  SizedBox(height: AppDimens.sm),
-                  _FilledSecondary(
-                    child: AppButton.secondary(
-                      key: const Key('sign_in_google'),
-                      wrap: true,
-                      label: l10n.authContinueWithGoogle,
-                      onPressed: enabled ? onGoogle : null,
+                  if (!signUp)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: _LinkButton(
+                        key: const Key('sign_in_forgot'),
+                        label: l10n.authForgotPassword,
+                        onPressed: enabled
+                            ? () {
+                                if (_validEmail()) {
+                                  widget.onForgotPassword(_email.text.trim());
+                                }
+                              }
+                            : null,
+                      ),
+                    ),
+                  if (widget.error case final error? when error.isNotEmpty) ...[
+                    SizedBox(height: AppDimens.lg),
+                    Text(
+                      error,
+                      key: const Key('sign_in_error'),
+                      style: AppTextStyles.body.copyWith(color: scheme.error),
+                    ),
+                  ],
+                  if (widget.notice case final notice?) ...[
+                    SizedBox(height: AppDimens.lg),
+                    Text(notice, key: const Key('sign_in_notice')),
+                  ],
+                  SizedBox(height: AppDimens.xl),
+                  AppButton.primary(
+                    key: const Key('sign_in_submit'),
+                    wrap: true,
+                    label: signUp
+                        ? l10n.authSignUpButton
+                        : l10n.authSignInButton,
+                    onPressed: enabled ? _submit : null,
+                    busy: widget.busy,
+                  ),
+                  if (!signUp) ...[
+                    SizedBox(height: AppDimens.sm),
+                    _FilledSecondary(
+                      child: AppButton.secondary(
+                        key: const Key('sign_in_send_link'),
+                        wrap: true,
+                        label: l10n.authSendLink,
+                        icon: AdaptiveIcons.mail(context),
+                        onPressed: enabled
+                            ? () {
+                                if (_validEmail()) {
+                                  widget.onSendLink(_email.text.trim());
+                                }
+                              }
+                            : null,
+                      ),
+                    ),
+                  ],
+                  Center(
+                    child: _LinkButton(
+                      key: const Key('sign_in_switch_mode'),
+                      label: signUp
+                          ? l10n.authSwitchToSignIn
+                          : l10n.authSwitchToSignUp,
+                      onPressed: enabled
+                          ? () => setState(
+                              () => _mode = signUp
+                                  ? SignInMode.signIn
+                                  : SignInMode.signUp,
+                            )
+                          : null,
                     ),
                   ),
+                  if (widget.onUseCode case final onUseCode?)
+                    Center(
+                      child: _LinkButton(
+                        key: const Key('sign_in_use_code'),
+                        label: l10n.emailCodeUseCode,
+                        onPressed: enabled ? onUseCode : null,
+                      ),
+                    ),
+                  if (widget.onApple != null || widget.onGoogle != null) ...[
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppDimens.lg),
+                      child: Row(
+                        children: [
+                          const Expanded(child: _Hairline()),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppDimens.sm,
+                            ),
+                            child: Text(l10n.authOr),
+                          ),
+                          const Expanded(child: _Hairline()),
+                        ],
+                      ),
+                    ),
+                    if (widget.onApple case final onApple?)
+                      _FilledSecondary(
+                        child: AppButton.secondary(
+                          key: const Key('sign_in_apple'),
+                          wrap: true,
+                          label: l10n.authContinueWithApple,
+                          icon: AdaptiveIcons.apple,
+                          onPressed: enabled ? onApple : null,
+                        ),
+                      ),
+                    if (widget.onGoogle case final onGoogle?) ...[
+                      SizedBox(height: AppDimens.sm),
+                      _FilledSecondary(
+                        child: AppButton.secondary(
+                          key: const Key('sign_in_google'),
+                          wrap: true,
+                          label: l10n.authContinueWithGoogle,
+                          onPressed: enabled ? onGoogle : null,
+                        ),
+                      ),
+                    ],
+                  ],
+                  if (widget.invite case final invite?
+                      when !widget.inviteFirst) ...[
+                    SizedBox(height: AppDimens.lg),
+                    invite,
+                  ],
                 ],
-              ],
-              if (widget.invite case final invite?
-                  when !widget.inviteFirst) ...[
-                SizedBox(height: AppDimens.lg),
-                invite,
-              ],
+              ),
             ],
           ),
         ),

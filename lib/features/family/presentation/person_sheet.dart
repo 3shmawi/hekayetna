@@ -5,7 +5,6 @@ import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
-import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/family/data/models.dart'
     show PersonGender;
@@ -106,8 +105,6 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             person.approxBirthDate,
             person.approxDeathDate,
           ].whereType<String>().join(' — ');
-    final minutes = (mine.fold<int>(0, (a, s) => a + s.durationSeconds) / 60)
-        .round();
     final player = ref.read(audioPlayerControllerProvider.notifier);
     // Artboard: "Record her / him / yourself"; the name when gender is not set.
     final recordLabel = me == person.id
@@ -118,62 +115,65 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             null => l10n.personRecordWith(person.fullName),
           };
 
+    final caption = [
+      if (relation != null && me != person.id) relation,
+      if (mine.isNotEmpty) l10n.personStoryCount(mine.length),
+    ].join(' · ');
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final soft = AppTextStyles.caption.copyWith(color: scheme.onSurfaceVariant);
+
     return ListView(
       shrinkWrap: true,
       padding: EdgeInsetsDirectional.fromSTEB(
-        AppDimens.section,
+        AppDimens.lg,
         0,
-        AppDimens.section,
-        AppDimens.xxl,
+        AppDimens.lg,
+        AppDimens.xl,
       ),
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Artboard PersonSheet: an 88px portrait with the initial.
-            PersonAvatar(
-              name: person.fullName,
-              size: AppDimens.avatarLarge,
-              cornerRadius: AppDimens.radiusAvatarLarge,
-            ),
-            SizedBox(width: AppDimens.lg),
+            PersonAvatar(name: person.fullName, size: AppDimens.avatarSheet),
+            SizedBox(width: AppDimens.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    person.fullName,
-                    style: AppTextStyles.headline.copyWith(
-                      color: scheme.onSurface,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      person.fullName,
+                      style: AppTextStyles.appName(
+                        arabic: arabic,
+                      ).copyWith(color: scheme.onSurface),
                     ),
                   ),
-                  if (relation != null && me != person.id)
-                    Text(
-                      relation,
-                      style: AppTextStyles.caption.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  if (years.isNotEmpty)
-                    Text(
-                      years,
-                      style: AppTextStyles.caption.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
+                  if (caption.isNotEmpty) Text(caption, style: soft),
+                  if (years.isNotEmpty) Text(years, style: soft),
                   if (remembered) MercyLine(person: person),
-                  if (mine.isNotEmpty)
-                    Text(
-                      l10n.personVoicesSummary(mine.length, minutes),
-                      style: AppTextStyles.caption.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
                 ],
               ),
             ),
-            // Artboard PersonSheet: an X at the end of the header row.
+            // Its items close the menu, then the sheet with the action.
+            AppMenuButton<PersonAction>(
+              key: const Key('person_more'),
+              tooltip: l10n.storyMore,
+              items: [
+                AppMenuItem(
+                  key: const Key('person_photos'),
+                  value: PersonAction.photos,
+                  label: l10n.personPhotos,
+                  icon: AdaptiveIcons.photo(context),
+                ),
+                AppMenuItem(
+                  key: const Key('person_edit'),
+                  value: PersonAction.edit,
+                  label: l10n.editPerson,
+                  icon: AdaptiveIcons.edit(context),
+                ),
+              ],
+              onSelected: (action) => Navigator.of(context).pop(action),
+            ),
             AppIconButton(
               icon: AdaptiveIcons.close(context),
               tooltip: MaterialLocalizations.of(context).closeButtonLabel,
@@ -182,8 +182,8 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
           ],
         ),
         SizedBox(height: AppDimens.lg),
-        // Artboard: two equal buttons; with no voices the first one is a
-        // disabled "No voices yet".
+        // Two equal buttons; with no voices the first one is a disabled
+        // "No voices yet".
         if (remembered)
           RemembranceActions(
             person: person,
@@ -213,11 +213,10 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
                       Navigator.of(context).pop();
                     },
             ),
-            record: AppButton.secondary(
+            record: AppButton.record(
               horizontalPadding: AppDimens.lg,
               label: recordLabel,
               icon: AdaptiveIcons.record(context),
-              color: context.hk.record,
               onPressed: () => Navigator.of(context).pop(PersonAction.record),
             ),
           ),
@@ -231,10 +230,9 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             ),
           ),
         KeepPersonSwitch(personId: person.id),
-        if (topics.isNotEmpty) ...[
-          SizedBox(height: AppDimens.lg),
-          AppSectionLabel(l10n.personTopics),
-          SizedBox(height: AppDimens.sm),
+        // One topic is nothing to choose between.
+        if (topics.length > 1) ...[
+          SizedBox(height: AppDimens.md),
           Wrap(
             spacing: AppDimens.sm,
             // The 40-high chips keep a 48 tap area, so the 8px gap between
@@ -257,17 +255,7 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
             ],
           ),
         ],
-        SizedBox(height: AppDimens.lg),
-        Row(
-          children: [
-            Expanded(child: AppSectionLabel(l10n.personVoices)),
-            if (shown.length > 3)
-              AppButton.text(
-                onPressed: () => Navigator.of(context).pop(PersonAction.seeAll),
-                label: l10n.personSeeAll(shown.length),
-              ),
-          ],
-        ),
+        SizedBox(height: AppDimens.sm),
         for (final s in shown.take(3))
           VoiceRow(
             title: s.title,
@@ -299,19 +287,17 @@ class _PersonSheetState extends ConsumerState<PersonSheet> {
               ),
             ),
         ],
-        SizedBox(height: AppDimens.lg),
+        SizedBox(height: AppDimens.sm),
         Wrap(
+          alignment: WrapAlignment.spaceBetween,
           spacing: AppDimens.sm,
           runSpacing: AppDimens.sm,
           children: [
-            AppButton.text(
-              onPressed: () => Navigator.of(context).pop(PersonAction.photos),
-              label: l10n.personPhotos,
-            ),
-            AppButton.text(
-              onPressed: () => Navigator.of(context).pop(PersonAction.edit),
-              label: l10n.editPerson,
-            ),
+            if (shown.length > 3)
+              AppButton.text(
+                onPressed: () => Navigator.of(context).pop(PersonAction.seeAll),
+                label: l10n.personSeeAll(shown.length),
+              ),
             AppButton.text(
               onPressed: () =>
                   Navigator.of(context).pop(PersonAction.addRelative),

@@ -17,6 +17,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump_app.dart';
+import '../helpers/search_card.dart';
 
 /// Spec 16: the audience icons and the "joined, share?" card on Home, grouped
 /// search and recent searches, in light and dark, English and Arabic.
@@ -77,7 +78,7 @@ Widget _search(String locale, {required bool recent}) {
     controller: TextEditingController(text: recent ? '' : (ar ? 'ستو' : 'om')),
     query: recent ? '' : (ar ? 'ستو' : 'om'),
     results: AsyncData(recent ? const [] : [_stories(ar).first]),
-    narratorNames: {'fatma': ar ? 'ستو فاطمة' : 'Sitto Fatma'},
+    storyCard: searchCard(names: {'fatma': ar ? 'ستو فاطمة' : 'Sitto Fatma'}),
     grouped: true,
     people: recent
         ? const []
@@ -95,8 +96,6 @@ Widget _search(String locale, {required bool recent}) {
     onClearRecents: () {},
     onChanged: (_) {},
     onClear: () {},
-    onOpen: (_) {},
-    onPlay: (_) {},
   );
 }
 

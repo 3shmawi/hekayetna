@@ -64,7 +64,9 @@ class _ExportPageState extends ConsumerState<ExportPage> {
     ref.listen(exportControllerProvider, (previous, next) {
       if (previous is ExportRunning &&
           next is ExportReady &&
-          (ModalRoute.of(context)?.isCurrent ?? true)) {
+          (ModalRoute.of(context)?.isCurrent ?? true) &&
+          // Not while another tab is open (the page stays in its own).
+          TickerMode.valuesOf(context).enabled) {
         unawaited(controller.share(_origin()));
       }
     });

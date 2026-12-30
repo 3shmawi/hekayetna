@@ -32,6 +32,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../helpers/pump_app.dart';
+import '../helpers/search_card.dart';
 
 /// Every main screen in light and dark, left-to-right (English) and
 /// right-to-left (Arabic), on the 375×812 design frame. A change that
@@ -73,21 +74,17 @@ final Map<String, Widget Function()> screens = {
     controller: TextEditingController(text: 'om ali'),
     query: 'om ali',
     results: AsyncData([_searchStory]),
-    narratorNames: const {'sitto': 'Sitto'},
+    storyCard: searchCard(names: const {'sitto': 'Sitto'}),
     onChanged: (_) {},
     onClear: () {},
-    onOpen: (_) {},
-    onPlay: (_) {},
   ),
   'search_empty': () => StorySearchView(
     controller: TextEditingController(),
     query: '',
     results: const AsyncData([]),
-    narratorNames: const {},
+    storyCard: searchCard(),
     onChanged: (_) {},
     onClear: () {},
-    onOpen: (_) {},
-    onPlay: (_) {},
   ),
   'settings': () => SettingsView(
     settings: const AppSettings(),

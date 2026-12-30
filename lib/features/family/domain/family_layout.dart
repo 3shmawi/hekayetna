@@ -6,16 +6,16 @@ import 'package:family_stories/features/family/domain/family_graph.dart';
 class TreeMetrics {
   const TreeMetrics._();
 
-  static const rowHeight = 220.0;
-  static const avatar = 68.0;
+  static const rowHeight = 168.0;
+  static const avatar = 56.0;
   static const double radius = avatar / 2;
 
   /// Space between the bottom of a circle and the top of its label.
-  static const labelGap = 6.0;
+  static const labelGap = 4.0;
   static const labelHeight = 44.0;
-  static const defaultLabelWidth = 120.0;
+  static const defaultLabelWidth = 104.0;
   static const spouseGap = 24.0;
-  static const minSiblingDistance = 140.0;
+  static const minSiblingDistance = 116.0;
   static const rootGap = 80.0;
   static const componentGap = 160.0;
   static const margin = 100.0;
@@ -54,21 +54,14 @@ class Rope {
 
 enum PillKind { child, couple }
 
-/// A small label sitting on a rope ("daughter", "married").
+/// The "not confirmed" label on a dashed rope. Confirmed relations have none:
+/// the relation is under each name.
 class RopePill {
-  const RopePill({
-    required this.kind,
-    required this.at,
-    required this.pending,
-    required this.personId,
-  });
+  const RopePill({required this.kind, required this.at});
 
+  /// Which dashed rope it sits on: a couple's or a parent-child one.
   final PillKind kind;
   final Offset at;
-  final bool pending;
-
-  /// child: the child the pill labels. couple: one of the partners.
-  final String personId;
 }
 
 class NodeLayout {
@@ -143,15 +136,7 @@ class FamilyLayout {
             child: r.child,
           ),
       ],
-      pills: [
-        for (final p in pills)
-          RopePill(
-            kind: p.kind,
-            at: fo(p.at),
-            pending: p.pending,
-            personId: p.personId,
-          ),
-      ],
+      pills: [for (final p in pills) RopePill(kind: p.kind, at: fo(p.at))],
       bounds: fr(bounds),
       unconnected: unconnected,
       unconnectedTop: unconnectedTop,
@@ -646,14 +631,6 @@ class _Layouter {
             parents: [a.id, b.id],
           ),
         );
-        pills.add(
-          RopePill(
-            kind: PillKind.couple,
-            at: Offset((a.center.dx + b.center.dx) / 2, y),
-            pending: false,
-            personId: a.id,
-          ),
-        );
       }
     }
 
@@ -720,14 +697,6 @@ class _Layouter {
             child: c,
           ),
         );
-        pills.add(
-          RopePill(
-            kind: PillKind.child,
-            at: Offset(n.center.dx, (busY + top.dy) / 2),
-            pending: false,
-            personId: c,
-          ),
-        );
       }
     }
 
@@ -762,8 +731,6 @@ class _Layouter {
                 RopePill(
                   kind: PillKind.couple,
                   at: Offset((a.center.dx + b.center.dx) / 2, y),
-                  pending: true,
-                  personId: e.a,
                 ),
               );
             }
@@ -790,8 +757,6 @@ class _Layouter {
             RopePill(
               kind: PillKind.child,
               at: Offset(b.center.dx, (busY + top.dy) / 2),
-              pending: true,
-              personId: e.b,
             ),
           );
       }

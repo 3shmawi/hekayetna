@@ -37,7 +37,10 @@ an icon, its label at the start, the current value at the end and a chevron
 - State holder: `lib/features/settings/presentation/` (Riverpod (Notifier))
 - UI: `settings_view.dart` is pure UI (state in, callbacks out);
   `settings_page.dart` connects it to the state holder.
-- Route: `/settings` (`AppRoutes.settings`).
+- Route: `/settings` (`AppRoutes.settings`), the fourth tab of the shell.
+  Storage, Your stories and Reminders open inside the tab: the tab bar stays
+  with Settings selected, the header has a back button, and tapping Settings
+  again returns to the Settings root.
 
 ## Tests
 - Repository: `test/features/settings/data/`

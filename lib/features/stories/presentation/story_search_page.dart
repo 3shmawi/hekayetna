@@ -1,9 +1,13 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/app/audio_providers.dart';
+import 'package:family_stories/app/sync_providers.dart';
+import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/router/app_routes.dart';
 import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/data/recent_searches_store.dart';
 import 'package:family_stories/features/stories/data/share_search_flag.dart';
@@ -12,6 +16,10 @@ import 'package:family_stories/features/stories/data/story_search.dart';
 import 'package:family_stories/features/stories/domain/story_topics.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/feed_filters.dart';
+import 'package:family_stories/features/stories/presentation/home/home_controller.dart';
+import 'package:family_stories/features/stories/presentation/home/widgets/feed_story_card.dart';
+import 'package:family_stories/features/stories/presentation/sending_state.dart';
+import 'package:family_stories/features/stories/presentation/story_card_actions.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_search_view.dart';
 import 'package:family_stories/features/transcripts/data/models.dart';
@@ -34,7 +42,82 @@ class StorySearchPage extends ConsumerStatefulWidget {
   ConsumerState<StorySearchPage> createState() => _StorySearchPageState();
 }
 
-class _StorySearchPageState extends ConsumerState<StorySearchPage> {
+class _StorySearchPageState extends ConsumerState<StorySearchPage>
+    with StoryCardActions<StorySearchPage> {
+  @override
+  String get analyticsSource => 'search';
+
+  @override
+  String? get spaceId => ref.read(currentSpaceProvider).value?.id;
+
+  /// `go`, not push: pushing a tab's page over this full-screen one would
+  /// build a second tab shell and crash go_router.
+  @override
+  void openInvite() => context.go('${AppRoutes.invite}?from=story');
+
+  /// Closed first, or it comes back with the page it was left from.
+  void _closeKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
+
+  @override
+  void openStory(Story story) {
+    _closeKeyboard();
+    _remember();
+    super.openStory(story);
+  }
+
+  /// One result, listening to what its own card shows: a position tick
+  /// rebuilds only the playing card, never the page.
+  Widget _card(Story story, Map<String, String> names) => Consumer(
+    builder: (context, ref, _) {
+      final player = ref.watch(
+        audioPlayerControllerProvider.select(
+          (p) => p.storyId == story.id ? p : null,
+        ),
+      );
+      final library = ref.watch(audioLibraryProvider);
+      final shelf = ref.watch(audioShelfProvider)?.value;
+      final care = ref.watch(shareAndSearchEnabledProvider).value ?? false;
+      final space = ref.watch(currentSpaceProvider).value;
+      final transfer = ref.watch(
+        transferStatesProvider.select((states) => states[story.id]),
+      );
+      return FeedStoryCard(
+        story: story,
+        personNames: names,
+        now: ref.watch(homeClockProvider)(),
+        player: player ?? const PlayerState(),
+        currentUserId: ref.watch(currentUserIdProvider),
+        showAudience: care,
+        canInviteToHear:
+            care &&
+            space != null &&
+            InviteCode.parse(space.inviteShortCode) is ShortInviteCode,
+        waiting: ref.watch(
+          waitingToSendProvider.select(
+            (w) => w.value?.contains(story.id) ?? false,
+          ),
+        ),
+        sending: cardSending(
+          transfer,
+          () => unawaited(ref.read(transferQueueProvider)?.retry(story.id)),
+        ),
+        onPhone: shelf?.onPhone.contains(story.id) ?? false,
+        keepOptions: library == null || shelf == null
+            ? null
+            : (story) => keepOptionsFor(shelf, story),
+        onPlay: playStory,
+        onOpen: openStory,
+        onMenuAction: onStoryMenu,
+        onCardExpanded: () =>
+            unawaited(Analytics.capture('story_card_expanded')),
+        onPreviewOpened: (via) {
+          _closeKeyboard();
+          unawaited(Analytics.capture('story_preview_opened', {'via': via}));
+        },
+      );
+    },
+  );
+
   final _controller = TextEditingController();
   Timer? _debounce;
 
@@ -183,6 +266,12 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
     return StorySearchView(
       grouped: grouped,
       people: grouped ? searchPeople(persons, query) : const [],
+      storyCounts: {
+        for (final person in persons)
+          person.id: (source.value ?? const <Story>[])
+              .where((story) => story.narratorIds.contains(person.id))
+              .length,
+      },
       onOpenPerson: (person) {
         _remember();
         // `go`, not push: pushing a tab's page over this full-screen one
@@ -213,31 +302,13 @@ class _StorySearchPageState extends ConsumerState<StorySearchPage> {
       controller: _controller,
       query: query,
       results: results,
-      narratorNames: names,
+      storyCard: (context, story) => _card(story, names),
       options: options,
       selection: selection,
       onSelectionChanged: (next) => setState(() => _selection = next),
-      isDemo: ref.watch(isDemoModeProvider),
-      playingStoryId: ref.watch(
-        audioPlayerControllerProvider.select(
-          (p) => p.isPlaying ? p.storyId : null,
-        ),
-      ),
-      loadingStoryId: ref.watch(
-        audioPlayerControllerProvider.select(
-          (p) => p.status == PlayerStatus.loading ? p.storyId : null,
-        ),
-      ),
       onChanged: _onChanged,
       onClear: _clear,
       onRetry: () => ref.invalidate(feed),
-      onOpen: (story) {
-        _remember();
-        unawaited(Analytics.capture('story_opened'));
-        unawaited(context.push(AppRoutes.storyDetail(story.id)));
-      },
-      onPlay: (story) =>
-          ref.read(audioPlayerControllerProvider.notifier).playStory(story),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_glass.dart';
 import 'package:flutter/material.dart';
 
 /// How a selected [AppChip] looks.
@@ -15,6 +16,10 @@ enum AppChipStyle {
   /// Topic tags (artboard Family `.tchip`): `sand` fill, `line` border,
   /// 40 high; the tap area stays 48.
   topic,
+
+  /// Search's filter row: [filter]'s selected look on a glass pill, 40 high
+  /// with a 48 tap area.
+  glass,
 }
 
 /// A filter/topic pill (Design System card): `line` border on `surface`.
@@ -41,16 +46,21 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final filter = style == AppChipStyle.filter;
+    final glass = style == AppChipStyle.glass;
+    final filter = style == AppChipStyle.filter || glass;
     final topic = style == AppChipStyle.topic;
+    final small = topic || glass;
+    final glassLook = glass && !AppGlass.isLite(context)
+        ? AppGlass.card(context)
+        : null;
     final filled = selected && filter;
     final background = !selected
-        ? (topic ? context.hk.sand : scheme.surface)
+        ? (topic ? context.hk.sand : glassLook?.fill ?? scheme.surface)
         : filled
         ? scheme.onSurface
         : scheme.primaryContainer;
     final borderColor = !selected
-        ? scheme.outlineVariant
+        ? glassLook?.border ?? scheme.outlineVariant
         : filled
         ? scheme.onSurface
         : scheme.primary;
@@ -69,10 +79,10 @@ class AppChip extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppDimens.radiusPill),
           child: _TapArea(
-            enabled: topic,
+            enabled: small,
             child: Container(
               constraints: BoxConstraints(
-                minHeight: topic
+                minHeight: small
                     ? AppDimens.topicChipHeight
                     : filter
                     ? AppDimens.chipHeight
@@ -108,7 +118,9 @@ class AppChip extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style:
-                            (filter || topic
+                            (glass
+                                    ? AppTextStyles.tag
+                                    : filter || topic
                                     ? AppTextStyles.chip
                                     : AppTextStyles.label)
                                 .copyWith(color: foreground),

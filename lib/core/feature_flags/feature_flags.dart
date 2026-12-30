@@ -37,8 +37,9 @@ abstract final class Flags {
   /// create the flag in PostHog and turn it on.
   static const reviewPrompt = 'review_prompt';
 
-  /// The interactive family tree (spec 05). On in dev and staging; the
-  /// owner turns it on in production from the PostHog dashboard.
+  /// The family map (specs 05 and 20). On for everyone; the owner can switch
+  /// it off from PostHog (kill switch) by setting the flag to false. The
+  /// switch reaches only people who allowed usage data.
   static const familyTreeGraph = 'family_tree_graph';
 
   /// Questions to ask, the question of the week and the prompt card

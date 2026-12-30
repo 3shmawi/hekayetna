@@ -10,8 +10,8 @@ final homeV2EnabledProvider = FutureProvider<bool>(
       : Future.value(true),
 );
 
-/// The tab the shell shows (0 stories, 1 record, 2 family), set by the
-/// shell so Home can save "last visit" when another tab opens.
+/// The tab the shell shows (0 stories, 1 record, 2 family, 3 settings), set
+/// by the shell so Home can save "last visit" when another tab opens.
 final currentTabProvider = NotifierProvider<CurrentTab, int>(CurrentTab.new);
 
 /// See [currentTabProvider].

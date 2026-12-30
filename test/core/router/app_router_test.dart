@@ -1,4 +1,5 @@
 import 'package:family_stories/core/router/app_router.dart';
+import 'package:family_stories/core/router/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,5 +22,24 @@ void main() {
     for (final name in names) {
       expect(name, matches(RegExp(r'^[a-z][a-z0-9_]*$')), reason: '');
     }
+  });
+
+  test('Settings and its pages are the fourth tab, under the tab bar', () {
+    final shell = appRouter.configuration.routes
+        .whereType<StatefulShellRoute>()
+        .single;
+    expect(shell.branches, hasLength(4));
+    final settings = shell.branches[3].routes.single as GoRoute;
+    expect(settings.path, AppRoutes.settings);
+    final pages = allRoutes(settings.routes);
+    expect(
+      [for (final page in pages) page.path],
+      ['storage', 'export', 'reminders'],
+    );
+    // None of them jumps over the bar to the root navigator.
+    expect(
+      [for (final page in pages) page.parentNavigatorKey],
+      [null, null, null],
+    );
   });
 }

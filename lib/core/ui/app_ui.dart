@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
+import 'package:family_stories/core/ui/app_glass.dart';
 import 'package:family_stories/core/ui/app_header.dart';
 import 'package:family_stories/core/ui/app_pressable.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ export 'package:family_stories/core/ui/app_glass.dart';
 export 'package:family_stories/core/ui/app_header.dart';
 export 'package:family_stories/core/ui/app_list.dart';
 export 'package:family_stories/core/ui/app_pressable.dart';
+export 'package:family_stories/core/ui/app_search_field.dart';
 export 'package:family_stories/core/ui/app_section_label.dart';
 export 'package:family_stories/core/ui/app_select.dart';
 export 'package:family_stories/core/ui/app_tab_bar.dart';
@@ -60,10 +62,23 @@ class AppScaffold extends StatelessWidget {
     this.bottom,
     this.background,
     this.liftBottomOverKeyboard = false,
+    this.titleWidget,
+    this.showBack = true,
+    this.brand = false,
     super.key,
   });
 
   final String? title;
+
+  /// Takes the title's place in the header (e.g. the search field).
+  final Widget? titleWidget;
+
+  /// Off when the page has its own way out (Search's Cancel). The system
+  /// back gesture and button still work.
+  final bool showBack;
+
+  /// Home's soft gradient behind the header and body, not plain sand.
+  final bool brand;
   final List<Widget> actions;
   final Widget? leading;
   final Widget body;
@@ -81,16 +96,22 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = this.background ?? context.hk.sand;
+    final background = brand
+        ? Colors.transparent
+        : this.background ?? context.hk.sand;
     final route = ModalRoute.of(context);
     // A page pushed on a stack gets the back button; a sheet or dialog that
     // hosts a scaffold does not.
     final pushed = route is PageRoute && route.canPop;
     final hasHeader =
-        title != null || leading != null || actions.isNotEmpty || pushed;
+        title != null ||
+        titleWidget != null ||
+        leading != null ||
+        actions.isNotEmpty ||
+        pushed;
     // One header on both platforms (Design System `.top`). The iOS edge
     // swipe comes from the page route, not from the bar.
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: background,
       // Keeps the body above the keyboard on both platforms. The Scaffold is
       // also the Material ancestor that text fields, list tiles and ink
@@ -100,8 +121,9 @@ class AppScaffold extends StatelessWidget {
         children: [
           if (hasHeader)
             AppHeader(
-              pushed: pushed,
+              pushed: pushed && showBack,
               title: title,
+              titleWidget: titleWidget,
               leading: leading,
               actions: actions,
               background: background,
@@ -123,6 +145,11 @@ class AppScaffold extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!brand) return scaffold;
+    return Material(
+      type: MaterialType.transparency,
+      child: BrandBackground(child: scaffold),
     );
   }
 }
@@ -188,6 +215,11 @@ class AppIconButton extends StatelessWidget {
 /// when it's taller than the screen allows. Drag it down or tap outside to
 /// close. Returns what the sheet pops with.
 ///
+/// The sheet is always a route on the root navigator, so it covers the tab
+/// bar and the mini player, and its content stays above the home indicator.
+/// Pop it with the sheet's own context (the one [builder] gets, or one below
+/// it), never the page's.
+///
 /// [handleInside] gives the sheet the artboard Family `.sheet` look: a solid
 /// `surface` (no blur), a 28 top radius, the scrim behind it and a 40x5
 /// `line` grab handle on the sheet itself. The default leaves the handle to
@@ -210,8 +242,8 @@ Future<T?> showAppSheet<T>(
         ? scheme.scrim.withValues(alpha: dark ? 0.6 : 0.4)
         : null,
     isScrollControlled: true,
-    // The artboard sheet covers the tab bar too.
-    useRootNavigator: handleInside,
+    // Above the floating tab bar and mini player, never under them.
+    useRootNavigator: true,
     useSafeArea: true,
     showDragHandle: !handleInside,
     backgroundColor: Colors.transparent,
@@ -240,7 +272,9 @@ Future<T?> showAppSheet<T>(
                       borderRadius: BorderRadius.circular(AppDimens.radiusPill),
                     ),
                   ),
-                  Flexible(child: builder(sheetContext)),
+                  Flexible(
+                    child: SafeArea(top: false, child: builder(sheetContext)),
+                  ),
                 ],
               ),
             )
@@ -254,7 +288,7 @@ Future<T?> showAppSheet<T>(
                 color: scheme.surface.withValues(
                   alpha: AppDimens.sheetGlassOpacity,
                 ),
-                child: builder(sheetContext),
+                child: SafeArea(top: false, child: builder(sheetContext)),
               ),
             ),
     ),

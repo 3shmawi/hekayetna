@@ -52,8 +52,8 @@ final rootNavigatorKey = GlobalKey<NavigatorState>();
 final appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: AppRoutes.stories,
-  // Root navigator only. Tabs added later (StatefulShellBranch) need their
-  // own `observers: Analytics.navigatorObservers` to be tracked.
+  // Root navigator only. A tab (StatefulShellBranch) needs its own
+  // `observers` to be tracked, as Settings has.
   observers: [
     ...Monitoring.navigatorObservers,
     ...Analytics.navigatorObservers,
@@ -181,6 +181,60 @@ final appRouter = GoRouter(
             ),
           ],
         ),
+        StatefulShellBranch(
+          // Settings was tracked by the root navigator before it became a
+          // tab; new instances, as an observer serves one navigator.
+          observers: [
+            ...Monitoring.navigatorObservers,
+            ...Analytics.navigatorObservers,
+          ],
+          routes: [
+            GoRoute(
+              path: AppRoutes.settings,
+              name: 'settings',
+              builder: (context, state) => const SettingsPage(),
+              routes: [
+                GoRoute(
+                  path: 'storage',
+                  name: 'settings_storage',
+                  // Only while stories are on the phone (flag `audio_cache`).
+                  redirect: (context, state) =>
+                      ProviderScope.containerOf(
+                            context,
+                          ).read(audioLibraryProvider) ==
+                          null
+                      ? AppRoutes.settings
+                      : null,
+                  builder: (context, state) => const StoragePage(),
+                ),
+                GoRoute(
+                  path: 'export',
+                  name: 'settings_export',
+                  // Only with the `export_archive` flag (spec 18).
+                  redirect: (context, state) async =>
+                      await ProviderScope.containerOf(
+                        context,
+                      ).read(exportArchiveEnabledProvider.future)
+                      ? null
+                      : AppRoutes.settings,
+                  builder: (context, state) => const ExportPage(),
+                ),
+                GoRoute(
+                  path: 'reminders',
+                  name: 'settings_reminders',
+                  // Only with the `memories` flag (spec 15).
+                  redirect: (context, state) async =>
+                      await ProviderScope.containerOf(
+                        context,
+                      ).read(memoriesEnabledProvider.future)
+                      ? null
+                      : AppRoutes.settings,
+                  builder: (context, state) => const RemindersPage(),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     ),
     // "Paste your invite" (spec 16); only with the `join_links` flag.
@@ -259,48 +313,6 @@ final appRouter = GoRouter(
       ),
     ),
     GoRoute(
-      path: AppRoutes.settings,
-      name: 'settings',
-      builder: (context, state) => const SettingsPage(),
-      routes: [
-        GoRoute(
-          path: 'storage',
-          name: 'settings_storage',
-          // Only while stories are kept on the phone (flag `audio_cache`).
-          redirect: (context, state) =>
-              ProviderScope.containerOf(context).read(audioLibraryProvider) ==
-                  null
-              ? AppRoutes.settings
-              : null,
-          builder: (context, state) => const StoragePage(),
-        ),
-        GoRoute(
-          path: 'export',
-          name: 'settings_export',
-          // Only with the `export_archive` flag (spec 18).
-          redirect: (context, state) async =>
-              await ProviderScope.containerOf(
-                context,
-              ).read(exportArchiveEnabledProvider.future)
-              ? null
-              : AppRoutes.settings,
-          builder: (context, state) => const ExportPage(),
-        ),
-        GoRoute(
-          path: 'reminders',
-          name: 'settings_reminders',
-          // Only with the `memories` flag (spec 15).
-          redirect: (context, state) async =>
-              await ProviderScope.containerOf(
-                context,
-              ).read(memoriesEnabledProvider.future)
-              ? null
-              : AppRoutes.settings,
-          builder: (context, state) => const RemindersPage(),
-        ),
-      ],
-    ),
-    GoRoute(
       path: AppRoutes.signIn,
       name: 'sign_in',
       builder: (context, state) => SignInPage(
@@ -326,11 +338,13 @@ final appRouter = GoRouter(
   errorBuilder: (context, state) => const NotFoundPage(),
 );
 
-/// The three main tabs: stories, record, family. A mini player sits above
+/// The main tabs: stories, record, family and settings. The old bar shows
+/// the first three; on Settings it highlights none. A mini player sits above
 /// the tab bar while a story plays and its page is not the one on screen.
 /// With the `home_v2` flag on the bar is the floating glass capsule with the
-/// round Record button (spec 11) and the mini player is a glass capsule
-/// above it, hidden while the playing story's card is on Home's screen.
+/// round Record button (spec 11) and the mini player is a full-width glass
+/// capsule above it, hidden while the playing story's card is on Home's
+/// screen, and on Record unless something is playing.
 class HomeShell extends ConsumerWidget {
   const HomeShell({required this.shell, this.location = '', super.key});
 
@@ -387,7 +401,12 @@ class HomeShell extends ConsumerWidget {
       if (context.mounted) ref.read(currentTabProvider.notifier).set(index);
     });
     final cardVisible = ref.watch(playingCardVisibleProvider);
-    final mini = showMini && storyId != null && !(index == 0 && cardVisible);
+    // On Record a paused player only takes room from the record button.
+    final mini =
+        showMini &&
+        storyId != null &&
+        !(index == 0 && cardVisible) &&
+        !(index == 1 && !player.isPlaying);
     return Scaffold(
       extendBody: true,
       body: shell,
@@ -398,8 +417,9 @@ class HomeShell extends ConsumerWidget {
             Padding(
               padding: EdgeInsetsDirectional.only(
                 start: AppDimens.floatingBarSide,
-                end: AppDimens.floatingBarEndInset,
-                bottom: AppDimens.sm,
+                end: AppDimens.floatingBarSide,
+                // Clear of the Record button's ring.
+                bottom: AppDimens.md,
               ),
               child: MiniPlayer(
                 glass: true,
@@ -417,6 +437,7 @@ class HomeShell extends ConsumerWidget {
             selected: switch (index) {
               0 => FloatingTab.stories,
               2 => FloatingTab.family,
+              3 => FloatingTab.settings,
               _ => null,
             },
             onTab: (tab) => switch (tab) {
@@ -428,8 +449,9 @@ class HomeShell extends ConsumerWidget {
                 2,
                 initialLocation: index == 2,
               ),
-              FloatingTab.settings => unawaited(
-                context.push(AppRoutes.settings),
+              FloatingTab.settings => shell.goBranch(
+                3,
+                initialLocation: index == 3,
               ),
             },
             onRecord: () => shell.goBranch(1, initialLocation: index == 1),

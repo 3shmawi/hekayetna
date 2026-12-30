@@ -94,13 +94,13 @@ void main() {
       }
     });
 
-    test('siblings are at least 140 px apart', () {
+    test('siblings are at least 116 px apart', () {
       final l = layoutFamily(g);
       final xs = [
         for (final k in ['k1', 'k2', 'k3']) l.nodes[k]!.center.dx,
       ]..sort();
-      expect(xs[1] - xs[0], greaterThanOrEqualTo(140));
-      expect(xs[2] - xs[1], greaterThanOrEqualTo(140));
+      expect(xs[1] - xs[0], greaterThanOrEqualTo(116));
+      expect(xs[2] - xs[1], greaterThanOrEqualTo(116));
     });
 
     test('knot drops through the gap between the labels, bus in the band', () {
@@ -117,12 +117,11 @@ void main() {
       expect(busY, lessThan(l.nodes['k1']!.center.dy - TreeMetrics.radius));
     });
 
-    test('there is a couple rope, a drop and a pill per child', () {
+    test('there is a couple rope and a drop per child, and no pills', () {
       final l = layoutFamily(g);
       expect(l.ropes.where((r) => r.kind == RopeKind.couple), hasLength(1));
       expect(l.ropes.where((r) => r.kind == RopeKind.drop), hasLength(3));
-      expect(l.pills.where((p) => p.kind == PillKind.child), hasLength(3));
-      expect(l.pills.where((p) => p.kind == PillKind.couple), hasLength(1));
+      expect(l.pills, isEmpty);
     });
   });
 
@@ -136,7 +135,7 @@ void main() {
     final p = l.nodes['p']!;
     final start = l.ropes.firstWhere((r) => r.kind == RopeKind.trunk);
     expect(start.points.first, Offset(p.center.dx, p.label.bottom));
-    expect(l.pills.where((q) => q.kind == PillKind.couple), isEmpty);
+    expect(l.pills, isEmpty);
   });
 
   test('remarriage: one person with two spouses, children under each knot', () {
@@ -160,7 +159,7 @@ void main() {
     expect(l.nodes['k1']!.center.dy, greaterThan(l.nodes['b']!.center.dy));
     expect(
       (l.nodes['k1']!.center.dx - l.nodes['k2']!.center.dx).abs(),
-      greaterThanOrEqualTo(140),
+      greaterThanOrEqualTo(116),
     );
   });
 

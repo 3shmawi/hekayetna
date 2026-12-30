@@ -28,8 +28,50 @@ class _Playing extends AudioPlayerController {
   );
 }
 
-GoRouter _router() => GoRouter(
-  initialLocation: '/stories',
+class _Paused extends AudioPlayerController {
+  @override
+  PlayerState build() => const PlayerState(
+    storyId: 's1',
+    title: 'The first Om Ali',
+    status: PlayerStatus.paused,
+    duration: Duration(seconds: 154),
+    position: Duration(seconds: 62),
+  );
+}
+
+/// Counts taps on the button at the bottom of the test sheet.
+int _sheetTaps = 0;
+
+/// A tab page with a button that opens a sheet from inside the tab's own
+/// navigator, as screens do.
+class _SheetHost extends StatelessWidget {
+  const _SheetHost();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('tab stories'),
+        TextButton(
+          key: const Key('open_sheet'),
+          onPressed: () => showAppSheet<void>(
+            context,
+            builder: (sheet) => TextButton(
+              key: const Key('sheet_bottom_button'),
+              onPressed: () => _sheetTaps++,
+              child: const Text('bottom of the sheet'),
+            ),
+          ),
+          child: const Text('open'),
+        ),
+      ],
+    ),
+  );
+}
+
+GoRouter _router(String location) => GoRouter(
+  initialLocation: location,
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) =>
@@ -37,10 +79,7 @@ GoRouter _router() => GoRouter(
       branches: [
         StatefulShellBranch(
           routes: [
-            GoRoute(
-              path: '/stories',
-              builder: (_, _) => const Center(child: Text('tab stories')),
-            ),
+            GoRoute(path: '/stories', builder: (_, _) => const _SheetHost()),
           ],
         ),
         StatefulShellBranch(
@@ -59,11 +98,33 @@ GoRouter _router() => GoRouter(
             ),
           ],
         ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/settings',
+              builder: (context, _) => AppScaffold(
+                title: 'Settings header',
+                body: Center(
+                  child: TextButton(
+                    key: const Key('open_storage'),
+                    onPressed: () => context.push('/settings/storage'),
+                    child: const Text('tab settings'),
+                  ),
+                ),
+              ),
+              routes: [
+                GoRoute(
+                  path: 'storage',
+                  builder: (_, _) => const AppScaffold(
+                    title: 'Storage header',
+                    body: Center(child: Text('storage page')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
-    ),
-    GoRoute(
-      path: '/settings',
-      builder: (_, _) => const Scaffold(body: Text('settings page')),
     ),
   ],
 );
@@ -73,10 +134,15 @@ void main() {
     WidgetTester tester, {
     required bool flag,
     bool playing = false,
+    bool paused = false,
+    double homeIndicator = 0,
+    String location = '/stories',
   }) async {
     tester.view
       ..physicalSize = const Size(375, 812) * 2
-      ..devicePixelRatio = 2;
+      ..devicePixelRatio = 2
+      ..padding = FakeViewPadding(bottom: homeIndicator * 2)
+      ..viewPadding = FakeViewPadding(bottom: homeIndicator * 2);
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -85,6 +151,7 @@ void main() {
         homeV2EnabledProvider.overrideWith((_) async => flag),
         lastVisitStoreProvider.overrideWith((_) => LastVisitStore(prefs)),
         if (playing) audioPlayerControllerProvider.overrideWith(_Playing.new),
+        if (paused) audioPlayerControllerProvider.overrideWith(_Paused.new),
       ],
     );
     addTearDown(container.dispose);
@@ -97,7 +164,7 @@ void main() {
             theme: AppTheme.light,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: _router(),
+            routerConfig: _router(location),
             // The Record ring loops; Reduce Motion lets pumpAndSettle end.
             builder: (context, child) => withReducedMotion(child!),
           ),
@@ -132,10 +199,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('tab record'), findsOneWidget);
     expect(container.read(currentTabProvider), 1);
+  });
 
+  FloatingTab? selected(WidgetTester tester) =>
+      tester.widget<AppFloatingTabBar>(find.byType(AppFloatingTabBar)).selected;
+
+  testWidgets('Settings is a tab: bar stays, no back button, and back to '
+      'Stories', (tester) async {
+    final container = await pump(tester, flag: true);
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('settings page'), findsOneWidget);
+
+    expect(find.text('tab settings'), findsOneWidget);
+    expect(find.byType(AppFloatingTabBar), findsOneWidget);
+    expect(selected(tester), FloatingTab.settings);
+    expect(find.byTooltip('Back'), findsNothing);
+    expect(container.read(currentTabProvider), 3);
+
+    await tester.tap(find.text('Stories'));
+    await tester.pumpAndSettle();
+    expect(find.text('tab stories'), findsOneWidget);
+    expect(container.read(currentTabProvider), 0);
+  });
+
+  testWidgets('Storage keeps the bar; back and the tab return to Settings', (
+    tester,
+  ) async {
+    await pump(tester, flag: true, location: '/settings');
+    for (final leave in [
+      () => tester.tap(find.byTooltip('Back')),
+      () => tester.tap(find.text('Settings')),
+    ]) {
+      await tester.tap(find.byKey(const Key('open_storage')));
+      await tester.pumpAndSettle();
+      expect(find.text('storage page'), findsOneWidget);
+      expect(find.byType(AppFloatingTabBar), findsOneWidget);
+      expect(selected(tester), FloatingTab.settings);
+      expect(find.byTooltip('Back'), findsOneWidget);
+
+      await leave();
+      await tester.pumpAndSettle();
+      expect(find.text('storage page'), findsNothing);
+      expect(find.text('tab settings'), findsOneWidget);
+    }
+  });
+
+  testWidgets('flag off: on Settings the old bar highlights nothing', (
+    tester,
+  ) async {
+    await pump(tester, flag: false, location: '/settings');
+    expect(find.byType(AppTabBar), findsOneWidget);
+    expect(find.text('tab settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Stories'));
+    await tester.pumpAndSettle();
+    expect(find.text('tab stories'), findsOneWidget);
+  });
+
+  testWidgets('a sheet opened from a tab lies over the bar, not under it', (
+    tester,
+  ) async {
+    _sheetTaps = 0;
+    await pump(tester, flag: true, homeIndicator: 34);
+    final bar = tester.getRect(find.byType(AppFloatingTabBar));
+    await tester.tap(find.byKey(const Key('open_sheet')));
+    await tester.pumpAndSettle();
+
+    final button = find.byKey(const Key('sheet_bottom_button'));
+    final context = tester.element(button);
+    expect(Navigator.of(context), Navigator.of(context, rootNavigator: true));
+    // It sits where the bar is, and the tap reaches it.
+    expect(tester.getRect(button).bottom, greaterThan(bar.top));
+    expect(button.hitTestable(), findsOneWidget);
+    // Above the home indicator.
+    expect(tester.getRect(button).bottom, lessThanOrEqualTo(812 - 34));
+    await tester.tap(button);
+    expect(_sheetTaps, 1);
+  });
+
+  testWidgets('the mini player takes the full width', (tester) async {
+    await pump(tester, flag: true, playing: true);
+    final rect = tester.getRect(find.byType(MiniPlayer));
+    expect(rect.left, moreOrLessEquals(AppDimens.floatingBarSide));
+    expect(rect.width, moreOrLessEquals(375 - 2 * AppDimens.floatingBarSide));
+  });
+
+  testWidgets('on Record a paused mini player is hidden', (tester) async {
+    await pump(tester, flag: true, paused: true);
+    expect(find.byType(MiniPlayer), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(l10nEn.recordAStory));
+    await tester.pumpAndSettle();
+    expect(find.byType(MiniPlayer), findsNothing);
+  });
+
+  testWidgets('on Record a playing mini player stays', (tester) async {
+    await pump(tester, flag: true, playing: true);
+    await tester.tap(find.bySemanticsLabel(l10nEn.recordAStory));
+    await tester.pumpAndSettle();
+    expect(find.byType(MiniPlayer), findsOneWidget);
   });
 
   testWidgets('the mini player hides while the playing card is on Home', (

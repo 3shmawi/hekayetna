@@ -78,6 +78,14 @@ abstract final class AppTextStyles {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
+  /// The Record screen's timer: 600 56/64.
+  static TextStyle get recordTimer => TextStyle(
+    fontSize: 56.sp,
+    fontWeight: FontWeight.w600,
+    height: 64 / 56,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
   /// The playback speed pill (`.hk-speed`): 600 14/20 in the design, 15 here
   /// (nothing below 15sp, see above).
   static TextStyle get speed =>
@@ -91,9 +99,8 @@ abstract final class AppTextStyles {
   static TextStyle get countBadge =>
       TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700);
 
-  // Family tree (artboard Family). The tree is drawn art, zoomed by the
-  // user, so its labels follow the artboard sizes (the named exceptions to
-  // the 15sp floor are the 13 and 14 pt pills and legend).
+  // Family map (spec 20). The map is drawn art, zoomed by the user, so its
+  // labels follow the design's sizes (named exceptions to the 15sp floor).
 
   /// `.node .ph`: the initial inside a node, 700 24/24.
   static TextStyle get nodeInitial => TextStyle(
@@ -104,21 +111,17 @@ abstract final class AppTextStyles {
     height: 1,
   );
 
-  /// `.node .nm`: a node's name, 600 15/20.
+  /// A node's name: 600 14/20.
   static TextStyle get nodeName =>
-      TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600, height: 20 / 15);
+      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, height: 20 / 14);
 
-  /// `.node .rl`: a node's relation, 400 15/20.
+  /// A node's relation: 400 12/16.
   static TextStyle get nodeRelation =>
-      TextStyle(fontSize: 15.sp, height: 20 / 15);
+      TextStyle(fontSize: 12.sp, height: 16 / 12);
 
-  /// `.pill`: the label on a rope, 600 14/23.
+  /// The "not confirmed" label on a dashed rope: 600 12/16.
   static TextStyle get ropePill =>
-      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, height: 23 / 14);
-
-  /// `.zoom`: the zoom percentage chip, 600 14/30.
-  static TextStyle get zoomChip =>
-      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, height: 30 / 14);
+      TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, height: 16 / 12);
 
   /// `.legend`: 500 13/18.
   static TextStyle get treeLegend =>
@@ -156,6 +159,10 @@ abstract final class AppTextStyles {
   /// The app name (display font only here): 700 20, 26 en / 36 ar.
   static TextStyle appName({required bool arabic}) =>
       _brand(arabic, 20, 26, 36);
+
+  /// The Family tab's title (display font, spec 20): 700 24, 30 / 42.
+  static TextStyle tabTitle({required bool arabic}) =>
+      _brand(arabic, 24, 30, 42);
 
   /// Home section titles (display font only here): 700 18, 24 / 34.
   static TextStyle sectionTitle({required bool arabic}) =>
@@ -197,6 +204,18 @@ abstract final class AppTextStyles {
   /// Home body copy (the empty state's sentence): 400 14, 20 / 24.
   static TextStyle homeBody({required bool arabic}) =>
       _plain(arabic, 14, FontWeight.w400, 20, 24);
+
+  /// Typed text in the search field: 400 16.
+  static TextStyle searchInput({required bool arabic}) =>
+      _plain(arabic, 16, FontWeight.w400, 22, 26);
+
+  /// Search's "Cancel": 600 14.
+  static TextStyle searchCancel({required bool arabic}) =>
+      _plain(arabic, 14, FontWeight.w600, 20, 24);
+
+  /// A person's name in Search's people card: 500 16.
+  static TextStyle personName({required bool arabic}) =>
+      _plain(arabic, 16, FontWeight.w500, 22, 26);
 
   /// The empty state's steps: 400 15, 20 / 24.
   static TextStyle homeStep({required bool arabic}) =>

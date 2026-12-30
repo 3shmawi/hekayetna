@@ -111,6 +111,7 @@ class FeedFilterRow extends StatelessWidget {
     required this.selection,
     required this.onChanged,
     this.includeNarrators = true,
+    this.chipStyle = AppChipStyle.filter,
     super.key,
   });
 
@@ -122,6 +123,9 @@ class FeedFilterRow extends StatelessWidget {
   /// decades.
   final bool includeNarrators;
 
+  /// [AppChipStyle.filter] on the feed, [AppChipStyle.glass] on Search.
+  final AppChipStyle chipStyle;
+
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
@@ -130,7 +134,7 @@ class FeedFilterRow extends StatelessWidget {
         label: s.feedFilterAll,
         selected: selection.isAll,
         onTap: () => onChanged(const FeedSelection()),
-        style: AppChipStyle.filter,
+        style: chipStyle,
       ),
       if (includeNarrators)
         for (final p in options.narrators)
@@ -138,21 +142,21 @@ class FeedFilterRow extends StatelessWidget {
             label: p.fullName,
             selected: selection.narratorId == p.id,
             onTap: () => onChanged(selection.toggleNarrator(p.id)),
-            style: AppChipStyle.filter,
+            style: chipStyle,
           ),
       for (final t in options.topics)
         AppChip(
           label: topicLabel(s, t),
           selected: selection.topic == t,
           onTap: () => onChanged(selection.toggleTopic(t)),
-          style: AppChipStyle.filter,
+          style: chipStyle,
         ),
       for (final d in options.decades)
         AppChip(
           label: s.feedDecade('$d'),
           selected: selection.decade == d,
           onTap: () => onChanged(selection.toggleDecade(d)),
-          style: AppChipStyle.filter,
+          style: chipStyle,
         ),
     ];
     return Semantics(
@@ -160,7 +164,9 @@ class FeedFilterRow extends StatelessWidget {
       label: s.feedFiltersLabel,
       child: SizedBox(
         // `.filters`: 44px chips, 8px apart, 16px of space below.
-        height: AppDimens.chipHeight + AppDimens.lg,
+        height: chipStyle == AppChipStyle.glass
+            ? AppDimens.targetMin + AppDimens.md
+            : AppDimens.chipHeight + AppDimens.lg,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: AppDimens.lg),
