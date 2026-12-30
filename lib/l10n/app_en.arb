@@ -535,14 +535,6 @@
   "personAddRelative": "Add a relative",
   "personPhotos": "Photos",
   "inviteTitle": "Invite family",
-  "inviteScanHint": "At the dinner table? Let them scan this with their camera. They'll join {family} after signing in.",
-  "@inviteScanHint": {
-    "placeholders": {
-      "family": {
-        "type": "String"
-      }
-    }
-  },
   "inviteSendWhatsApp": "Send on WhatsApp",
   "inviteShareOther": "Share another way",
   "inviteCopy": "Copy",
@@ -1051,9 +1043,12 @@
   "invitePasteSaved": "Invite saved. Sign in or create your account and you'll join your family next.",
   "inviteSave": "Save invite",
   "inviteContinue": "Continue",
-  "inviteSendHint": "Send this to your family. They'll join {family} after signing in.",
-  "@inviteSendHint": {"placeholders": {"family": {"type": "String"}}},
-  "inviteLinkLabel": "Invite link",
+  "inviteHeading": "Send this to your family",
+  "inviteJoinHint": "They join the {family} after signing in.",
+  "@inviteJoinHint": {"placeholders": {"family": {"type": "String"}}},
+  "inviteNoCode": "This family has no invite code yet. Try again in a moment.",
+  "inviteNoFamily": "Start or join a family first, then invite your people.",
+  "joinPasteAnother": "Paste another invite",
   "inviteCopyLink": "Copy link",
   "inviteCopyInvite": "Copy invitation",
   "inviteLinkCopied": "Link copied",

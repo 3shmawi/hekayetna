@@ -14,8 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-/// Invite family: a QR code for the table, WhatsApp, the share sheet and a
-/// short code to copy. The owner can change the code.
+/// Invite family (spec 21): WhatsApp, copy, a QR code for the table, the
+/// short code to copy and the share sheet. The owner can change the code.
 class InvitePage extends ConsumerStatefulWidget {
   const InvitePage({
     required this.familyName,
@@ -24,7 +24,6 @@ class InvitePage extends ConsumerStatefulWidget {
     required this.onRotate,
     this.webHost,
     this.from = 'unknown',
-    this.joinLinks = false,
     super.key,
   });
 
@@ -38,9 +37,6 @@ class InvitePage extends ConsumerStatefulWidget {
   /// The configured website host, if any. Empty until the domain is verified,
   /// then links use `https://<host>/j/<code>` ([InviteLinks]).
   final String? webHost;
-
-  /// Flag `join_links`: the link card layout and messages of spec 16.
-  final bool joinLinks;
 
   /// Where the page was opened from, for analytics.
   final String from;
@@ -57,9 +53,6 @@ class _InvitePageState extends ConsumerState<InvitePage> {
   void initState() {
     super.initState();
     unawaited(Analytics.capture('invite_opened', {'from': widget.from}));
-    if (!widget.joinLinks) {
-      unawaited(Analytics.capture('invite_shared', {'via': 'qr_shown'}));
-    }
   }
 
   /// The link in the QR code and the messages. A verified web link wins
@@ -71,7 +64,6 @@ class _InvitePageState extends ConsumerState<InvitePage> {
 
   String _message(BuildContext context) {
     final l10n = context.l10n;
-    if (!widget.joinLinks) return l10n.inviteMessage(link, _code.display);
     final web = _webLink;
     // Without a website the app's own link can't be tapped in a chat, so
     // the message carries the code and says what to do with it.
@@ -80,11 +72,8 @@ class _InvitePageState extends ConsumerState<InvitePage> {
         : l10n.inviteMessageLink(web);
   }
 
-  void _shared(String via) {
-    if (widget.joinLinks) {
+  void _shared(String via) =>
       unawaited(Analytics.capture('invite_link_shared', {'via': via}));
-    }
-  }
 
   Widget _qr(BuildContext context) => Center(
     // A white tile with dark modules even in dark mode: scanners need the
@@ -112,119 +101,135 @@ class _InvitePageState extends ConsumerState<InvitePage> {
     ),
   );
 
-  /// Spec 16: the link (or code) card, WhatsApp, copy, QR, the small code.
-  List<Widget> _sheet(BuildContext context) {
+  Widget _copyAndQr(BuildContext context) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
     final actions = ref.read(inviteActionsProvider);
     final say = appMessenger(context);
     final web = _webLink;
-    return [
-      Text(
-        l10n.inviteSendHint(widget.familyName),
-        style: AppTextStyles.body.copyWith(color: scheme.onSurface),
+    final copyLabel = web == null ? l10n.inviteCopyInvite : l10n.inviteCopyLink;
+    final copy = AppButton.secondary(
+      key: const Key('invite_copy_link'),
+      wrap: true,
+      horizontalPadding: AppDimens.md,
+      label: copyLabel,
+      onPressed: () {
+        unawaited(actions.copy(web ?? _message(context)));
+        _shared('copy');
+        say(web == null ? l10n.inviteInviteCopied : l10n.inviteLinkCopied);
+      },
+    );
+    final qr = AppButton.secondary(
+      key: const Key('invite_show_qr'),
+      wrap: true,
+      horizontalPadding: AppDimens.md,
+      label: _showQr ? l10n.inviteHideQr : l10n.inviteShowQr,
+      onPressed: () {
+        if (!_showQr) _shared('qr');
+        setState(() => _showQr = !_showQr);
+      },
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Side by side only while both labels fit on one line. Both QR
+        // labels are measured, so showing the code never moves the buttons.
+        final scaler = MediaQuery.textScalerOf(context);
+        final room =
+            (constraints.maxWidth - AppDimens.sm) / 2 - AppDimens.md * 2 - 2;
+        final style = DefaultTextStyle.of(
+          context,
+        ).style.merge(AppTextStyles.label);
+        bool fits(String label) {
+          final painter = TextPainter(
+            text: TextSpan(text: label, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width <= room;
+        }
+
+        final stack =
+            scaler.scale(10) > 12 ||
+            ![copyLabel, l10n.inviteShowQr, l10n.inviteHideQr].every(fits);
+        return stack
+            ? Column(
+                children: [
+                  copy,
+                  SizedBox(height: AppDimens.sm),
+                  qr,
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: copy),
+                  SizedBox(width: AppDimens.sm),
+                  Expanded(child: qr),
+                ],
+              );
+      },
+    );
+  }
+
+  /// The code, large, with its own Copy.
+  Widget _codeCard(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final say = appMessenger(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: dark
+            ? scheme.onSurface.withValues(alpha: 0.06)
+            : scheme.primary.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(AppDimens.radiusMd),
       ),
-      SizedBox(height: AppDimens.lg),
-      AppCard(
-        child: Padding(
-          padding: EdgeInsets.all(AppDimens.lg),
-          child: Semantics(
-            label: web == null ? l10n.inviteCodeLabel : l10n.inviteLinkLabel,
-            child: Text(
-              web == null ? _code.display : web.substring('https://'.length),
-              key: const Key('invite_card'),
-              textAlign: TextAlign.center,
-              textDirection: TextDirection.ltr,
-              style: AppTextStyles.title.copyWith(
-                color: scheme.onSurface,
-                letterSpacing: web == null ? 2 : null,
-              ),
-            ),
-          ),
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppDimens.lg,
+          AppDimens.xs,
+          AppDimens.xs,
+          AppDimens.xs,
         ),
-      ),
-      SizedBox(height: AppDimens.lg),
-      AppButton.primary(
-        key: const Key('invite_whatsapp'),
-        wrap: true,
-        label: l10n.inviteSendWhatsApp,
-        onPressed: () async {
-          _shared('whatsapp');
-          var opened = false;
-          try {
-            opened = await actions.openWhatsApp(_message(context));
-          } on Exception {
-            opened = false;
-          }
-          // No browser or WhatsApp: the share sheet still works.
-          if (!opened && context.mounted) {
-            await actions.share(_message(context));
-          }
-        },
-      ),
-      SizedBox(height: AppDimens.sm),
-      AppButton.secondary(
-        key: const Key('invite_copy_link'),
-        wrap: true,
-        label: web == null ? l10n.inviteCopyInvite : l10n.inviteCopyLink,
-        onPressed: () {
-          unawaited(actions.copy(web ?? _message(context)));
-          _shared('copy');
-          say(web == null ? l10n.inviteInviteCopied : l10n.inviteLinkCopied);
-        },
-      ),
-      SizedBox(height: AppDimens.sm),
-      AppButton.secondary(
-        key: const Key('invite_show_qr'),
-        wrap: true,
-        label: _showQr ? l10n.inviteHideQr : l10n.inviteShowQr,
-        onPressed: () {
-          if (!_showQr) _shared('qr');
-          setState(() => _showQr = !_showQr);
-        },
-      ),
-      if (_showQr) ...[SizedBox(height: AppDimens.lg), _qr(context)],
-      SizedBox(height: AppDimens.sm),
-      AppButton.text(
-        key: const Key('invite_share_other'),
-        expand: true,
-        wrap: true,
-        label: l10n.inviteShareOther,
-        onPressed: () {
-          unawaited(actions.share(_message(context)));
-          unawaited(Analytics.capture('invite_shared', {'via': 'share'}));
-        },
-      ),
-      if (web != null)
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppDimens.sm,
+        child: Row(
           children: [
-            Text(
-              '${l10n.inviteCodeLabel}: \u2066${_code.display}\u2069',
-              style: AppTextStyles.caption.copyWith(
-                color: scheme.onSurfaceVariant,
+            Expanded(
+              // Read out letter by letter, so none is guessed at.
+              child: Semantics(
+                label:
+                    '${l10n.inviteCodeLabel}: '
+                    '${_code.value.split('').join(' ')}',
+                excludeSemantics: true,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    _code.display,
+                    key: const Key('invite_code'),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1,
+                    style: AppTextStyles.inviteCode.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
               ),
             ),
+            SizedBox(width: AppDimens.sm),
             AppButton.text(
               key: const Key('invite_copy_code'),
               label: l10n.inviteCopy,
               onPressed: () {
-                unawaited(actions.copy(_code.value));
+                unawaited(ref.read(inviteActionsProvider).copy(_code.value));
                 _shared('copy');
                 say(l10n.inviteCodeCopied);
               },
             ),
           ],
         ),
-      SizedBox(height: AppDimens.lg),
-      Text(
-        l10n.inviteFooter,
-        style: AppTextStyles.caption.copyWith(color: scheme.onSurfaceVariant),
-        textAlign: TextAlign.center,
       ),
-    ];
+    );
   }
 
   Future<void> _rotate() async {
@@ -265,8 +270,9 @@ class _InvitePageState extends ConsumerState<InvitePage> {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final actions = ref.read(inviteActionsProvider);
-    final say = appMessenger(context);
+    final soft = scheme.onSurfaceVariant;
     return AppScaffold(
+      brand: true,
       title: l10n.inviteTitle,
       actions: [
         if (widget.isOwner)
@@ -276,77 +282,70 @@ class _InvitePageState extends ConsumerState<InvitePage> {
             items: [AppMenuItem(value: 0, label: l10n.inviteChangeCode)],
           ),
       ],
-      body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.all(AppDimens.lg),
-          children: widget.joinLinks
-              ? _sheet(context)
-              : [
-                  Text(
-                    l10n.inviteScanHint(widget.familyName),
-                    style: AppTextStyles.body.copyWith(color: scheme.onSurface),
-                  ),
-                  SizedBox(height: AppDimens.lg),
-                  _qr(context),
-                  SizedBox(height: AppDimens.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Semantics(
-                        label: l10n.inviteCodeLabel,
-                        child: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Text(
-                            _code.display,
-                            style: AppTextStyles.title.copyWith(
-                              letterSpacing: 2,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: AppDimens.md),
-                      AppButton.text(
-                        onPressed: () {
-                          unawaited(actions.copy(_code.value));
-                          unawaited(
-                            Analytics.capture('invite_shared', {'via': 'copy'}),
-                          );
-                          say(l10n.inviteCodeCopied);
-                        },
-                        label: l10n.inviteCopy,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: AppDimens.lg),
-                  AppButton.primary(
-                    onPressed: () {
-                      unawaited(actions.openWhatsApp(_message(context)));
-                      unawaited(
-                        Analytics.capture('invite_shared', {'via': 'whatsapp'}),
-                      );
-                    },
-                    label: l10n.inviteSendWhatsApp,
-                  ),
-                  SizedBox(height: AppDimens.sm),
-                  AppButton.secondary(
-                    onPressed: () {
-                      unawaited(actions.share(_message(context)));
-                      unawaited(
-                        Analytics.capture('invite_shared', {'via': 'share'}),
-                      );
-                    },
-                    label: l10n.inviteShareOther,
-                  ),
-                  SizedBox(height: AppDimens.lg),
-                  Text(
-                    l10n.inviteFooter,
-                    style: AppTextStyles.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+      body: ListView(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppDimens.lg,
+          AppDimens.sm,
+          AppDimens.lg,
+          AppDimens.xxl,
         ),
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.inviteHeading,
+              style: AppTextStyles.title.copyWith(color: scheme.onSurface),
+            ),
+          ),
+          SizedBox(height: AppDimens.xs),
+          Text(
+            l10n.inviteJoinHint(widget.familyName),
+            style: AppTextStyles.caption.copyWith(color: soft),
+          ),
+          SizedBox(height: AppDimens.lg),
+          AppButton.primary(
+            key: const Key('invite_whatsapp'),
+            wrap: true,
+            label: l10n.inviteSendWhatsApp,
+            onPressed: () async {
+              _shared('whatsapp');
+              var opened = false;
+              try {
+                opened = await actions.openWhatsApp(_message(context));
+              } on Exception {
+                opened = false;
+              }
+              // No browser or WhatsApp: the share sheet still works.
+              if (!opened && context.mounted) {
+                await actions.share(_message(context));
+              }
+            },
+          ),
+          SizedBox(height: AppDimens.sm),
+          _copyAndQr(context),
+          if (_showQr) ...[SizedBox(height: AppDimens.lg), _qr(context)],
+          SizedBox(height: AppDimens.xl),
+          AppSectionLabel(l10n.inviteCodeLabel),
+          SizedBox(height: AppDimens.sm),
+          _codeCard(context),
+          SizedBox(height: AppDimens.sm),
+          AppButton.text(
+            key: const Key('invite_share_other'),
+            expand: true,
+            wrap: true,
+            label: l10n.inviteShareOther,
+            onPressed: () {
+              unawaited(actions.share(_message(context)));
+              unawaited(Analytics.capture('invite_shared', {'via': 'share'}));
+            },
+          ),
+          SizedBox(height: AppDimens.lg),
+          Text(
+            l10n.inviteFooter,
+            style: AppTextStyles.caption.copyWith(color: soft),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

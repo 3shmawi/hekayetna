@@ -52,7 +52,6 @@ Widget _page(_Actions actions, {String? host}) => ProviderScope(
     shortCode: const ShortInviteCode('7K4QM9X'),
     isOwner: false,
     onRotate: () async => null,
-    joinLinks: true,
     webHost: host,
   ),
 );
@@ -74,7 +73,9 @@ void main() {
         _page(actions, host: 'hekayetna.app'),
         locale: Locale(locale),
       );
-      expect(find.text('hekayetna.app/j/7K4QM9X'), findsOneWidget);
+      // The link travels in the message and the clipboard, not on screen.
+      expect(find.textContaining('hekayetna.app'), findsNothing);
+      expect(find.text('7K4-QM9X'), findsOneWidget);
       expect(find.byType(QrImageView), findsNothing);
       await t.expectAccessible();
 

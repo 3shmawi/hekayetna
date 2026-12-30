@@ -19,7 +19,7 @@ also a deep link.
 | `/join/<code>` | Confirm joining a family (7-character short code or old UUID code); signed-in only |
 | `/family/invite` | Invite page: code, QR, share (signed-in only) |
 | `/j/<code>` | The short form of `/join/<code>` in invite links (spec 16); same parsing and sign-in rules, works with the `join_links` flag off too |
-| `/join` | Paste or type an invite (flag `join_links`; signed-in only, opens Home while off). With a stored invite it opens that invite's confirm screen |
+| `/join` | Paste or type an invite (flag `join_links`, on unless turned off; signed-in only, opens Home while off). With a stored invite it opens that invite's confirm screen |
 | `/record` | Record. `?about=<person id>` starts "a memory of" them (spec 09): used only while the `remembrance` flag is on and the id is a person of this family who has passed; anything else is ignored |
 | `/family/people/<id>` | A person (signed-in only). Someone who has passed gets the remembrance page while `remembrance` is on; `?view=details` (only that exact value) opens the plain page with photos and relationships |
 | `/stories/search` | Search stories (signed-in only). Opens over the tab bar; takes no parameters, any `?query` is ignored. Registered before `/stories/<id>` |

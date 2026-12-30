@@ -42,11 +42,6 @@ final _screens = <String, Widget Function()>{
     ),
   ),
   'members_bottom': () => PeopleMembersView(
-    space: const FamilySpace(
-      id: 'sp',
-      name: 'Al-Mohager family',
-      inviteCode: 'code',
-    ),
     members: const AsyncData([
       FamilyMember(
         id: 'm1',

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
@@ -13,7 +14,6 @@ import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
-import 'package:family_stories/features/stories/data/share_search_flag.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +76,12 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     context.go(AppRoutes.home);
   }
 
+  /// Cleared first, or `/join` would bring the same bad invite back.
+  void _pasteAnother() {
+    PendingJoin.clear();
+    context.go(AppRoutes.join);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -118,114 +124,168 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final invalid = _code == null || _failed;
+    return AppScaffold(
+      brand: true,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(AppDimens.xl),
+            child: invalid
+                ? _invalid(context)
+                : _offline != null
+                ? _waiting(
+                    context,
+                    ErrorView(
+                      failure: _offline!,
+                      onRetry: () => setState(() {
+                        _offline = null;
+                        _load();
+                      }),
+                    ),
+                  )
+                : FutureBuilder<FamilyPreview>(
+                    future: _preview,
+                    builder: (context, snap) {
+                      // The handler in [_load] rebuilds with what went wrong.
+                      final p = snap.data;
+                      if (snap.hasError || p == null) {
+                        return _waiting(context, const LoadingView());
+                      }
+                      return _confirm(context, p);
+                    },
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _confirm(BuildContext context, FamilyPreview p) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return AppScaffold(
-      title: _code == null || _failed
-          ? l10n.joinInvalidTitle
-          : l10n.joinConfirmTitle,
-      body: Center(
-        child: Padding(
-          padding: EdgeInsets.all(AppDimens.xl),
-          child: _code == null || _failed
-              ? _Message(
-                  text: l10n.joinInvalid,
-                  action: l10n.cancel,
-                  onTap: _cancel,
-                )
-              : _offline != null
-              ? ErrorView(
-                  failure: _offline!,
-                  onRetry: () => setState(() {
-                    _offline = null;
-                    _load();
-                  }),
-                )
-              : FutureBuilder<FamilyPreview>(
-                  future: _preview,
-                  builder: (context, snap) {
-                    // The handler in [_load] rebuilds with what went wrong.
-                    if (snap.hasError) return const LoadingView();
-                    final p = snap.data;
-                    if (p == null) return const LoadingView();
-                    return SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            p.name,
-                            style: AppTextStyles.title.copyWith(
-                              color: scheme.onSurface,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: AppDimens.xs),
-                          Text(
-                            l10n.joinMemberCount(p.memberCount),
-                            style: AppTextStyles.body.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          if (ref.watch(shareAndSearchEnabledProvider).value ??
-                              false) ...[
-                            SizedBox(height: AppDimens.lg),
-                            Text(
-                              l10n.joinWhatYouSee,
-                              key: const Key('join_what_you_see'),
-                              style: AppTextStyles.body.copyWith(
-                                color: scheme.onSurface,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                          SizedBox(height: AppDimens.xl),
-                          AppButton.primary(
-                            onPressed: _busy ? null : _join,
-                            busy: _busy,
-                            label: l10n.joinConfirmButton,
-                          ),
-                          SizedBox(height: AppDimens.sm),
-                          AppButton.text(
-                            expand: true,
-                            onPressed: _busy ? null : _cancel,
-                            label: l10n.cancel,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _FamilyBadge(),
+        SizedBox(height: AppDimens.lg),
+        _Heading(l10n.joinConfirmTitle),
+        SizedBox(height: AppDimens.lg),
+        Text(
+          p.name,
+          style: AppTextStyles.title.copyWith(color: scheme.onSurface),
+          textAlign: TextAlign.center,
+        ),
+        SizedBox(height: AppDimens.xs),
+        Text(
+          l10n.joinMemberCount(p.memberCount),
+          style: AppTextStyles.body.copyWith(color: scheme.onSurfaceVariant),
+          textAlign: TextAlign.center,
+        ),
+        SizedBox(height: AppDimens.lg),
+        Text(
+          l10n.joinWhatYouSee,
+          key: const Key('join_what_you_see'),
+          style: AppTextStyles.body.copyWith(color: scheme.onSurface),
+          textAlign: TextAlign.center,
+        ),
+        SizedBox(height: AppDimens.xl),
+        AppButton.primary(
+          wrap: true,
+          onPressed: _busy ? null : _join,
+          busy: _busy,
+          label: l10n.joinConfirmButton,
+        ),
+        SizedBox(height: AppDimens.sm),
+        _cancelButton(context),
+      ],
+    );
+  }
+
+  Widget _invalid(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _FamilyBadge(),
+        SizedBox(height: AppDimens.lg),
+        _Heading(l10n.joinInvalidTitle),
+        SizedBox(height: AppDimens.md),
+        Text(
+          l10n.joinInvalid,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.body.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+        SizedBox(height: AppDimens.xl),
+        if (PendingJoin.enabled) ...[
+          AppButton.primary(
+            key: const Key('join_paste_another'),
+            wrap: true,
+            label: l10n.joinPasteAnother,
+            onPressed: _pasteAnother,
+          ),
+          SizedBox(height: AppDimens.sm),
+        ],
+        _cancelButton(context),
+      ],
+    );
+  }
+
+  /// Loading or offline: still with a way out.
+  Widget _waiting(BuildContext context, Widget state) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [state, _cancelButton(context)],
+  );
+
+  Widget _cancelButton(BuildContext context) => AppButton.text(
+    expand: true,
+    wrap: true,
+    onPressed: _busy ? null : _cancel,
+    label: context.l10n.cancel,
+  );
+}
+
+/// The round olive family icon over the question.
+class _FamilyBadge extends StatelessWidget {
+  const _FamilyBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Container(
+        width: AppDimens.avatarLarge,
+        height: AppDimens.avatarLarge,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: scheme.primaryContainer,
+        ),
+        child: Icon(
+          AdaptiveIcons.family(context),
+          size: AppDimens.avatarLarge / 2,
+          color: scheme.primary,
         ),
       ),
     );
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.text,
-    required this.action,
-    required this.onTap,
-  });
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
 
   final String text;
-  final String action;
-  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        text,
-        textAlign: TextAlign.center,
-        style: AppTextStyles.body.copyWith(
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: AppTextStyles.headline.copyWith(
+        color: Theme.of(context).colorScheme.onSurface,
       ),
-      SizedBox(height: AppDimens.lg),
-      AppButton.secondary(onPressed: onTap, label: action),
-    ],
+    ),
   );
 }

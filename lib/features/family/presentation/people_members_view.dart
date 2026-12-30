@@ -5,19 +5,18 @@ import 'package:family_stories/core/theme/app_text_styles.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/core/widgets/state_views.dart';
 import 'package:family_stories/features/family/data/models.dart';
-import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/onboarding/data/onboarding.dart';
+import 'package:family_stories/features/settings/presentation/widgets/settings_tiles.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// People & members (Design System): the family card with its invite code,
-/// the one-time "add the welcome names" card, the members who have
-/// accounts, and every person in the family directory. Pure UI: data and
-/// callbacks in, so tests and goldens render every state.
+/// People & members (spec 21): Invite family, the one-time "add the welcome
+/// names" card, the members who have accounts and every person in the family
+/// directory. Pure UI: data and callbacks in, so tests and goldens render
+/// every state.
 class PeopleMembersView extends StatelessWidget {
   const PeopleMembersView({
-    required this.space,
     required this.members,
     required this.persons,
     required this.myUserId,
@@ -26,6 +25,7 @@ class PeopleMembersView extends StatelessWidget {
     required this.onOpenPerson,
     required this.onRemoveMember,
     required this.onRetry,
+    this.storyCounts = const {},
     this.seedDraft,
     this.onSeedAdd,
     this.onSeedDismiss,
@@ -37,8 +37,6 @@ class PeopleMembersView extends StatelessWidget {
     super.key,
   });
 
-  /// The family.
-  final FamilySpace space;
   final AsyncValue<List<FamilyMember>> members;
   final AsyncValue<List<Person>> persons;
   final String? myUserId;
@@ -47,6 +45,10 @@ class PeopleMembersView extends StatelessWidget {
   final ValueChanged<Person> onOpenPerson;
   final ValueChanged<FamilyMember> onRemoveMember;
   final VoidCallback onRetry;
+
+  /// Stories I can hear per person id. Empty while unknown: the people are
+  /// then listed without counts.
+  final Map<String, int> storyCounts;
 
   /// User ids of the members I hid.
   final Set<String> hidden;
@@ -64,15 +66,8 @@ class PeopleMembersView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.l10n;
     return AppScaffold(
+      brand: true,
       title: s.familyManageTitle,
-      actions: [
-        AppIconButton(
-          key: const Key('people_add_person'),
-          icon: AdaptiveIcons.addPerson(context),
-          tooltip: s.addPerson,
-          onPressed: onAddPerson,
-        ),
-      ],
       body: switch (persons) {
         AsyncError(:final error) when persons.value == null => ErrorView(
           failure: AppFailure.from(error),
@@ -88,8 +83,9 @@ class PeopleMembersView extends StatelessWidget {
 
   Widget _list(BuildContext context, List<Person> people) {
     final s = context.l10n;
-    final memberList = members.value ?? const <FamilyMember>[];
+    final memberList = _sortedMembers(s);
     final iAmOwner = memberList.any((m) => m.userId == myUserId && m.isOwner);
+    final sorted = _sortedPeople(people);
     return ListView(
       padding: EdgeInsetsDirectional.fromSTEB(
         AppDimens.lg,
@@ -98,7 +94,12 @@ class PeopleMembersView extends StatelessWidget {
         AppDimens.xxl,
       ),
       children: [
-        _FamilyCard(space: space, onInvite: onInvite),
+        AppButton.primary(
+          key: const Key('people_invite'),
+          label: s.inviteTitle,
+          wrap: true,
+          onPressed: onInvite,
+        ),
         if (seedDraft case final draft?) ...[
           SizedBox(height: AppDimens.lg),
           _SeedCard(
@@ -108,10 +109,8 @@ class PeopleMembersView extends StatelessWidget {
           ),
         ],
         if (memberList.isNotEmpty) ...[
-          SizedBox(height: AppDimens.xl),
-          _SectionHeader(label: s.members, count: memberList.length),
-          SizedBox(height: AppDimens.sm),
-          AppGroupCard(
+          SettingsSectionHeader(s.members),
+          SettingsGroup(
             children: [
               for (var i = 0; i < memberList.length; i++)
                 FadeSlideIn(
@@ -135,29 +134,28 @@ class PeopleMembersView extends StatelessWidget {
             ],
           ),
         ],
-        SizedBox(height: AppDimens.xl),
-        _SectionHeader(label: s.familyPeople, count: people.length),
-        SizedBox(height: AppDimens.sm),
-        if (people.isEmpty)
+        SettingsSectionHeader(s.familyPeople),
+        if (sorted.isEmpty)
           _EmptyPeople(onAddPerson: onAddPerson)
-        else
-          AppGroupCard(
+        else ...[
+          SettingsGroup(
             children: [
-              for (var i = 0; i < people.length; i++)
+              for (var i = 0; i < sorted.length; i++)
                 FadeSlideIn(
                   index: i,
                   child: _PersonRow(
-                    person: people[i],
-                    onTap: () => onOpenPerson(people[i]),
+                    person: sorted[i],
+                    stories: storyCounts[sorted[i].id] ?? 0,
+                    onTap: () => onOpenPerson(sorted[i]),
                   ),
                 ),
             ],
           ),
-        if (people.isNotEmpty) ...[
           SizedBox(height: AppDimens.lg),
           AppButton.secondary(
+            key: const Key('people_add_person'),
             label: s.addPerson,
-            icon: AdaptiveIcons.addPerson(context),
+            wrap: true,
             onPressed: onAddPerson,
           ),
         ],
@@ -166,7 +164,6 @@ class PeopleMembersView extends StatelessWidget {
           AppButton.text(
             key: const Key('leave_family'),
             label: s.leaveFamily,
-            icon: AdaptiveIcons.signOut(context),
             destructive: true,
             expand: true,
             wrap: true,
@@ -177,54 +174,37 @@ class PeopleMembersView extends StatelessWidget {
     );
   }
 
+  /// The owner first, then me, then by the name on screen.
+  List<FamilyMember> _sortedMembers(AppLocalizations s) {
+    int rank(FamilyMember m) => m.isOwner
+        ? 0
+        : m.userId == myUserId
+        ? 1
+        : 2;
+    String name(FamilyMember m) => _memberName(m, s).toLowerCase();
+    return [...members.value ?? const <FamilyMember>[]]..sort((a, b) {
+      final byRank = rank(a).compareTo(rank(b));
+      return byRank != 0 ? byRank : name(a).compareTo(name(b));
+    });
+  }
+
+  /// Most stories first, then by name. A copy: the provider's list is its own.
+  List<Person> _sortedPeople(List<Person> people) => [...people]
+    ..sort((a, b) {
+      final byStories = (storyCounts[b.id] ?? 0).compareTo(
+        storyCounts[a.id] ?? 0,
+      );
+      return byStories != 0
+          ? byStories
+          : a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+    });
+
   VoidCallback? _for(FamilyMember m, ValueChanged<FamilyMember>? action) =>
       action == null ? null : () => action(m);
 }
 
-/// The family's name, its invite code, and the Invite button.
-class _FamilyCard extends StatelessWidget {
-  const _FamilyCard({required this.space, required this.onInvite});
-
-  final FamilySpace space;
-  final VoidCallback onInvite;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final code = InviteCode.parse(space.inviteShortCode);
-    return AppSurface(
-      padding: EdgeInsets.all(AppDimens.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            space.name,
-            style: AppTextStyles.headline.copyWith(color: scheme.onSurface),
-          ),
-          if (code case final ShortInviteCode c) ...[
-            SizedBox(height: AppDimens.xs),
-            // Isolated left-to-right so Arabic around it can't scramble it.
-            Text(
-              '${s.inviteCodeLabel}: \u2066${c.display}\u2069',
-              style: AppTextStyles.caption.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-          SizedBox(height: AppDimens.lg),
-          AppButton.primary(
-            key: const Key('people_invite'),
-            label: s.inviteTitle,
-            icon: AdaptiveIcons.share(context),
-            onPressed: onInvite,
-          ),
-        ],
-      ),
-    );
-  }
-}
+String _memberName(FamilyMember m, AppLocalizations s) =>
+    m.displayName.trim().isEmpty ? s.memberNoName : m.displayName;
 
 /// The one-time card offering to add the welcome-screen names as people.
 class _SeedCard extends StatelessWidget {
@@ -265,40 +245,20 @@ class _SeedCard extends StatelessWidget {
             SizedBox(height: AppDimens.md),
             AppButton.primary(
               key: const Key('seed_tree_add'),
+              wrap: true,
               label: s.onboardingSeedAdd,
               onPressed: onAdd,
             ),
             SizedBox(height: AppDimens.sm),
             AppButton.secondary(
               key: const Key('seed_tree_dismiss'),
+              wrap: true,
               label: s.onboardingSeedDismiss,
               onPressed: onDismiss,
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// "MEMBERS · 3": a section label with its count.
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.label, required this.count});
-
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Expanded(child: AppSectionLabel(label)),
-        Text(
-          '$count',
-          style: AppTextStyles.countBadge.copyWith(color: scheme.primary),
-        ),
-      ],
     );
   }
 }
@@ -329,13 +289,10 @@ class _MemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final name = member.displayName.trim().isEmpty
-        ? s.memberNoName
-        : member.displayName;
+    final name = _memberName(member, s);
     final role = [
-      if (member.isOwner) s.ownerRole,
       if (isMe) s.familyYou,
+      if (member.isOwner) s.ownerRole,
       if (isHidden) s.memberHidden,
     ].join(' · ');
     final items = [
@@ -388,15 +345,19 @@ class _MemberRow extends StatelessWidget {
                 _MemberAction.remove => onRemove?.call(),
               },
             ),
-      subtitleColor: member.isOwner ? scheme.primary : null,
     );
   }
 }
 
 class _PersonRow extends StatelessWidget {
-  const _PersonRow({required this.person, required this.onTap});
+  const _PersonRow({
+    required this.person,
+    required this.stories,
+    required this.onTap,
+  });
 
   final Person person;
+  final int stories;
   final VoidCallback onTap;
 
   @override
@@ -411,7 +372,11 @@ class _PersonRow extends StatelessWidget {
       child: AppListRow(
         leading: PersonAvatar(name: person.fullName),
         title: person.fullName,
-        subtitle: years.isEmpty ? null : years,
+        subtitle: stories > 0
+            ? context.l10n.personStoryCount(stories)
+            : years.isEmpty
+            ? null
+            : years,
         trailing: Icon(
           AdaptiveIcons.forward(context),
           color: scheme.onSurfaceVariant,

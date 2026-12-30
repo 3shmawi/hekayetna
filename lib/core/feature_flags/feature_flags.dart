@@ -100,9 +100,9 @@ abstract final class Flags {
   /// dashboard after the Supabase email templates carry the code.
   static const emailCode = 'email_code';
 
-  /// Invite links and "paste your invite" (spec 16, section 1). On in dev
-  /// and staging; the owner turns it on in production from the PostHog
-  /// dashboard after reviewing the copy.
+  /// Invite links and "paste your invite" (spec 16, section 1). On for
+  /// everyone (spec 21): a kill switch, like [familyTreeGraph]. Setting it to
+  /// false in PostHog reaches only people who allowed usage data.
   static const joinLinks = 'join_links';
 
   /// "A new story was shared with you" (spec 17). On in dev and staging; the

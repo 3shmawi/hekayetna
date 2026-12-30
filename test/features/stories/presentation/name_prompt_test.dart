@@ -1,6 +1,7 @@
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/features/family/data/demo_family_repository.dart';
+import 'package:family_stories/features/family/data/join_links_flag.dart';
 import 'package:family_stories/features/family/data/models.dart';
 import 'package:family_stories/features/stories/presentation/home/home_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_feed_page.dart';
@@ -84,29 +85,37 @@ void main() {
     expect(find.text(l10nEn.displayNameTitle), findsNothing);
   });
 
-  testWidgets('the join code field capitalizes and skips autocorrect', (
-    t,
-  ) async {
-    await t.pumpApp(
-      ProviderScope(
-        overrides: [
-          // The previous Home (`home_v2` off); the new
-          // one has its own tests.
-          homeV2EnabledProvider.overrideWith((_) async => false),
-          familyRepositoryProvider.overrideWithValue(_NoFamilyYet()),
-        ],
-        child: const StoryFeedPage(),
-      ),
-    );
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(
-      find.text('Invite code'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    final field = t.widget<TextField>(find.byType(TextField).last);
-    expect(field.textCapitalization, TextCapitalization.characters);
-    expect(field.autocorrect, isFalse);
-    expect(field.enableSuggestions, isFalse);
-  });
+  for (final links in [false, true]) {
+    testWidgets('the join field skips autocorrect, join_links $links', (
+      t,
+    ) async {
+      await t.pumpApp(
+        ProviderScope(
+          overrides: [
+            // The previous Home (`home_v2` off); the new
+            // one has its own tests.
+            homeV2EnabledProvider.overrideWith((_) async => false),
+            familyRepositoryProvider.overrideWithValue(_NoFamilyYet()),
+            joinLinksEnabledProvider.overrideWith((_) async => links),
+          ],
+          child: const StoryFeedPage(),
+        ),
+      );
+      await t.pumpAndSettle();
+      // The code field with the flag off, "paste your invite" with it on.
+      await t.scrollUntilVisible(
+        find.text(links ? l10nEn.invitePasteField : 'Invite code'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final field = t.widget<TextField>(find.byType(TextField).last);
+      // A pasted message keeps its own letters; a typed code is capitals.
+      expect(
+        field.textCapitalization,
+        links ? TextCapitalization.none : TextCapitalization.characters,
+      );
+      expect(field.autocorrect, isFalse);
+      expect(field.enableSuggestions, isFalse);
+    });
+  }
 }

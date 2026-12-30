@@ -22,7 +22,7 @@ import 'helpers/demo.dart';
 import 'helpers/fake_code_auth.dart';
 
 /// Spec 16, sections 1 and 2, in demo mode: paste an invite, sign in with an
-/// emailed code, join, then see the invite sheet.
+/// emailed code, join, then People & members and its Invite page.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -102,7 +102,10 @@ void main() {
       expect(PendingJoin.code, isNull);
       await beat(tester);
 
-      appRouter.go(AppRoutes.invite);
+      appRouter.go(AppRoutes.familyManage);
+      await settle(tester);
+      await beat(tester, 1500);
+      await tap('people_invite');
       await waitFor(tester, find.byType(InvitePage));
       await beat(tester, 1500);
       await tap('invite_show_qr');

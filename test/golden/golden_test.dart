@@ -95,12 +95,7 @@ final Map<String, Widget Function()> screens = {
     onOpenLicenses: () {},
   ),
   'people_members': () => PeopleMembersView(
-    space: const FamilySpace(
-      id: 'sp',
-      name: 'Al-Mohager family',
-      inviteCode: 'code',
-      inviteShortCode: '7K4QM9X',
-    ),
+    storyCounts: const {'p1': 23},
     members: const AsyncData([
       FamilyMember(
         id: 'm1',

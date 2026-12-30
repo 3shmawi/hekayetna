@@ -46,17 +46,26 @@ Photos on nodes are not done. Great-aunts, step relations and long paths show "R
 
 `FamilyHomeScreen` is a thin page: it wires `currentSpaceProvider`,
 `membersProvider`, `personsProvider` and the actions into the pure
-`PeopleMembersView`. The view shows:
+`PeopleMembersView` (spec [21](../designs/21-family-pages.md)). The view
+shows, top to bottom:
 
-- the family card: name, invite code and an **Invite family** button
-  (opens `/family/invite`);
+- **Invite family** (`people_invite`, opens `/family/invite`). The family's
+  name is on the map and the code is on the Invite page only;
 - the one-time seed card that offers the welcome-screen names as people
   (`seed_tree_add` / `seed_tree_dismiss`);
-- the members with accounts: the owner is marked, "You" marks your row; every
-  other member has a menu with Report and Hide / Show again, plus Remove
-  member for the owner (confirm dialog);
-- the people list (opens the person page) with an add-person action, and an
-  empty state that offers to add the first person.
+- the members with accounts: the owner first, then you, then by name, marked
+  "You · Owner" and "Hidden for you". Every other member has a menu with
+  Report and Hide / Show again, plus Remove member for the owner (confirm
+  dialog); there is no menu on your own row;
+- the people, most stories first and then by name. The count is of the
+  stories you can hear, taken from the feed already loaded; while it is
+  loading or if it fails the list shows without counts. With no stories, the
+  years if there are any. A tap opens the person page;
+- **Add a person** (`people_add_person`), or an empty state that offers to
+  add the first person.
+
+The page is inside the Family tab, so the bottom bar stays. It uses the same
+background and groups as Settings.
 
 The list/tree toggle is gone: the Family tab is the map.
 

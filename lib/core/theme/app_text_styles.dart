@@ -98,6 +98,15 @@ abstract final class AppTextStyles {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
+  /// The invite code on the Invite page: 700 28, wide and in even figures.
+  static TextStyle get inviteCode => TextStyle(
+    fontSize: 28.sp,
+    fontWeight: FontWeight.w700,
+    height: 40 / 28,
+    letterSpacing: 28.sp * 0.12,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
   /// The playback speed pill (`.hk-speed`): 600 14/20 in the design, 15 here
   /// (nothing below 15sp, see above).
   static TextStyle get speed =>

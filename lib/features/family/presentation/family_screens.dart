@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:family_stories/app/app_providers.dart';
 import 'package:family_stories/core/adaptive/adaptive.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
@@ -30,6 +29,8 @@ import 'package:family_stories/features/safety/presentation/member_actions.dart'
 import 'package:family_stories/features/safety/presentation/report_sheet.dart';
 import 'package:family_stories/features/safety/presentation/safety_providers.dart';
 import 'package:family_stories/features/safety/presentation/terms_sheet.dart';
+import 'package:family_stories/features/stories/data/models.dart';
+import 'package:family_stories/features/stories/data/story_repository.dart';
 import 'package:family_stories/features/stories/presentation/home/home_controller.dart';
 import 'package:family_stories/features/stories/presentation/keep_person_switch.dart';
 import 'package:family_stories/features/stories/presentation/no_space_view.dart';
@@ -40,7 +41,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// People & members: the family card, the members with accounts and the
+/// People & members: Invite family, the members with accounts and the
 /// people directory. Wires providers and actions into [PeopleMembersView].
 class FamilyHomeScreen extends ConsumerWidget {
   const FamilyHomeScreen({super.key});
@@ -53,10 +54,12 @@ class FamilyHomeScreen extends ConsumerWidget {
         .when(
           skipLoadingOnReload: true,
           loading: () => AppScaffold(
+            brand: true,
             title: s.familyManageTitle,
             body: const LoadingView(),
           ),
           error: (e, _) => AppScaffold(
+            brand: true,
             title: s.familyManageTitle,
             body: ErrorView(
               failure: AppFailure.from(e),
@@ -66,6 +69,7 @@ class FamilyHomeScreen extends ConsumerWidget {
           // No family yet: create one or join with a code.
           data: (space) => space == null
               ? AppScaffold(
+                  brand: true,
                   title: s.familyManageTitle,
                   body: NoSpaceView(
                     confirm: () => ensureTermsAccepted(context, ref),
@@ -95,13 +99,23 @@ class _PeopleMembers extends ConsumerWidget {
         ..invalidate(membersProvider(space.id));
     }
 
+    // Counted from the stories already loaded for the feed (the ones I can
+    // hear). Still loading or failed: the people show without counts.
+    final counts = <String, int>{};
+    for (final story
+        in ref.watch(storyFeedProvider(const StoryFilter())).value ??
+            const <Story>[]) {
+      for (final id in story.narratorIds.toSet()) {
+        counts[id] = (counts[id] ?? 0) + 1;
+      }
+    }
     // The welcome screens can leave a draft of first names. Offer to add
     // exactly those people once; nothing is created before the
     // confirmation, and dismissing drops the draft.
     return ValueListenableBuilder<OnboardingDraft?>(
       valueListenable: Onboarding.draft,
       builder: (context, draft, _) => PeopleMembersView(
-        space: space,
+        storyCounts: counts,
         members: ref.watch(membersProvider(space.id)),
         persons: ref.watch(personsProvider(space.id)),
         myUserId: ref.watch(currentUserIdProvider),

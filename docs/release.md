@@ -209,6 +209,11 @@ Services ID and key and Google OAuth clients first
 (`scripts/add_module.sh auth=social`).
 
 ## Invite links and the website (spec 16, flag `join_links`)
+`join_links` ("Paste your invite") is on for everyone; nothing to set up.
+It is a kill switch: create it in PostHog set to **false** to hide paste
+(it reaches only people who allowed usage data; the Invite page and its
+messages stay as they are).
+
 Until a domain exists the app shares the code (and `familystories://join/<code>`
 in the QR code). To turn on https links, in this order:
 1. Own the domain. Serve `website/` at its root with a rewrite `/j/*` →

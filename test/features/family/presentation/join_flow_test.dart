@@ -105,7 +105,8 @@ void main() {
     await settle(tester);
     expect(PendingJoin.code, isNull);
 
-    appRouter.go(AppRoutes.invite);
+    appRouter.go(AppRoutes.familyManage);
+    await tap('people_invite');
     await waitFor(tester, find.byType(InvitePage));
     await tap('invite_show_qr');
     expect(tester.takeException(), isNull);
