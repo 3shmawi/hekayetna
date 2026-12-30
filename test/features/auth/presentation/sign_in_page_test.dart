@@ -1,6 +1,7 @@
 import 'package:family_stories/core/auth/auth.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_page.dart';
+import 'package:family_stories/features/auth/presentation/sign_in_view.dart';
 import 'package:family_stories/features/settings/data/settings_repository.dart';
 import 'package:family_stories/features/settings/presentation/settings_controller.dart';
 import 'package:family_stories/l10n/l10n.dart';
@@ -81,6 +82,44 @@ void main() {
 
       expect(find.text(l10nEn.authErrorInvalidCredentials), findsOneWidget);
       expect(Auth.user.value, isNull);
+    });
+
+    testWidgets('with the keyboard up, a wrong email scrolls back into view', (
+      tester,
+    ) async {
+      // A phone with its keyboard open and every choice under the form, so
+      // the button can scroll to the top and leave the email far above.
+      var submitted = false;
+      await tester.pumpApp(
+        SignInView(
+          onSubmit: (_, _, _) => submitted = true,
+          onForgotPassword: (_) {},
+          onSendLink: (_) {},
+          onApple: () {},
+          onGoogle: () {},
+          onLocaleChanged: (_) {},
+          onUseCode: () {},
+          invite: const SizedBox(height: 200),
+        ),
+      );
+      // The keyboard: 336 high (pumpApp's screen is 375x812 at 3x).
+      tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+      await tester.pumpAndSettle();
+      final email = find.byKey(const Key('sign_in_email'));
+      final submit = find.byKey(const Key('sign_in_submit'));
+      await tester.enterText(email, 'not-an-email');
+      await tester.dragUntilVisible(
+        submit,
+        find.byType(ListView).first,
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+
+      expect(email.hitTestable(), findsOneWidget);
+      expect(find.text(l10nEn.authEmailInvalid).hitTestable(), findsOneWidget);
+      expect(submitted, isFalse);
     });
 
     testWidgets('checks the input before calling the backend', (tester) async {
