@@ -1,14 +1,20 @@
 @Tags(['golden'])
 library;
 
+import 'package:family_stories/app/app_providers.dart';
+import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/theme/app_dimens.dart';
 import 'package:family_stories/core/theme/app_theme.dart';
 import 'package:family_stories/core/ui/app_ui.dart';
 import 'package:family_stories/features/auth/presentation/email_code_view.dart';
 import 'package:family_stories/features/auth/presentation/sign_in_invite.dart';
+import 'package:family_stories/features/family/data/demo_family_repository.dart';
+import 'package:family_stories/features/family/data/models.dart';
+import 'package:family_stories/features/family/data/pending_join.dart';
 import 'package:family_stories/features/family/domain/invite_code.dart';
 import 'package:family_stories/features/family/presentation/invite_page.dart';
 import 'package:family_stories/features/family/presentation/join_entry_screen.dart';
+import 'package:family_stories/features/family/presentation/join_screen.dart';
 import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,8 +23,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump_app.dart';
 
-/// Spec 16, sections 1 and 2: signing in with a code, the invite sheet and
-/// pasting an invite, in light and dark, English and Arabic.
+/// Spec 16, sections 1 and 2, and spec 21: signing in with a code, the invite
+/// page, pasting an invite and joining, in light and dark, English and Arabic.
 ///
 ///   flutter test --update-goldens test/golden/join_share_golden_test.dart
 Widget _codes({String? sentTo, bool invite = false}) => EmailCodeView(
@@ -32,13 +38,28 @@ Widget _codes({String? sentTo, bool invite = false}) => EmailCodeView(
   onUsePassword: (_) {},
 );
 
-Widget _invite(String locale, String? host) => InvitePage(
-  familyName: locale == 'ar' ? 'عيلة العشماوي' : 'The Ashmawy family',
+Widget _invite(String locale) => InvitePage(
+  familyName: locale == 'ar' ? 'عيلة منصور' : 'Mansour family',
   shortCode: const ShortInviteCode('7K4QM9X'),
   isOwner: true,
   onRotate: () async => null,
-  joinLinks: true,
-  webHost: host,
+);
+
+class _Preview extends DemoFamilyRepository {
+  _Preview(this.name);
+  final String name;
+  @override
+  Future<Result<FamilyPreview>> previewFamily(String inviteCode) async =>
+      Success(FamilyPreview(name: name, memberCount: 4));
+}
+
+Widget _join(String locale, String code) => ProviderScope(
+  overrides: [
+    familyRepositoryProvider.overrideWithValue(
+      _Preview(locale == 'ar' ? 'عيلة منصور' : 'Mansour family'),
+    ),
+  ],
+  child: JoinScreen(rawCode: code),
 );
 
 Future<void> _shot(
@@ -47,6 +68,7 @@ Future<void> _shot(
   required String name,
   required bool dark,
   required String locale,
+  String? tap,
 }) async {
   tester.view
     ..physicalSize = const Size(375, 812) * 2
@@ -79,6 +101,10 @@ Future<void> _shot(
     }
   });
   await tester.pumpAndSettle();
+  if (tap != null) {
+    await tester.tap(find.byKey(Key(tap)));
+    await tester.pumpAndSettle();
+  }
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('goldens/$name.png'),
@@ -86,7 +112,12 @@ Future<void> _shot(
 }
 
 void main() {
-  setUp(loadAppFonts);
+  setUp(() async {
+    await loadAppFonts();
+    // As in the app: "Paste another invite" is offered.
+    PendingJoin.enabled = true;
+  });
+  tearDown(PendingJoin.reset);
 
   for (final dark in [false, true]) {
     for (final locale in ['en', 'ar']) {
@@ -95,9 +126,11 @@ void main() {
         ('email_code_address', _codes),
         ('email_code_code', () => _codes(sentTo: 'nour@example.com')),
         ('email_code_invite', () => _codes(invite: true)),
-        ('invite_link', () => _invite(locale, 'hekayetna.app')),
-        ('invite_code_only', () => _invite(locale, null)),
+        ('invite_code_only', () => _invite(locale)),
+        ('invite_qr', () => _invite(locale)),
         ('join_entry', () => const JoinEntryScreen()),
+        ('join_confirm', () => _join(locale, '7K4QM9X')),
+        ('join_invalid', () => _join(locale, 'junk')),
       ]) {
         testWidgets('${name}_$variant', (tester) async {
           await _shot(
@@ -106,6 +139,7 @@ void main() {
             name: '${name}_$variant',
             dark: dark,
             locale: locale,
+            tap: name == 'invite_qr' ? 'invite_show_qr' : null,
           );
         });
       }

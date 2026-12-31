@@ -75,7 +75,7 @@ void main() {
 
   for (final locale in ['en', 'ar']) {
     for (final care in [true, false]) {
-      testWidgets('$locale, flag $care: says what the newcomer will see', (
+      testWidgets('$locale, flag $care: always says what you will see', (
         t,
       ) async {
         await t.pumpApp(
@@ -92,7 +92,7 @@ void main() {
 
         expect(
           find.text(lookupAppLocalizations(Locale(locale)).joinWhatYouSee),
-          care ? findsOneWidget : findsNothing,
+          findsOneWidget,
         );
         await t.expectAccessible();
       });

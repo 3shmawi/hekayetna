@@ -17,8 +17,11 @@ class JoinEntryScreen extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     return AppScaffold(
+      brand: true,
       title: l10n.joinSpaceTitle,
       body: SafeArea(
+        // The header has already taken the top inset.
+        top: false,
         child: ListView(
           padding: EdgeInsets.all(AppDimens.xl),
           children: [

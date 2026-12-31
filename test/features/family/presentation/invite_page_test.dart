@@ -39,20 +39,42 @@ Widget _page(
 );
 
 void main() {
-  testWidgets('shows QR, code, and sends the same link everywhere', (t) async {
+  testWidgets('code and buttons; the same code goes everywhere', (t) async {
     final fake = _FakeActions();
     await t.pumpApp(_page(fake));
-    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.byType(QrImageView), findsNothing);
     expect(find.text('7K4-QM9X'), findsOneWidget);
+    expect(find.text(l10nEn.inviteJoinHint('Ashmawy')), findsOneWidget);
 
     await t.tap(find.text(l10nEn.inviteSendWhatsApp));
     await t.tap(find.text(l10nEn.inviteShareOther));
     await t.tap(find.text(l10nEn.inviteCopy));
     await t.pump();
-    expect(fake.whatsapp.single, contains('familystories://join/7K4QM9X'));
+    expect(fake.whatsapp.single, l10nEn.inviteMessageCode('7K4-QM9X'));
     expect(fake.shared.single, contains('7K4-QM9X'));
     expect(fake.copied.single, '7K4QM9X');
     await t.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('screen readers hear the code letter by letter', (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpApp(_page(_FakeActions()));
+    expect(find.bySemanticsLabel(RegExp('7 K 4 Q M 9 X')), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('Copy and QR share a row, and stack with large text', (t) async {
+    Offset at(String key) => t.getTopLeft(find.byKey(Key(key)));
+    await t.pumpApp(_page(_FakeActions()));
+    expect(
+      at('invite_show_qr').dy,
+      greaterThanOrEqualTo(at('invite_copy_link').dy),
+    );
+    t.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpAndSettle();
+    expect(at('invite_show_qr').dy, greaterThan(at('invite_copy_link').dy));
+    expect(at('invite_show_qr').dx, at('invite_copy_link').dx);
   });
 
   testWidgets('non-owner has no change-code menu', (t) async {

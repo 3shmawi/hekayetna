@@ -9,13 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/pump_app.dart';
 
-const _space = FamilySpace(
-  id: 'sp',
-  name: 'Al-Mohager family',
-  inviteCode: 'long-code',
-  inviteShortCode: '7K4QM9X',
-);
-
 const _owner = FamilyMember(
   id: 'm1',
   userId: 'u1',
@@ -53,8 +46,11 @@ Widget _view(
   AsyncValue<List<FamilyMember>> members = const AsyncData([_owner, _other]),
   String? me = 'u1',
   OnboardingDraft? draft,
+  Map<String, int> counts = const {},
+  bool report = false,
 }) => PeopleMembersView(
-  space: _space,
+  storyCounts: counts,
+  onReportMember: report ? (_) {} : null,
   members: members,
   persons: persons,
   myUserId: me,
@@ -105,15 +101,16 @@ void main() {
     await tester.expectAccessible();
   });
 
-  testWidgets('data: family card, members, people', (tester) async {
+  testWidgets('data: invite, members, people and no code', (tester) async {
     final c = _Calls();
     await tester.pumpApp(_view(c));
     await tester.pumpAndSettle();
-    expect(find.text('Al-Mohager family'), findsOneWidget);
-    expect(find.textContaining('7K4'), findsOneWidget);
+    // The name is on the map and the code on Invite only (spec 21).
+    expect(find.textContaining('7K4'), findsNothing);
+    expect(find.text(l10nEn.inviteCodeLabel), findsNothing);
     expect(find.text('Mohamed'), findsOneWidget);
     expect(
-      find.text('${l10nEn.ownerRole} · ${l10nEn.familyYou}'),
+      find.text('${l10nEn.familyYou} · ${l10nEn.ownerRole}'),
       findsOneWidget,
     );
     expect(find.text('Sitto Fatma'), findsOneWidget);
@@ -125,6 +122,71 @@ void main() {
     await tester.tap(find.byKey(const Key('people_add_person')));
     expect(c.add, 1);
     await tester.expectAccessible();
+  });
+
+  testWidgets('members: the owner, then me, then by name', (tester) async {
+    FamilyMember member(String id, String name, [String role = 'member']) =>
+        FamilyMember(id: id, userId: id, displayName: name, role: role);
+    await tester.pumpApp(
+      _view(
+        _Calls(),
+        me: 'me',
+        report: true,
+        members: AsyncData([
+          member('z', 'zeinab'),
+          member('me', 'Youssef'),
+          member('a', 'Amal'),
+          member('o', 'Ziad', 'owner'),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tops = [
+      for (final name in ['Ziad', 'Youssef', 'Amal', 'zeinab'])
+        tester.getTopLeft(find.text(name)).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    // Nobody has a menu on their own row.
+    expect(find.byKey(const Key('member_menu_me')), findsNothing);
+    expect(find.byKey(const Key('member_menu_o')), findsOneWidget);
+  });
+
+  testWidgets('people: most stories first, then by name', (tester) async {
+    Person person(String id, String name, {String? born}) => Person(
+      id: id,
+      spaceId: 'sp',
+      fullName: name,
+      createdBy: 'u1',
+      approxBirthDate: born,
+    );
+    final people = [
+      person('h', 'Hassan', born: '1980'),
+      person('n', 'Nour'),
+      person('g', 'giddu', born: '1945'),
+      person('s', 'Sitto'),
+      person('a', 'Amal'),
+    ];
+    final original = [...people];
+    await tester.pumpApp(
+      _view(
+        _Calls(),
+        persons: AsyncData(people),
+        counts: const {'s': 23, 'g': 14, 'n': 1, 'a': 1},
+      ),
+    );
+    await tester.pumpAndSettle();
+    final names = ['Sitto', 'giddu', 'Amal', 'Nour', 'Hassan'];
+    final tops = [
+      for (final name in names) tester.getTopLeft(find.text(name)).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    expect(find.text(l10nEn.personStoryCount(23)), findsOneWidget);
+    expect(find.text(l10nEn.personStoryCount(1)), findsNWidgets(2));
+    // Stories take the line; the years show only without any.
+    expect(find.text('1945'), findsNothing);
+    expect(find.text('1980'), findsOneWidget);
+    // The provider's list is not reordered.
+    expect(people, original);
   });
 
   testWidgets('owner can remove others, never themself', (tester) async {
@@ -192,6 +254,29 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.expectAccessible();
   });
+
+  for (final locale in const [Locale('en'), Locale('ar')]) {
+    testWidgets('$locale: 320 wide at twice the text size', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpApp(
+        _view(
+          _Calls(),
+          counts: const {'p1': 23},
+          draft: const OnboardingDraft(name: 'Mohamed', father: 'Ahmed'),
+        ),
+        locale: locale,
+      );
+      tester.view.physicalSize = const Size(320, 640) * 3;
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('people_add_person')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('renders in Arabic', (tester) async {
     await tester.pumpApp(_view(_Calls()), locale: const Locale('ar'));

@@ -181,9 +181,11 @@ abstract final class Dependencies {
     }
     PendingJoin.load(
       prefs,
+      // On unless the remote flag says otherwise, also when it is slow to
+      // answer: a bad network must not take pasting away.
       enabled: await joinLinksFlag().timeout(
         const Duration(seconds: 1),
-        onTimeout: () => false,
+        onTimeout: () => true,
       ),
     );
     await Auth.start(BackendAuthService());

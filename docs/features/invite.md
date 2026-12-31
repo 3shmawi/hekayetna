@@ -45,10 +45,21 @@ Status: partial. See the PR checklist for what is and is not done.
 - Analytics: `story_share_suggested`, `story_share_suggestion_accepted`,
   `story_menu_action` {action: invite_to_hear}. No names, ids or codes.
 
-## Invite links and paste your invite (spec 16, flag `join_links`)
-- Invite page: the link (or, with no website yet, the code) on a card, **Send
-  on WhatsApp** (share sheet if it does not open), **Copy link** / **Copy
-  invitation**, **Show QR**, **Share another way**, the small code.
+## Invite page (spec [21](../designs/21-family-pages.md))
+- "Send this to your family" and who they will join, **Send on WhatsApp**
+  (share sheet if it does not open), then **Copy invitation** (**Copy link**
+  once there is a website) and **Show QR** side by side (stacked with large
+  text), the code with its own **Copy**, **Share another way** and which
+  stories new members hear. **Change the code** is in ⋯, owner only.
+- The code is shown here only, never in logs, analytics or errors.
+- While it loads there is a shimmer; a failed load has Retry; no family or no
+  code says so, with a way out.
+- Analytics: `invite_opened` {from}, `invite_link_shared` {via:
+  whatsapp|copy|qr}, `invite_shared` {via: share}, `invite_code_rotated`.
+
+## Paste your invite and joining (spec 16, flag `join_links`)
+`join_links` is on for everyone; setting it to false in PostHog turns paste
+off (only for people who allowed usage data).
 - With no website the message carries the code and says where to paste it.
 - "Joining a family? Paste your invite" on the sign-in screen, at `/join` (the
   welcome screen's invite button) and on the first-run family screen. A code,
@@ -58,11 +69,14 @@ Status: partial. See the PR checklist for what is and is not done.
 - An invite entered or opened while signed out is kept 24 hours and opens the
   confirm screen after signing in; dropped once used or cancelled and at
   sign-out.
-- Offline, the confirm screen offers Retry instead of "not valid".
+- The confirm screen shows the family, its member count and what you will
+  and won't share. An invalid invite offers **Paste another invite** (flag on)
+  and Cancel. Offline it offers Retry instead of "not valid". Someone already
+  in the family is let back in: the backend does not tell the two apart.
 - `website/j.html` is the page for people without the app (not deployed; see
   release.md).
-- Analytics: `invite_link_shared` {via: whatsapp|copy|qr}, `join_opened`
-  {via: link|paste|code}, `join_completed`. No codes or names.
+- Analytics: `join_opened` {via: link|paste|code}, `join_previewed`,
+  `join_completed`, `join_failed` {reason}. No codes or names.
 
 ## Demo & post
 - Hook: "Paste the family's message and you're in."
@@ -73,7 +87,7 @@ Status: partial. See the PR checklist for what is and is not done.
   واسمع عيلتك. #حكايتنا
 
 ## Not done
-Goldens of the join confirm screen, the old AC-8
-integration test, invite entry from the empty family state and the person
-sheet. The IdeaInvite artboard was not supplied, so the visual match is
-unverified. Arabic copy is unreviewed.
+- Links that open the app need a domain (spec 28).
+- A person's own page is not redesigned yet (spec 22).
+- The join screens are not drawn in the design; they reuse the same parts.
+- Arabic copy is unreviewed, and the pages are not yet checked on a phone.
