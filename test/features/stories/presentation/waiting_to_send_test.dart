@@ -58,7 +58,9 @@ void main() {
         locale: locale,
       );
 
-      expect(find.text('1950s · Mona · ${l10n.waitingToSend}'), findsOneWidget);
+      // The date moved up beside the narrator (spec 22a).
+      expect(find.text('${l10n.storyTold('Sitto')} · 1950s'), findsOneWidget);
+      expect(find.text('Mona · ${l10n.waitingToSend}'), findsOneWidget);
       await tester.expectAccessible();
     });
   }

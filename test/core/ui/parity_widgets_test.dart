@@ -36,8 +36,6 @@ void main() {
       await tester.pumpWidgetOnScaffold(
         AudioPlayerCard(
           subtitle: 'Told by Sitto',
-          eyebrow: 'Told by',
-          name: 'Sitto Fatma',
           position: '1:12',
           duration: '2:34',
           isPlaying: false,

@@ -20,22 +20,50 @@
 
 ## Analytics events (no titles, names or ids are sent)
 `story_feed_filtered`, `story_opened`, `story_played`,
-`story_speed_changed`, `story_deleted`, `story_edited`,
+`story_speed_changed`, `story_skipped` {direction}, `story_deleted`,
+`story_edited`,
 `stories_searched` (counts only).
 
 ## Known gaps
 Search is built ([search.md](search.md)). Person-chip tap (spec 05), "selected people" visibility (spec 04),
 dedicated goldens, and the demo integration test. See the PR checklist.
 
-## Look (design parity)
-The story page body follows the `StoryDetail` artboard: `AppTag` topic, 32/40
-title, the player card (72px play button, "Told by" + narrator, a 40px
-`WaveBars` scrubber, times row with a bordered speed pill), the description,
-"In this story" person chips (avatar tones alternate) and the
-`ConsequenceBox`. A story with no stored waveform draws a steady pattern
-from its id (`pseudoWaveform`), never a plain bar. The scrubber is a slider
-labelled "Position" whose value reads "1 minute 12 seconds of 2 minutes 34
-seconds". Real-font shots: `test/screenshot/parity_shots_test.dart`.
+## The story page (spec 22a)
+[Spec](../designs/22-listen.md), design board "2 · Listen". `StoryPage` wires
+state, `StoryView` draws it, `lib/core/ui/story_player.dart` is the player.
+
+- Home's gradient, the shared header (back, ⋯), no bottom bar.
+- The narrator's initial (no photo yet), the title, one line "Told by ·
+  date · topic", then "Recorded by" / "Waiting to send" and the sending line.
+- The waveform (drag to seek; a slider labelled "Position" whose value reads
+  "1 minute 12 seconds of 2 minutes 34 seconds"; mirrors in RTL), the time,
+  then speed, back 15, play, forward 15 and keep on this phone. The row reads
+  left to right in Arabic too.
+- **Skip** (`AudioPlayerController.skip`): from the engine's position (quick
+  taps add up), stops at the start and 1 s before the end so it never starts
+  a queue's next story. Playing stays playing, paused stays paused; after the
+  end, going back waits paused. Disabled until the player has this story.
+- **Keep** follows the card menu: hidden while stories aren't kept and for
+  recordings made on this phone; kept through a person or "keep everything"
+  shows on but can't be changed here.
+- "Continue from 3:10", then **Who can listen** ("Only me", "3 people" /
+  "Selected people", "The whole family"; only the creator can change it, and
+  only the creator is told names or a count, because row-level security shows
+  others just their own grant) and **The words** when there are any. The full
+  visibility sentence is below the group.
+- In this story, the description, photos. ⋯ keeps edit, who can listen, the
+  words choices and delete, or report for others.
+- Loading is a shimmer in the page's shape (`SkeletonKind.storyPage`).
+
+A story with no stored waveform draws a steady pattern from its id
+(`pseudoWaveform`), never a plain bar.
+
+**Analytics**: `story_skipped` {direction: back|forward}. Keep sends the card
+menu's `story_menu_action` {action: keep/remove}.
+
+**Tests**: `test/features/stories/presentation/story_view_test.dart`,
+`story_page_test.dart`, `test/features/stories/player/`, goldens `story_*`
+and `story_listener_*`, `integration_test/stories_test.dart`.
 
 ## Home v2 (spec 11)
 On for everyone since 2026-12-28. `home_v2` in PostHog is now a kill switch:

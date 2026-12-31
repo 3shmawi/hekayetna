@@ -232,6 +232,24 @@ abstract final class AdaptiveIcons {
   static IconData pause(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.pause_fill : Icons.pause;
 
+  /// The circular arrows of the skip buttons; the seconds are written over
+  /// them, in the screen's digits.
+  static IconData skipBack(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.gobackward : Icons.replay;
+
+  /// Material has no forward one: its button mirrors [skipBack].
+  static IconData skipForward(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.goforward : Icons.replay;
+
+  /// Kept on this phone ([onPhone] when it isn't).
+  static IconData keptOnPhone(BuildContext context) => context.isCupertino
+      ? CupertinoIcons.arrow_down_circle_fill
+      : Icons.download_done;
+
+  /// The words of a story.
+  static IconData words(BuildContext context) =>
+      context.isCupertino ? CupertinoIcons.text_alignleft : Icons.notes;
+
   /// The stories tab: a waveform.
   static IconData stories(BuildContext context) =>
       context.isCupertino ? CupertinoIcons.waveform : Icons.graphic_eq;

@@ -13,7 +13,7 @@ void main() {
 
   // Spec 03 AC-9, in demo mode: filter by Sitto, open the story, play,
   // change speed, go back and see the mini player.
-  testWidgets('filter, open, play, change speed, back, mini player', (
+  testWidgets('filter, open, play, skip, change speed, back, mini player', (
     tester,
   ) async {
     await app.main();
@@ -35,6 +35,14 @@ void main() {
 
     await tester.tap(find.byTooltip('Play story'));
     await tester.pump(const Duration(milliseconds: 500));
+    await beat(tester);
+    // A word was missed: forward, then back again (spec 22a).
+    await tester.tap(find.byTooltip('Forward 15 seconds'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await beat(tester);
+    await tester.tap(find.byTooltip('Back 15 seconds'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await beat(tester);
     await tester.tap(find.text('1×'));
     await settle(tester);
     expect(find.text('1×'), findsNothing);

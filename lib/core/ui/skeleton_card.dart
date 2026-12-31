@@ -13,6 +13,9 @@ enum SkeletonKind {
 
   /// The family map: a title, then people joined by lines.
   map,
+
+  /// The story page: a portrait, the title, the player and its rows.
+  storyPage,
 }
 
 /// A gradient sweep (line to surface to line, 1.2 s, repeating) over
@@ -183,6 +186,7 @@ class SkeletonList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (kind == SkeletonKind.map) return const _SkeletonMap();
+    if (kind == SkeletonKind.storyPage) return const _SkeletonStoryPage();
     return ListView.separated(
       padding: EdgeInsets.all(AppDimens.lg),
       physics: const NeverScrollableScrollPhysics(),
@@ -190,8 +194,57 @@ class SkeletonList extends StatelessWidget {
       separatorBuilder: (_, _) => SizedBox(height: AppDimens.md),
       itemBuilder: (_, _) => switch (kind) {
         SkeletonKind.story => const SkeletonCard(trailing: true),
-        SkeletonKind.row || SkeletonKind.map => const _SkeletonRow(),
+        SkeletonKind.row ||
+        SkeletonKind.map ||
+        SkeletonKind.storyPage => const _SkeletonRow(),
       },
+    );
+  }
+}
+
+class _SkeletonStoryPage extends StatelessWidget {
+  const _SkeletonStoryPage();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget circle(double size) =>
+        SkeletonBox(width: size, height: size, radius: size);
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: AppDimens.lg),
+      child: Shimmer(
+        child: Column(
+          children: [
+            circle(AppDimens.avatarLarge),
+            SizedBox(height: AppDimens.lg),
+            SkeletonBox(width: AppDimens.memoryHeight, height: AppDimens.xl),
+            SizedBox(height: AppDimens.md),
+            SkeletonBox(width: AppDimens.memoryWidth, height: AppDimens.md),
+            SizedBox(height: AppDimens.section),
+            SkeletonBox(
+              width: double.infinity,
+              height: AppDimens.storyWaveHeight,
+            ),
+            SizedBox(height: AppDimens.section),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                circle(AppDimens.keepButton),
+                circle(AppDimens.skipButton),
+                circle(AppDimens.transportPlay),
+                circle(AppDimens.skipButton),
+                circle(AppDimens.keepButton),
+              ],
+            ),
+            SizedBox(height: AppDimens.section),
+            SkeletonBox(
+              width: double.infinity,
+              height: AppDimens.buttonHeight * 2,
+              radius: AppDimens.radiusLg,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

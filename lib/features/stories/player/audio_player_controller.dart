@@ -18,6 +18,13 @@ const signedUrlLifetime = Duration(minutes: 14);
 
 const playbackSpeeds = [0.75, 1.0, 1.25, 1.5];
 
+/// What one tap on a skip button moves by.
+const skipStep = Duration(seconds: 15);
+
+/// A forward skip stops this far before the end: a seek to the very end
+/// completes the story, which would start the next one of a queue.
+const skipEndMargin = Duration(seconds: 1);
+
 enum PlayerStatus { idle, loading, playing, paused, completed, error }
 
 @immutable
@@ -103,6 +110,10 @@ class AudioPlayerController extends Notifier<PlayerState> {
   Duration _saved = Duration.zero;
 
   static const Duration _saveEvery = Duration(seconds: 10);
+
+  /// Where a skip still on its way to the engine is going, so a second quick
+  /// tap counts from there and not from the old position.
+  Duration? _skipTarget;
 
   AudioEngine get _engine => ref.read(audioEngineProvider);
 
@@ -193,6 +204,7 @@ class AudioPlayerController extends Notifier<PlayerState> {
     savePosition();
     _from = from;
     _saved = at;
+    _skipTarget = null;
     state = PlayerState(
       storyId: story.id,
       title: story.title,
@@ -299,8 +311,63 @@ class AudioPlayerController extends Notifier<PlayerState> {
         : (state.duration > Duration.zero && position > state.duration
               ? state.duration
               : position);
+    _skipTarget = null;
+    await _seekTo(target);
+  }
+
+  /// Moves [delta] back or forward from where the sound is, stopping at the
+  /// start and just before the end. Playing stays playing and paused stays
+  /// paused. Nothing happens unless a story is loaded.
+  Future<void> skip(Duration delta) async {
+    if (state.storyId == null) return;
+    if (state.status
+        case PlayerStatus.idle || PlayerStatus.loading || PlayerStatus.error) {
+      return;
+    }
+    final total = state.duration;
+    final from =
+        _skipTarget ??
+        (state.status == PlayerStatus.completed ? total : _engine.position);
+    var to = from + delta;
+    if (delta > Duration.zero && total > Duration.zero) {
+      final last = total > skipEndMargin
+          ? total - skipEndMargin
+          : Duration.zero;
+      // Already past it: stay, never jump back.
+      if (to > last) to = from > last ? from : last;
+    }
+    if (to < Duration.zero) to = Duration.zero;
+    if (to == from) return;
+    unawaited(
+      Analytics.capture('story_skipped', {
+        'direction': delta.isNegative ? 'back' : 'forward',
+      }),
+    );
+    _skipTarget = to;
+    try {
+      await _seekTo(to);
+    } finally {
+      // Also after a failed seek, or the next skip would count from here.
+      if (_skipTarget == to) _skipTarget = null;
+    }
+    savePosition();
+  }
+
+  Future<void> _seekTo(Duration target) async {
+    final id = state.storyId;
+    final ended = state.status == PlayerStatus.completed;
+    // Shown at once; the engine's own updates follow.
+    state = state.copyWith(
+      position: target,
+      status: ended ? PlayerStatus.paused : null,
+    );
     await _engine.seek(target);
-    state = state.copyWith(position: target);
+    // just_audio still counts as playing after the end, so a seek would set
+    // it off again. Paused after the seek: pausing first would report the
+    // end a second time.
+    if (ended && state.storyId == id && state.status == PlayerStatus.paused) {
+      await _engine.pause();
+    }
   }
 
   Future<void> setSpeed(double speed) async {

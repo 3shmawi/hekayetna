@@ -50,9 +50,13 @@ class FakeEngine implements AudioEngine {
     _endPlay();
   }
 
+  /// While set, a seek lands only once this completes, like a slow engine.
+  Completer<void>? seekGate;
+
   @override
   Future<void> seek(Duration p) async {
     log.add('seek ${p.inSeconds}');
+    await seekGate?.future;
     position = p;
   }
 
@@ -166,6 +170,120 @@ void main() {
     expect(state().position, const Duration(seconds: 100));
     await ctl().seek(const Duration(seconds: -4));
     expect(state().position, Duration.zero);
+  });
+
+  group('skip 15 seconds (spec 22a)', () {
+    Future<void> playingAt(int seconds) async {
+      await ctl().playStory(_story('a'));
+      engine.emitPosition(Duration(seconds: seconds));
+      await Future<void>.delayed(Duration.zero);
+      engine.log.clear();
+    }
+
+    test('moves from the engine position and keeps playing', () async {
+      await playingAt(40);
+      // The engine is ahead of the last reported position.
+      engine.position = const Duration(seconds: 42);
+      await ctl().skip(skipStep);
+      expect(engine.log, ['seek 57']);
+      expect(state().position, const Duration(seconds: 57));
+      expect(state().status, PlayerStatus.playing);
+      await ctl().skip(-skipStep);
+      expect(state().position, const Duration(seconds: 42));
+    });
+
+    test('while paused it stays paused', () async {
+      await playingAt(40);
+      await ctl().toggle();
+      engine.log.clear();
+      await ctl().skip(-skipStep);
+      expect(engine.log, ['seek 25']);
+      expect(state().status, PlayerStatus.paused);
+      expect(state().position, const Duration(seconds: 25));
+    });
+
+    test('stops at the start', () async {
+      await playingAt(4);
+      await ctl().skip(-skipStep);
+      expect(state().position, Duration.zero);
+      engine.log.clear();
+      await ctl().skip(-skipStep);
+      expect(engine.log, isEmpty);
+    });
+
+    test('stops just before the end, and never goes back there', () async {
+      await playingAt(95);
+      await ctl().skip(skipStep);
+      expect(state().position, const Duration(seconds: 99));
+      engine.position = const Duration(milliseconds: 99500);
+      engine.log.clear();
+      await ctl().skip(skipStep);
+      expect(engine.log, isEmpty);
+    });
+
+    test('at the end it does not start the next story of a queue', () async {
+      await ctl().playQueue([_story('a'), _story('b')]);
+      engine.emitPosition(const Duration(seconds: 92));
+      await Future<void>.delayed(Duration.zero);
+      await ctl().skip(skipStep);
+      await ctl().skip(skipStep);
+      await Future<void>.delayed(Duration.zero);
+      expect(state().storyId, 'a');
+      expect(state().position, const Duration(seconds: 99));
+      expect(repo.urls, 1);
+    });
+
+    test('back after the end waits, paused, and play resumes there', () async {
+      await ctl().playStory(_story('a'));
+      engine.emitCompleted();
+      await Future<void>.delayed(Duration.zero);
+      engine.log.clear();
+      await ctl().skip(-skipStep);
+      // Paused after the seek, so the end is not reported a second time.
+      expect(engine.log, ['seek 85', 'pause']);
+      expect(state().status, PlayerStatus.paused);
+      expect(state().position, const Duration(seconds: 85));
+      await ctl().toggle();
+      expect(state().status, PlayerStatus.playing);
+      expect(state().position, const Duration(seconds: 85));
+    });
+
+    test('a tap on the waveform after the end waits, paused', () async {
+      await ctl().playStory(_story('a'));
+      engine.emitCompleted();
+      await Future<void>.delayed(Duration.zero);
+      engine.log.clear();
+      await ctl().seek(const Duration(seconds: 30));
+      expect(engine.log, ['seek 30', 'pause']);
+      expect(state().status, PlayerStatus.paused);
+    });
+
+    test('two quick taps add up before the engine has moved', () async {
+      await playingAt(10);
+      engine.seekGate = Completer<void>();
+      final first = ctl().skip(skipStep);
+      final second = ctl().skip(skipStep);
+      expect(state().position, const Duration(seconds: 40));
+      engine.seekGate!.complete();
+      await Future.wait([first, second]);
+      expect(engine.log, ['seek 25', 'seek 40']);
+      // Once landed, the engine is asked again.
+      engine
+        ..seekGate = null
+        ..position = const Duration(seconds: 50);
+      await ctl().skip(skipStep);
+      expect(state().position, const Duration(seconds: 65));
+    });
+
+    test('does nothing with no story loaded, or after stop', () async {
+      await ctl().skip(skipStep);
+      expect(engine.log, isEmpty);
+      await ctl().playStory(_story('a'));
+      await ctl().stop();
+      engine.log.clear();
+      await ctl().skip(skipStep);
+      expect(engine.log, isEmpty);
+    });
   });
 
   test('speed is kept across stories', () async {

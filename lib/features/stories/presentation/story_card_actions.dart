@@ -19,6 +19,22 @@ import 'package:family_stories/l10n/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// What can be done about [story]'s file: keep it, or remove it from this
+/// phone. Own recordings are always here, so they have no choice.
+({bool keep, bool remove}) storyKeepOptions(AudioShelf shelf, Story story) {
+  if (shelf.own.contains(story.id)) return (keep: false, remove: false);
+  final kept =
+      shelf.keepEverything ||
+      shelf.pinnedStories.contains(story.id) ||
+      story.narratorIds.any(shelf.pinnedPeople.contains);
+  return (
+    keep: !kept,
+    remove:
+        shelf.pinnedStories.contains(story.id) ||
+        (shelf.onPhone.contains(story.id) && !kept),
+  );
+}
+
 /// What a story card does, shared by the pages that show cards (Home and
 /// Search): play, open, and the preview's menu.
 mixin StoryCardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
@@ -46,21 +62,9 @@ mixin StoryCardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
   }
 
-  /// What the preview offers: keeping, or removing from this phone. Own
-  /// recordings are always here.
-  ({bool keep, bool remove}) keepOptionsFor(AudioShelf shelf, Story story) {
-    if (shelf.own.contains(story.id)) return (keep: false, remove: false);
-    final kept =
-        shelf.keepEverything ||
-        shelf.pinnedStories.contains(story.id) ||
-        story.narratorIds.any(shelf.pinnedPeople.contains);
-    return (
-      keep: !kept,
-      remove:
-          shelf.pinnedStories.contains(story.id) ||
-          (shelf.onPhone.contains(story.id) && !kept),
-    );
-  }
+  /// What the preview offers: keeping, or removing from this phone.
+  ({bool keep, bool remove}) keepOptionsFor(AudioShelf shelf, Story story) =>
+      storyKeepOptions(shelf, story);
 
   void openStory(Story story) {
     unawaited(Analytics.capture('story_opened'));

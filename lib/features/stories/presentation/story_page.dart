@@ -5,6 +5,7 @@ import 'package:family_stories/app/audio_providers.dart';
 import 'package:family_stories/app/sync_providers.dart';
 import 'package:family_stories/app/transfer_providers.dart';
 import 'package:family_stories/core/analytics/analytics.dart';
+import 'package:family_stories/core/media/audio_library.dart';
 import 'package:family_stories/core/network/app_failure.dart';
 import 'package:family_stories/core/network/result.dart';
 import 'package:family_stories/core/router/app_routes.dart';
@@ -18,6 +19,7 @@ import 'package:family_stories/features/stories/data/models.dart';
 import 'package:family_stories/features/stories/domain/visibility_sentence.dart';
 import 'package:family_stories/features/stories/player/audio_player_controller.dart';
 import 'package:family_stories/features/stories/presentation/sending_state.dart';
+import 'package:family_stories/features/stories/presentation/story_card_actions.dart';
 import 'package:family_stories/features/stories/presentation/story_providers.dart';
 import 'package:family_stories/features/stories/presentation/story_screens.dart';
 import 'package:family_stories/features/stories/presentation/story_sheets.dart';
@@ -86,6 +88,33 @@ class _Loaded extends ConsumerWidget {
       if (m.userId == story.createdBy) recordedBy = m.displayName;
     }
 
+    // Nothing to offer while stories aren't kept, or for a recording made
+    // here (it is always on this phone), as in the card's menu.
+    final shelf = ref.watch(audioShelfProvider)?.value;
+    final library = ref.watch(audioLibraryProvider);
+    bool? kept;
+    VoidCallback? onKeep;
+    if (library != null && shelf != null && !shelf.own.contains(story.id)) {
+      final options = storyKeepOptions(shelf, story);
+      final isKept = !options.keep;
+      kept = isKept;
+      // Kept by "everything" or by a person: not this page's to change.
+      if (options.keep || options.remove) {
+        onKeep = () {
+          unawaited(
+            Analytics.capture('story_menu_action', {
+              'action': isKept ? 'remove' : 'keep',
+            }),
+          );
+          unawaited(
+            isKept
+                ? library.removeFromPhone(story.id)
+                : library.pin(PinScope.story, story.id),
+          );
+        };
+      }
+    }
+
     String note(StoryVisibility v) => visibilitySentence(
       s,
       visibility: v,
@@ -139,7 +168,15 @@ class _Loaded extends ConsumerWidget {
         () => unawaited(ref.read(transferQueueProvider)?.retry(story.id)),
       ),
       isCreator: isCreator,
-      visibilityNote: note(story.visibility),
+      // A listener only sees their own grant, so no names or count.
+      visibilityNote: !isCreator && story.visibility == StoryVisibility.selected
+          ? s.storyVisChosen
+          : note(story.visibility),
+      kept: kept,
+      onKeep: onKeep,
+      onSkip: (delta) {
+        if (player.storyId == story.id) unawaited(controller.skip(delta));
+      },
       people: [
         for (final p in persons)
           if (story.peopleIds.contains(p.id)) p,

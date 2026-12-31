@@ -34,6 +34,46 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/search_card.dart';
 
+Widget _story({
+  required bool creator,
+  PlayerState player = const PlayerState(),
+}) => withReducedMotion(
+  StoryView(
+    story: Story(
+      id: 's1',
+      spaceId: 'sp',
+      title: 'The first Om Ali',
+      description: 'Sitto remembers the first pan.',
+      topic: 'ramadan_eid_traditions',
+      approxDateLabel: 'Ramadan, late 1950s',
+      visibility: creator ? StoryVisibility.selected : StoryVisibility.family,
+      recipientUserIds: const ['a', 'b', 'c'],
+      audioPath: 'a/b.wav',
+      durationSeconds: 154,
+      createdBy: 'me',
+      createdAt: DateTime(2026),
+    ),
+    player: player,
+    narratorName: 'Sitto',
+    recordedBy: 'Recorded by Mona',
+    isCreator: creator,
+    visibilityNote: creator
+        ? '3 people can hear this: Mama, Omar, Nour'
+        : 'The whole family can hear this (8 people)',
+    kept: creator,
+    onKeep: () {},
+    resumeFrom: creator ? null : const Duration(seconds: 90),
+    onContinue: () {},
+    onWords: () {},
+    onReport: creator ? null : () {},
+    onSkip: (_) {},
+    onToggle: () {},
+    onSeek: (_) {},
+    onSpeed: () {},
+    onMenu: (_) {},
+  ),
+);
+
 /// Every main screen in light and dark, left-to-right (English) and
 /// right-to-left (Arabic), on the 375×812 design frame. A change that
 /// moves, recolours or mirrors something shows up as a failing golden:
@@ -46,30 +86,18 @@ import '../helpers/search_card.dart';
 final Map<String, Widget Function()> screens = {
   'select_choice': () => const _SelectDemo(),
   'home': () => const _DemoScope(child: StoryFeedPage()),
-  'story': () => StoryView(
-    story: Story(
-      id: 's1',
-      spaceId: 'sp',
-      title: 'The first Om Ali',
-      description: 'Sitto remembers the first pan.',
-      topic: 'ramadan_eid_traditions',
-      approxDateLabel: 'Ramadan, late 1950s',
-      visibility: StoryVisibility.family,
-      audioPath: 'a/b.wav',
-      durationSeconds: 154,
-      createdBy: 'me',
-      createdAt: DateTime(2026),
+  // Spec 22a: the creator's page while it plays.
+  'story': () => _story(
+    player: const PlayerState(
+      storyId: 's1',
+      status: PlayerStatus.playing,
+      position: Duration(seconds: 65),
+      duration: Duration(seconds: 154),
     ),
-    player: const PlayerState(),
-    narratorName: 'Sitto',
-    recordedBy: 'Recorded by Mona',
-    isCreator: true,
-    visibilityNote: 'The whole family can hear this (8 people)',
-    onToggle: () {},
-    onSeek: (_) {},
-    onSpeed: () {},
-    onMenu: (_) {},
+    creator: true,
   ),
+  // A listener who stopped part way the last time.
+  'story_listener': () => _story(creator: false),
   'search': () => StorySearchView(
     controller: TextEditingController(text: 'om ali'),
     query: 'om ali',
